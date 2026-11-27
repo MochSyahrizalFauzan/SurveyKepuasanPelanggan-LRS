@@ -142,6 +142,26 @@
             <p class="text-sm font-bold text-slate-600">Tidak ada tiket keluhan ditemukan.</p>
             <p class="text-xs text-slate-400 mt-1">Semua keluhan dalam filter ini telah tertangani dengan baik.</p>
         </div>
+
+        {{-- Footer Pagination Keluhan --}}
+        <div id="complaints-pagination-bar" class="px-4 sm:px-5 py-3.5 bg-slate-50/80 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div class="flex flex-wrap items-center gap-3">
+                <span id="complaints-pagination-info" class="font-semibold text-slate-600 tabular-nums">
+                    Menampilkan 0–0 dari 0 tiket keluhan
+                </span>
+                <div class="flex items-center gap-1.5">
+                    <label for="complaints-per-page" class="text-slate-500 font-medium">Tampilkan:</label>
+                    <select id="complaints-per-page"
+                            onchange="onComplaintsPerPageChange()"
+                            class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                    </select>
+                </div>
+            </div>
+            <nav id="complaints-pagination-controls" aria-label="Navigasi halaman tabel keluhan" class="flex items-center gap-1.5 flex-wrap"></nav>
+        </div>
     </div>
 
     {{-- 4. TAMPILAN 2: PAPAN KANBAN (3 KOLOM DRAG & DROP) --}}

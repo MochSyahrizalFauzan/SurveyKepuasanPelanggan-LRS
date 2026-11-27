@@ -336,6 +336,9 @@
 {{-- Modal Tambah / Edit Personel Pendamping --}}
 @include('admin.partials.personnel-modal')
 
+{{-- Modal Detail Log Aktivitas & Konversi QR Code --}}
+@include('admin.partials.qr-activity-modal')
+
 {{-- Kontainer Toast Popup Melayang Real-Time di Pojok Kanan Bawah --}}
 <div id="admin-toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm pointer-events-none w-full sm:w-auto px-4 sm:px-0"></div>
 

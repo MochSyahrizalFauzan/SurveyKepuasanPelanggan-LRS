@@ -53,13 +53,17 @@ class ClientComplaintPageTest extends TestCase
         $response->assertSee('id="c-attachment-input"', false);
         $response->assertSee('id="btn-submit-complaint"', false);
 
-        // Layar Konfirmasi Tiket
+        // Layar Konfirmasi Tiket (Menggunakan komponen modular <x-clients.survey.confirmation mode="complaint" />)
         $response->assertSee('id="complaint-success-container"', false);
+        $response->assertSee('data-mode="complaint"', false);
+        $response->assertSee('data-receipt-mode="complaint"', false);
+        $response->assertSee("window.addEventListener('lrs:complaint-submitted'", false);
         $response->assertSee('id="confirm-ticket-id"', false);
         $response->assertSee('id="btn-copy-ticket"', false);
         $response->assertSee('https://lrs.co.id/about-us/smap');
         $response->assertSee('id="btn-track-created-ticket"', false);
         $response->assertSee('id="btn-create-another-complaint"', false);
+        $response->assertSee('id="complaint-toast"', false);
 
         // Panel Lacak Status Tiket (Tab 2) & Struktur Adaptive Timeline
         $response->assertSee('id="track-ticket-input"', false);

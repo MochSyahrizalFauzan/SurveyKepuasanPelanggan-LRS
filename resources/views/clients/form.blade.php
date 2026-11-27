@@ -78,7 +78,8 @@
 @endsection
 
 @push('scripts')
-    {{-- Script Utama Prototipe Klien --}}
+    {{-- Script Pelacakan QR & Utama Prototipe Klien --}}
+    <script src="{{ asset('js/qr-tracker.js') }}"></script>
     <script src="{{ asset('js/portal.js') }}"></script>
 
     {{-- Handler Navigasi Admin dari Halaman Klien --}}

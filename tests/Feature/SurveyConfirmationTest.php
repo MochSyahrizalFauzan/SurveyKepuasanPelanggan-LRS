@@ -126,7 +126,9 @@ class SurveyConfirmationTest extends TestCase
 
         $response->assertStatus(200);
 
+        $response->assertSee('data-mode="survey"', false);
         $response->assertSee("window.addEventListener('lrs:survey-submitted'", false);
+        $response->assertSee("window.addEventListener('lrs:complaint-submitted'", false);
         $response->assertSee('launchConfettiScore5', false);
         $response->assertSee('updateHeroByScore', false);
         $response->assertSee('hero-score-badge', false);

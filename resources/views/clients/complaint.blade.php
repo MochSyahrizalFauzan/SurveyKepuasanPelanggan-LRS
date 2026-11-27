@@ -26,7 +26,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-sm md:text-base font-black text-[#003B73] tracking-tight">PT Len Railway Systems</span>
                         <span id="txt-complaint-header-badge" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
-                            PUSAT KELUHAN KLIEN
+                            PORTAL KELUHAN KLIEN
                         </span>
                     </div>
                     <div id="txt-complaint-header-subtitle" class="text-[11px] font-semibold text-slate-400 hidden sm:block truncate">
@@ -295,117 +295,9 @@
             </section>
 
             {{-- =================================================================
-                 LAYAR KONFIRMASI TIKET TERBIT (SAFE VERTICAL CENTERING)
+                 LAYAR KONFIRMASI TIKET TERBIT (KOMPONEN DINAMIS TERPADU)
                  ================================================================= --}}
-            <section id="complaint-success-container" class="hidden min-h-[calc(100dvh-6rem)] flex flex-col justify-center py-2 sm:py-4" aria-live="polite">
-                <div class="my-auto w-full bg-white rounded-3xl border border-slate-200/90 shadow-[0_8px_30px_rgba(15,23,42,0.06)] overflow-hidden">
-                    <div class="h-1.5 w-full bg-gradient-to-r from-[#1a336e] via-[#2563eb] to-[#dc2626]" aria-hidden="true"></div>
-
-                    <div class="p-5 sm:p-7 lg:p-8 space-y-6">
-                        {{-- Header Sukses --}}
-                        <div class="text-center space-y-2">
-                            <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 ring-8 ring-emerald-50/80 text-emerald-600 flex items-center justify-center shadow-sm">
-                                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M4.5 12.75l6 6 9-13.5" />
-                                </svg>
-                            </div>
-                            <h2 id="txt-confirm-title" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                                Laporan Keluhan Berhasil Diterbitkan!
-                            </h2>
-                            <p id="txt-confirm-subtitle" class="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto leading-relaxed">
-                                Simpan nomor tiket di bawah ini untuk memantau perkembangan investigasi dan langkah perbaikan oleh tim PT Len Railway Systems.
-                            </p>
-                        </div>
-
-                        {{-- Grid 2 Kolom Proporsional di Desktop, 1 Kolom di Mobile --}}
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-                            {{-- Kolom Kiri: Nomor Tiket Besar + Tombol Salin + Ringkasan --}}
-                            <div class="lg:col-span-7 bg-slate-50/95 rounded-2xl border border-slate-200/90 p-5 flex flex-col justify-between space-y-4">
-                                <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-                                    <div>
-                                        <span id="txt-confirm-ticket-lbl" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                            Nomor Tiket Resmi
-                                        </span>
-                                        <span id="confirm-ticket-id" class="text-2xl sm:text-3xl font-black text-[#003B73] tracking-wider select-all">
-                                            #TKT-0000
-                                        </span>
-                                    </div>
-                                    <button type="button"
-                                            id="btn-copy-ticket"
-                                            onclick="copyCreatedTicketId()"
-                                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#003B73] border border-slate-200 transition-all active:scale-95 cursor-pointer">
-    
-                                        <span id="txt-btn-copy-ticket">Salin</span>
-                                    </button>
-                                </div>
-
-                                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                                    <div class="bg-white p-3 rounded-xl border border-slate-200/70">
-                                        <dt id="lbl-sum-reporter" class="text-[10px] font-bold uppercase text-slate-400">Pelapor</dt>
-                                        <dd id="sum-reporter" class="font-bold text-slate-800 mt-0.5 truncate">-</dd>
-                                    </div>
-                                    <div class="bg-white p-3 rounded-xl border border-slate-200/70">
-                                        <dt id="lbl-sum-project" class="text-[10px] font-bold uppercase text-slate-400">Proyek / Instansi</dt>
-                                        <dd id="sum-project" class="font-bold text-slate-800 mt-0.5 truncate">-</dd>
-                                    </div>
-                                    <div class="bg-white p-3 rounded-xl border border-slate-200/70">
-                                        <dt id="lbl-sum-category" class="text-[10px] font-bold uppercase text-slate-400">Kategori</dt>
-                                        <dd id="sum-category" class="font-bold text-slate-800 mt-0.5 truncate">-</dd>
-                                    </div>
-                                    <div class="bg-white p-3 rounded-xl border border-slate-200/70 min-w-0">
-                                        <dt id="lbl-sum-urgency" class="text-[10px] font-bold uppercase text-slate-400">Urgensi &amp; Waktu Lapor</dt>
-                                        <dd id="sum-urgency-time" class="font-bold text-slate-800 mt-0.5 break-words leading-snug">-</dd>
-                                    </div>
-                                </dl>
-                            </div>
-
-                            {{-- Kolom Kanan: Kartu SMAP ISO 37001:2016 PT Len Railway Systems --}}
-                            <div class="lg:col-span-5 rounded-2xl bg-gradient-to-br from-blue-50/90 via-white to-sky-50/70 border border-blue-200/90 p-5 flex flex-col justify-between space-y-4 shadow-2xs">
-                                <div class="space-y-2.5">
-                                    <div class="flex items-center gap-2 pb-2 border-b border-blue-100">
-                                        <span class="w-8 h-8 rounded-lg bg-[#003B73] text-white flex items-center justify-center text-sm shrink-0">🛡️</span>
-                                        <div>
-                                            <h3 id="txt-smap-title" class="text-xs sm:text-sm font-extrabold text-[#1a336e] leading-snug">
-                                                SMAP ISO 37001:2016 PT Len Railway Systems
-                                            </h3>
-                                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Anti-Bribery Management System</span>
-                                        </div>
-                                    </div>
-                                    <p id="txt-smap-desc" class="text-xs text-slate-600 leading-relaxed">
-                                        PT Len Railway Systems berkomitmen menerapkan Prinsip 4 NOs (No Bribery, No Kickback, No Gift, No Luxurious Hospitality) dan menjamin seluruh penanganan keluhan berlangsung secara transparan, objektif, serta bebas benturan kepentingan.
-                                    </p>
-                                </div>
-
-                                <a href="https://lrs.co.id/about-us/smap"
-                                   id="link-smap-policy"
-                                   target="_blank"
-                                   rel="noopener noreferrer"
-                                   class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-[#1a336e] font-bold text-xs border border-blue-200 shadow-2xs transition-all">
-                                    <span id="txt-link-smap">Pelajari Kebijakan SMAP</span>
-                                    <span aria-hidden="true">↗</span>
-                                </a>
-                            </div>
-                        </div>
-
-                        {{-- Tombol Aksi Konfirmasi --}}
-                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2 border-t border-slate-100">
-                            <button type="button"
-                                    id="btn-track-created-ticket"
-                                    onclick="trackCreatedTicket()"
-                                    class="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
-                                <span id="txt-btn-track-created">Lacak Tiket Ini</span>
-                            </button>
-                            <button type="button"
-                                    id="btn-create-another-complaint"
-                                    onclick="resetToComplaintForm()"
-                                    class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
-                                <span>➕</span>
-                                <span id="txt-btn-create-another">Buat Laporan Lain</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            <x-clients.survey.confirmation mode="complaint" />
 
             {{-- =================================================================
                  TAB 2: LACAK STATUS TIKET

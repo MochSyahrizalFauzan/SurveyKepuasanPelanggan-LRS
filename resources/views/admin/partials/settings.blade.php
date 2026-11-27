@@ -144,26 +144,48 @@
             </button>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                    <tr class="bg-slate-50 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200/80">
-                        <th class="py-2.5 px-3">Waktu</th>
-                        <th class="py-2.5 px-3">Penerima</th>
-                        <th class="py-2.5 px-3">Saluran</th>
-                        <th class="py-2.5 px-3">Ref. Survei</th>
-                        <th class="py-2.5 px-3">Ringkasan Pesan</th>
-                        <th class="py-2.5 px-3 text-center">Status</th>
-                    </tr>
-                </thead>
-                <tbody id="table-notif-logs-body" class="divide-y divide-slate-100 text-slate-700">
-                    {{-- Diisi secara dinamis --}}
-                </tbody>
-            </table>
-        </div>
+        <div class="rounded-xl border border-slate-200/80 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-50 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200/80">
+                            <th class="py-2.5 px-3">Waktu</th>
+                            <th class="py-2.5 px-3">Penerima</th>
+                            <th class="py-2.5 px-3">Saluran</th>
+                            <th class="py-2.5 px-3">Ref. Survei</th>
+                            <th class="py-2.5 px-3">Ringkasan Pesan</th>
+                            <th class="py-2.5 px-3 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-notif-logs-body" class="divide-y divide-slate-100 text-slate-700">
+                        {{-- Diisi secara dinamis --}}
+                    </tbody>
+                </table>
+            </div>
 
-        <div id="table-notif-logs-empty" class="hidden py-8 text-center text-slate-400 text-xs">
-            Belum ada riwayat pengiriman notifikasi tercatat.
+            <div id="table-notif-logs-empty" class="hidden py-8 text-center text-slate-400 text-xs">
+                Belum ada riwayat pengiriman notifikasi tercatat.
+            </div>
+
+            {{-- Footer Pagination Log Notifikasi --}}
+            <div id="notif-logs-pagination-bar" class="px-4 py-3 bg-slate-50/80 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span id="notif-logs-pagination-info" class="font-semibold text-slate-600 tabular-nums">
+                        Menampilkan 0–0 dari 0 log
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <label for="notif-logs-per-page" class="text-slate-500 font-medium">Tampilkan:</label>
+                        <select id="notif-logs-per-page"
+                                onchange="onNotifLogsPerPageChange()"
+                                class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
+                            <option value="5" selected>5</option>
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                        </select>
+                    </div>
+                </div>
+                <nav id="notif-logs-pagination-controls" aria-label="Navigasi halaman tabel log notifikasi" class="flex items-center gap-1.5 flex-wrap"></nav>
+            </div>
         </div>
     </div>
 

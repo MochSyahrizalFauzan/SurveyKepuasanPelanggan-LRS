@@ -110,7 +110,7 @@
                         onchange="onCsiFilterChange()"
                         class="w-full appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 pr-8 text-xs font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
                     <option value="all">Semua Proyek</option>
-                    <option value="GENERAL">Survei Umum (Non-Kontrak)</option>
+                    <option value="GENERAL">Survei Umum</option>
                 </select>
                 <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />

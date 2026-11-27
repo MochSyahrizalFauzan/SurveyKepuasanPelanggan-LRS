@@ -20,8 +20,27 @@
     let activeTicketId = null;
     let activeQrInstance = null;
     let generalQrInstance = null;
+    let pendingQrId = null;
+    let activeQrActivityId = null;
+    let activeQrModalUrl = '';
+    let qrHistoryPage = 1;
+    let qrHistoryPerPage = 5;
+    let qrModalLogFilter = 'all';
+    let qrModalLogPage = 1;
+    const QR_MODAL_LOG_PER_PAGE = 5;
     let surveysRecapPage = 1;
     let surveysRecapPerPage = 10;
+    let complaintsPage = 1;
+    let complaintsPerPage = 10;
+    let projectsPage = 1;
+    let projectsPerPage = 5;
+    let personnelPage = 1;
+    let personnelPerPage = 5;
+    let notifLogsPage = 1;
+    let notifLogsPerPage = 5;
+    let activeDetailSurveyIdx = null;
+    let surveyModalAnswersPage = 1;
+    let surveyModalAnswersPerPage = 5;
 
     const DEFAULT_TARGET_SCORE = 80.0;
     const TARGET_TOTAL_PIC = 12;
@@ -396,33 +415,185 @@
             localStorage.setItem('lrs_complaint_data', JSON.stringify(seedComplaints));
         }
 
-        // F. Riwayat QR Code
-        if (forceReset || !localStorage.getItem('lrs_qr_history')) {
+        // F. Riwayat QR Code & Pelacakan Simulasi (Format Session-Based visit_logs: 1 Kunjungan = 1 Kartu)
+        const existingQr = localStorage.getItem('lrs_qr_history');
+        if (forceReset || !existingQr) {
+            const origin = window.location.origin || '';
             const defaultQr = [
                 {
+                    id: 'qr-general',
+                    qr_id: 'QR-GENERAL',
+                    title: 'Tautan Survei Umum (Non-Kontrak)',
+                    project_name: 'Survei Umum (Non-Kontrak)',
+                    project_code: 'GENERAL',
+                    personnel_name: 'Layanan Umum LRS',
+                    category_id: 'all',
+                    category_name: 'Semua Lingkup',
+                    url: `${origin}/form?mode=general&qr_id=QR-GENERAL`,
+                    created_at: '2026-02-10T08:00:00Z',
+                    open_count: 2,
+                    submit_count: 1,
+                    last_opened_at: '2026-02-14T08:45:10Z',
+                    last_submitted_at: '2026-02-14T08:47:25Z',
+                    last_device: 'Desktop',
+                    visit_logs: [
+                        {
+                            visit_id: 'VST-GEN-002',
+                            status: 'submitted',
+                            opened_at: '2026-02-14T08:45:10Z',
+                            submitted_at: '2026-02-14T08:47:25Z',
+                            duration_seconds: 135,
+                            device: 'Desktop',
+                            respondent_id: 'PIC-GEN-204',
+                            submissions: [{ survey_ref: 'SRV-20260214-2204', category_name: 'Layanan & Dukungan', submitted_at: '2026-02-14T08:47:25Z' }]
+                        },
+                        {
+                            visit_id: 'VST-GEN-001',
+                            status: 'opened',
+                            opened_at: '2026-02-12T10:15:00Z',
+                            submitted_at: null,
+                            duration_seconds: null,
+                            device: 'Smartphone',
+                            respondent_id: null,
+                            submissions: []
+                        }
+                    ]
+                },
+                {
                     id: 'qr-1',
+                    qr_id: 'QR-2026-001',
                     title: 'Survei Berkala KCIC',
                     project_name: 'Kereta Cepat Jakarta-Bandung',
                     project_code: 'CTR-LRS-2025-001',
                     personnel_name: 'Ir. Dwi Suryanto, S.T.',
                     category_id: 'all',
                     category_name: 'Semua Lingkup',
-                    url: `${window.location.origin}/?proyek=CTR-LRS-2025-001&personel=Ir.+Dwi+Suryanto%2C+S.T.&kategori=all`,
-                    created_at: '2026-02-14T10:00:00Z'
+                    url: `${origin}/?proyek=CTR-LRS-2025-001&personel=Ir.+Dwi+Suryanto%2C+S.T.&kategori=all&qr_id=QR-2026-001`,
+                    created_at: '2026-02-10T07:00:00Z',
+                    open_count: 10,
+                    submit_count: 7,
+                    last_opened_at: '2026-02-15T14:20:08Z',
+                    last_submitted_at: '2026-02-15T14:21:52Z',
+                    last_device: 'Smartphone',
+                    visit_logs: [
+                        { visit_id: 'VST-KCIC-010', status: 'submitted', opened_at: '2026-02-15T14:20:08Z', submitted_at: '2026-02-15T14:21:52Z', duration_seconds: 104, device: 'Smartphone', respondent_id: 'PIC-804192', submissions: [{ survey_ref: 'SRV-20260215-4192', category_name: 'Pelaksanaan Proyek', submitted_at: '2026-02-15T14:21:52Z' }] },
+                        { visit_id: 'VST-KCIC-009', status: 'opened', opened_at: '2026-02-15T11:42:15Z', submitted_at: null, duration_seconds: null, device: 'Smartphone', respondent_id: null, submissions: [] },
+                        { visit_id: 'VST-KCIC-008', status: 'submitted', opened_at: '2026-02-14T16:10:00Z', submitted_at: '2026-02-14T16:12:15Z', duration_seconds: 135, device: 'Tablet', respondent_id: 'PIC-804155', submissions: [{ survey_ref: 'SRV-20260214-4155', category_name: 'Pelaksanaan Proyek', submitted_at: '2026-02-14T16:11:30Z' }, { survey_ref: 'SRV-20260214-4156', category_name: 'Layanan & Dukungan', submitted_at: '2026-02-14T16:12:15Z' }] },
+                        { visit_id: 'VST-KCIC-007', status: 'submitted', opened_at: '2026-02-14T11:00:05Z', submitted_at: '2026-02-14T11:00:47Z', duration_seconds: 42, device: 'Tablet', respondent_id: 'PIC-804110', submissions: [{ survey_ref: 'SRV-20260214-4110', category_name: 'Layanan & Dukungan', submitted_at: '2026-02-14T11:00:47Z' }] },
+                        { visit_id: 'VST-KCIC-006', status: 'submitted', opened_at: '2026-02-13T15:05:12Z', submitted_at: '2026-02-13T15:06:50Z', duration_seconds: 98, device: 'Desktop', respondent_id: 'PIC-804088', submissions: [{ survey_ref: 'SRV-20260213-4088', category_name: 'Pelaksanaan Proyek', submitted_at: '2026-02-13T15:06:50Z' }] },
+                        { visit_id: 'VST-KCIC-005', status: 'opened', opened_at: '2026-02-13T09:30:20Z', submitted_at: null, duration_seconds: null, device: 'Desktop', respondent_id: null, submissions: [] },
+                        { visit_id: 'VST-KCIC-004', status: 'submitted', opened_at: '2026-02-12T14:15:00Z', submitted_at: '2026-02-12T14:16:30Z', duration_seconds: 90, device: 'Smartphone', respondent_id: 'PIC-804041', submissions: [{ survey_ref: 'SRV-20260212-4041', category_name: 'Pelaksanaan Proyek', submitted_at: '2026-02-12T14:16:30Z' }] },
+                        { visit_id: 'VST-KCIC-003', status: 'submitted', opened_at: '2026-02-11T16:20:00Z', submitted_at: '2026-02-11T16:21:18Z', duration_seconds: 78, device: 'Smartphone', respondent_id: 'PIC-804019', submissions: [{ survey_ref: 'SRV-20260211-4019', category_name: 'Masa Pemeliharaan', submitted_at: '2026-02-11T16:21:18Z' }] },
+                        { visit_id: 'VST-KCIC-002', status: 'opened', opened_at: '2026-02-11T10:12:40Z', submitted_at: null, duration_seconds: null, device: 'Smartphone', respondent_id: null, submissions: [] },
+                        { visit_id: 'VST-KCIC-001', status: 'submitted', opened_at: '2026-02-10T13:00:10Z', submitted_at: '2026-02-10T13:01:45Z', duration_seconds: 95, device: 'Desktop', respondent_id: 'PIC-804002', submissions: [{ survey_ref: 'SRV-20260210-4002', category_name: 'Layanan & Dukungan', submitted_at: '2026-02-10T13:01:45Z' }] }
+                    ]
                 },
                 {
                     id: 'qr-2',
+                    qr_id: 'QR-2026-002',
                     title: 'Evaluasi LRT Jakarta Fase 1B',
                     project_name: 'LRT Jakarta Fase 1B (Velodrome-Manggarai)',
                     project_code: 'CTR-LRS-2025-014',
                     personnel_name: 'Annisa Rahmadani, M.T.',
                     category_id: 'B',
                     category_name: 'Pelaksanaan Proyek',
-                    url: `${window.location.origin}/?proyek=CTR-LRS-2025-014&personel=Annisa+Rahmadani%2C+M.T.&kategori=B`,
-                    created_at: '2026-02-12T15:30:00Z'
+                    url: `${origin}/?proyek=CTR-LRS-2025-014&personel=Annisa+Rahmadani%2C+M.T.&kategori=B&qr_id=QR-2026-002`,
+                    created_at: '2026-02-12T15:30:00Z',
+                    open_count: 3,
+                    submit_count: 0,
+                    last_opened_at: '2026-02-15T09:15:22Z',
+                    last_submitted_at: null,
+                    last_device: 'Smartphone',
+                    visit_logs: [
+                        { visit_id: 'VST-LRT-003', status: 'opened', opened_at: '2026-02-15T09:15:22Z', submitted_at: null, duration_seconds: null, device: 'Smartphone', respondent_id: null, submissions: [] },
+                        { visit_id: 'VST-LRT-002', status: 'opened', opened_at: '2026-02-13T16:40:10Z', submitted_at: null, duration_seconds: null, device: 'Smartphone', respondent_id: null, submissions: [] },
+                        { visit_id: 'VST-LRT-001', status: 'opened', opened_at: '2026-02-12T16:00:05Z', submitted_at: null, duration_seconds: null, device: 'Desktop', respondent_id: null, submissions: [] }
+                    ]
+                },
+                {
+                    id: 'qr-3',
+                    qr_id: 'QR-2026-003',
+                    title: 'Survei Masa Pemeliharaan Gardu Manggarai',
+                    project_name: 'Modernisasi Gardu Traksi Manggarai',
+                    project_code: 'CTR-LRS-2024-089',
+                    personnel_name: 'Fajar Nugraha, S.T.',
+                    category_id: 'C',
+                    category_name: 'Masa Pemeliharaan',
+                    url: `${origin}/?proyek=CTR-LRS-2024-089&personel=Fajar+Nugraha%2C+S.T.&kategori=C&qr_id=QR-2026-003`,
+                    created_at: '2026-02-16T08:00:00Z',
+                    open_count: 0,
+                    submit_count: 0,
+                    last_opened_at: null,
+                    last_submitted_at: null,
+                    last_device: null,
+                    visit_logs: []
                 }
             ];
             localStorage.setItem('lrs_qr_history', JSON.stringify(defaultQr));
+        } else {
+            // Normalisasi data QR lama (termasuk migrasi aman activity_logs -> visit_logs)
+            try {
+                const parsedQr = JSON.parse(existingQr);
+                if (Array.isArray(parsedQr)) {
+                    let qrUpdated = false;
+                    const origin = window.location.origin || '';
+                    const hasGeneral = parsedQr.some(q => q.qr_id === 'QR-GENERAL' || q.id === 'qr-general');
+                    if (!hasGeneral) {
+                        parsedQr.unshift({
+                            id: 'qr-general',
+                            qr_id: 'QR-GENERAL',
+                            title: 'Tautan Survei Umum (Non-Kontrak)',
+                            project_name: 'Survei Umum (Non-Kontrak)',
+                            project_code: 'GENERAL',
+                            personnel_name: 'Layanan Umum LRS',
+                            category_id: 'all',
+                            category_name: 'Semua Lingkup',
+                            url: `${origin}/form?mode=general&qr_id=QR-GENERAL`,
+                            created_at: new Date().toISOString(),
+                            open_count: 0,
+                            submit_count: 0,
+                            last_opened_at: null,
+                            last_submitted_at: null,
+                            last_device: null,
+                            visit_logs: []
+                        });
+                        qrUpdated = true;
+                    }
+
+                    parsedQr.forEach((q, idx) => {
+                        if (!q.qr_id) {
+                            q.qr_id = q.id === 'qr-general' ? 'QR-GENERAL' : `QR-2026-${String(idx + 1).padStart(3, '0')}`;
+                            qrUpdated = true;
+                        }
+                        if (!Array.isArray(q.visit_logs)) {
+                            q.visit_logs = normalizeQrVisitLogs(q);
+                            qrUpdated = true;
+                        }
+                        if (typeof q.open_count !== 'number') {
+                            q.open_count = q.visit_logs.length;
+                            qrUpdated = true;
+                        }
+                        if (typeof q.submit_count !== 'number') {
+                            q.submit_count = q.visit_logs.filter(v => v.status === 'submitted').length;
+                            qrUpdated = true;
+                        }
+                        if (q.last_opened_at === undefined) { q.last_opened_at = null; qrUpdated = true; }
+                        if (q.last_submitted_at === undefined) { q.last_submitted_at = null; qrUpdated = true; }
+                        if (q.last_device === undefined) { q.last_device = null; qrUpdated = true; }
+                        if (q.url && !q.url.includes('qr_id=')) {
+                            const sep = q.url.includes('?') ? '&' : '?';
+                            q.url = `${q.url}${sep}qr_id=${encodeURIComponent(q.qr_id)}`;
+                            qrUpdated = true;
+                        }
+                    });
+
+                    if (qrUpdated) {
+                        localStorage.setItem('lrs_qr_history', JSON.stringify(parsedQr));
+                    }
+                }
+            } catch (errQr) {
+                console.error('Error normalisasi data QR:', errQr);
+            }
         }
 
         // G. Riwayat Log Notifikasi
@@ -1616,35 +1787,7 @@
             pagInfo.textContent = `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalFiltered} responden`;
         }
         if (pagControls) {
-            const btnBase = 'px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer';
-            const btnDisabled = 'opacity-40 cursor-not-allowed pointer-events-none';
-            let pHtml = `
-                <button type="button"
-                        onclick="goToSurveyRecapPage(${surveysRecapPage - 1})"
-                        ${surveysRecapPage <= 1 ? 'disabled' : ''}
-                        class="${btnBase} bg-white border-slate-200 text-slate-600 hover:bg-slate-100 ${surveysRecapPage <= 1 ? btnDisabled : ''}">
-                    Prev
-                </button>
-            `;
-            for (let p = 1; p <= totalPages; p++) {
-                const isActive = p === surveysRecapPage;
-                pHtml += `
-                    <button type="button"
-                            onclick="goToSurveyRecapPage(${p})"
-                            class="${btnBase} ${isActive ? 'bg-[#003B73] text-white border-[#003B73] shadow-2xs' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}">
-                        ${p}
-                    </button>
-                `;
-            }
-            pHtml += `
-                <button type="button"
-                        onclick="goToSurveyRecapPage(${surveysRecapPage + 1})"
-                        ${surveysRecapPage >= totalPages ? 'disabled' : ''}
-                        class="${btnBase} bg-white border-slate-200 text-slate-600 hover:bg-slate-100 ${surveysRecapPage >= totalPages ? btnDisabled : ''}">
-                    Next
-                </button>
-            `;
-            pagControls.innerHTML = pHtml;
+            pagControls.innerHTML = buildSmartPaginationHtml(surveysRecapPage, totalPages, 'goToSurveyRecapPage');
         }
     }
 
@@ -1701,38 +1844,85 @@
             }
         }
 
-        // Tabel Indikator (Kepuasan %, Kepentingan %, dan Selisih Kepentingan & Kepuasan %)
-        if (elIndTable) {
-            let indHtml = '';
-            (survey.answers || []).forEach(a => {
-                const meta = INDICATOR_MAP[a.question_id] || { code: a.question_id, title: `Indikator ${a.question_id}` };
-                const imp = parseFloat(a.kepentingan) || 0;
-                const sat = parseFloat(a.kepuasan) || 0;
-                const satPctNum = toPercentNum(sat);
-                const impPctNum = toPercentNum(imp);
-                const gapPctNum = satPctNum - impPctNum;
-                const gapStr = (gapPctNum >= 0 ? '+' : '') + gapPctNum.toFixed(1) + '%';
-                const gapColor = gapPctNum >= 0 ? 'text-emerald-600' : 'text-rose-600';
-
-                indHtml += `
-                    <tr class="border-b border-slate-100 text-xs hover:bg-slate-50/60 transition-colors">
-                        <td class="py-2.5 px-3 font-bold text-[#003B73]">${escapeHtml(meta.code)}</td>
-                        <td class="py-2.5 px-3 text-slate-700">
-                            <div>${escapeHtml(meta.title)}</div>
-                            ${a.reason ? `<div class="text-[11px] text-rose-600 mt-0.5 italic">Catatan: ${escapeHtml(a.reason)}</div>` : ''}
-                        </td>
-                        <td class="py-2.5 px-3 text-center font-black text-[#003B73]">${satPctNum.toFixed(1)}%</td>
-                        <td class="py-2.5 px-3 text-center font-bold text-slate-600">${impPctNum.toFixed(1)}%</td>
-                        <td class="py-2.5 px-3 text-center font-black ${gapColor}">${gapStr}</td>
-                    </tr>
-                `;
-            });
-            elIndTable.innerHTML = indHtml || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Tidak ada rincian jawaban.</td></tr>';
-        }
+        // Tabel Indikator dengan Pagination (Kepuasan %, Kepentingan %, dan Selisih Kepentingan & Kepuasan %)
+        activeDetailSurveyIdx = origIdx;
+        surveyModalAnswersPage = 1;
+        renderSurveyModalAnswersTable(survey);
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
     };
+
+    window.onSurveyModalAnswersPerPageChange = function () {
+        const el = document.getElementById('survey-modal-answers-per-page');
+        surveyModalAnswersPerPage = Math.max(1, parseInt(el?.value || '5', 10) || 5);
+        surveyModalAnswersPage = 1;
+        renderSurveyModalAnswersTable();
+    };
+
+    window.goToSurveyModalAnswersPage = function (targetPage) {
+        surveyModalAnswersPage = Math.max(1, parseInt(targetPage, 10) || 1);
+        renderSurveyModalAnswersTable();
+    };
+
+    function renderSurveyModalAnswersTable(surveyObj) {
+        const elIndTable = document.getElementById('modal-survey-answers-body') || document.getElementById('detail-survey-indicators');
+        if (!elIndTable) return;
+
+        let survey = surveyObj;
+        if (!survey && activeDetailSurveyIdx !== null) {
+            const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
+            survey = surveys[activeDetailSurveyIdx];
+        }
+        const answers = Array.isArray(survey?.answers) ? survey.answers : [];
+
+        if (answers.length === 0) {
+            elIndTable.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Tidak ada rincian jawaban.</td></tr>';
+            const bar = document.getElementById('survey-modal-answers-pagination-bar');
+            if (bar) bar.classList.add('hidden');
+            return;
+        }
+
+        const pag = paginateTableSlice({
+            items: answers,
+            currentPage: surveyModalAnswersPage,
+            perPage: surveyModalAnswersPerPage,
+            perPageSelectId: 'survey-modal-answers-per-page',
+            barId: 'survey-modal-answers-pagination-bar',
+            infoId: 'survey-modal-answers-pagination-info',
+            controlsId: 'survey-modal-answers-pagination-controls',
+            unitLabel: 'indikator',
+            goToFnName: 'goToSurveyModalAnswersPage'
+        });
+        surveyModalAnswersPage = pag.currentPage;
+        surveyModalAnswersPerPage = pag.perPage;
+
+        let indHtml = '';
+        pag.pageItems.forEach(a => {
+            const meta = INDICATOR_MAP[a.question_id] || { code: a.question_id, title: `Indikator ${a.question_id}` };
+            const imp = parseFloat(a.kepentingan) || 0;
+            const sat = parseFloat(a.kepuasan) || 0;
+            const satPctNum = toPercentNum(sat);
+            const impPctNum = toPercentNum(imp);
+            const gapPctNum = satPctNum - impPctNum;
+            const gapStr = (gapPctNum >= 0 ? '+' : '') + gapPctNum.toFixed(1) + '%';
+            const gapColor = gapPctNum >= 0 ? 'text-emerald-600' : 'text-rose-600';
+
+            indHtml += `
+                <tr class="border-b border-slate-100 text-xs hover:bg-slate-50/60 transition-colors">
+                    <td class="py-2.5 px-3 font-bold text-[#003B73]">${escapeHtml(meta.code)}</td>
+                    <td class="py-2.5 px-3 text-slate-700">
+                        <div>${escapeHtml(meta.title)}</div>
+                        ${a.reason ? `<div class="text-[11px] text-rose-600 mt-0.5 italic">Catatan: ${escapeHtml(a.reason)}</div>` : ''}
+                    </td>
+                    <td class="py-2.5 px-3 text-center font-black text-[#003B73] tabular-nums">${satPctNum.toFixed(1)}%</td>
+                    <td class="py-2.5 px-3 text-center font-bold text-slate-600 tabular-nums">${impPctNum.toFixed(1)}%</td>
+                    <td class="py-2.5 px-3 text-center font-black tabular-nums ${gapColor}">${gapStr}</td>
+                </tr>
+            `;
+        });
+        elIndTable.innerHTML = indHtml;
+    }
 
     window.closeSurveyDetailModal = function () {
         const modal = document.getElementById('surveyDetailModal');
@@ -1805,6 +1995,7 @@
 
     window.filterComplaintsByStatus = function (status) {
         currentComplaintFilterStatus = status;
+        complaintsPage = 1;
         const mapIds = {
             'all': 'filter-status-all',
             'Open': 'filter-status-open',
@@ -1825,9 +2016,22 @@
     };
 
     window.onComplaintFilterChange = function () {
+        complaintsPage = 1;
         renderComplaintsView();
     };
     window.onKanbanFilterChange = window.onComplaintFilterChange;
+
+    window.onComplaintsPerPageChange = function () {
+        const el = document.getElementById('complaints-per-page');
+        complaintsPerPage = Math.max(1, parseInt(el?.value || '10', 10) || 10);
+        complaintsPage = 1;
+        renderComplaintsTable();
+    };
+
+    window.goToComplaintsPage = function (targetPage) {
+        complaintsPage = Math.max(1, parseInt(targetPage, 10) || 1);
+        renderComplaintsTable();
+    };
 
     function renderComplaintsView() {
         renderComplaintsTable();
@@ -1838,6 +2042,7 @@
     function renderComplaintsTable() {
         const tbody = document.getElementById('table-complaints-body') || document.getElementById('complaints-table-body');
         const emptyState = document.getElementById('table-complaints-empty');
+        const pagBar = document.getElementById('complaints-pagination-bar');
         if (!tbody) return;
 
         const complaints = JSON.parse(localStorage.getItem('lrs_complaint_data') || '[]');
@@ -1854,24 +2059,45 @@
         if (countProgressEl) countProgressEl.textContent = complaints.filter(c => (c.status || '').toLowerCase() === 'in progress').length;
         if (countResolvedEl) countResolvedEl.textContent = complaints.filter(c => (c.status || '').toLowerCase() === 'resolved').length;
 
-        const filtered = complaints.filter(c => {
-            const matchStatus = currentComplaintFilterStatus === 'all' || (c.status || '').toLowerCase() === currentComplaintFilterStatus.toLowerCase();
-            const matchCat = categoryFilter === 'all' || (c.category || '').toLowerCase().includes(categoryFilter.toLowerCase());
-            const textTarget = `${c.ticket_id || ''} ${c.reporter_name || c.client_name || ''} ${c.project_name || ''} ${c.title || c.subject || ''} ${c.description || ''}`.toLowerCase();
-            const matchSearch = !searchInput || textTarget.includes(searchInput);
-            return matchStatus && matchCat && matchSearch;
-        });
+        const filtered = complaints
+            .filter(c => {
+                const matchStatus = currentComplaintFilterStatus === 'all' || (c.status || '').toLowerCase() === currentComplaintFilterStatus.toLowerCase();
+                const matchCat = categoryFilter === 'all' || (c.category || '').toLowerCase().includes(categoryFilter.toLowerCase());
+                const textTarget = `${c.ticket_id || ''} ${c.reporter_name || c.client_name || ''} ${c.project_name || ''} ${c.title || c.subject || ''} ${c.description || ''}`.toLowerCase();
+                const matchSearch = !searchInput || textTarget.includes(searchInput);
+                return matchStatus && matchCat && matchSearch;
+            })
+            .sort((a, b) => {
+                const ta = new Date(a.created_at || 0).getTime() || 0;
+                const tb = new Date(b.created_at || 0).getTime() || 0;
+                return tb - ta;
+            });
 
         if (filtered.length === 0) {
             tbody.innerHTML = '';
             if (emptyState) emptyState.classList.remove('hidden');
+            if (pagBar) pagBar.classList.add('hidden');
             return;
         }
 
         if (emptyState) emptyState.classList.add('hidden');
 
+        const pag = paginateTableSlice({
+            items: filtered,
+            currentPage: complaintsPage,
+            perPage: complaintsPerPage,
+            perPageSelectId: 'complaints-per-page',
+            barId: 'complaints-pagination-bar',
+            infoId: 'complaints-pagination-info',
+            controlsId: 'complaints-pagination-controls',
+            unitLabel: 'tiket keluhan',
+            goToFnName: 'goToComplaintsPage'
+        });
+        complaintsPage = pag.currentPage;
+        complaintsPerPage = pag.perPage;
+
         let html = '';
-        filtered.forEach(c => {
+        pag.pageItems.forEach(c => {
             const dateStr = c.created_at ? new Date(c.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
             const slaText = getSlaBadgeHtml(c);
             const safeId = escapeHtml(c.ticket_id);
@@ -2249,7 +2475,28 @@
      * =========================================================================
      */
     function getGeneralSurveyUrl() {
-        return window.location.origin + '/form?mode=general';
+        return window.location.origin + '/form?mode=general&qr_id=QR-GENERAL';
+    }
+
+    function getNextQrId() {
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        const year = new Date().getFullYear();
+        let maxSeq = 0;
+        history.forEach(item => {
+            const match = String(item.qr_id || '').match(/^QR-\d{4}-(\d+)$/);
+            if (match) {
+                const num = parseInt(match[1], 10);
+                if (!isNaN(num) && num > maxSeq) maxSeq = num;
+            }
+        });
+        return `QR-${year}-${String(maxSeq + 1).padStart(3, '0')}`;
+    }
+
+    function ensurePendingQrId() {
+        if (!pendingQrId) {
+            pendingQrId = getNextQrId();
+        }
+        return pendingQrId;
     }
 
     function initGeneralSurveyLinkCard() {
@@ -2258,6 +2505,7 @@
         const openLink = document.getElementById('btn-open-general-url');
         if (urlInput) urlInput.value = url;
         if (openLink) openLink.setAttribute('href', url);
+        renderGeneralQrCodeCanvas();
     }
 
     window.copyGeneralSurveyUrl = function () {
@@ -2297,9 +2545,26 @@
         document.body.removeChild(el);
     }
 
+    function renderGeneralQrCodeCanvas() {
+        const canvas = document.getElementById('general-qr-canvas');
+        if (!canvas) return;
+        canvas.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+            generalQrInstance = new QRCode(canvas, {
+                text: getGeneralSurveyUrl(),
+                width: 170,
+                height: 170,
+                colorDark: '#1a336e',
+                colorLight: '#FFFFFF',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        } else {
+            canvas.innerHTML = '<div class="p-3 text-center text-xs text-slate-400">QRCode.js belum dimuat</div>';
+        }
+    }
+
     window.toggleGeneralQrPanel = function () {
         const panel = document.getElementById('general-qr-panel');
-        const canvas = document.getElementById('general-qr-canvas');
         const txtBtn = document.getElementById('txt-toggle-general-qr');
         if (!panel) return;
 
@@ -2307,21 +2572,7 @@
         if (isHidden) {
             panel.classList.remove('hidden');
             if (txtBtn) txtBtn.textContent = 'Sembunyikan QR Umum';
-            if (canvas) {
-                canvas.innerHTML = '';
-                if (typeof QRCode !== 'undefined') {
-                    generalQrInstance = new QRCode(canvas, {
-                        text: getGeneralSurveyUrl(),
-                        width: 150,
-                        height: 150,
-                        colorDark: '#002B54',
-                        colorLight: '#FFFFFF',
-                        correctLevel: QRCode.CorrectLevel.M
-                    });
-                } else {
-                    canvas.innerHTML = '<div class="p-3 text-center text-xs text-slate-400">QRCode.js belum dimuat</div>';
-                }
-            }
+            renderGeneralQrCodeCanvas();
         } else {
             panel.classList.add('hidden');
             if (txtBtn) txtBtn.textContent = 'Tampilkan QR Umum';
@@ -2368,8 +2619,9 @@
         const projCode = projSelect?.value || 'CTR-LRS-2025-001';
         const projName = projSelect?.selectedOptions[0]?.getAttribute('data-name') || 'Kereta Cepat Jakarta-Bandung';
         const persName = persSelect?.value || '';
+        const qrId = ensurePendingQrId();
 
-        // URL Survei dengan Query Parameter
+        // URL Survei dengan Query Parameter + qr_id Pelacakan
         let targetUrl = `${window.location.origin}/?proyek=${encodeURIComponent(projCode)}`;
         if (persName) {
             targetUrl += `&personel=${encodeURIComponent(persName)}`;
@@ -2377,6 +2629,7 @@
         if (catVal && catVal !== 'all') {
             targetUrl += `&kategori=${encodeURIComponent(catVal)}`;
         }
+        targetUrl += `&qr_id=${encodeURIComponent(qrId)}`;
 
         if (urlInput) urlInput.value = targetUrl;
 
@@ -2445,7 +2698,11 @@
         const projName = projSelect?.selectedOptions[0]?.getAttribute('data-name') || 'Proyek LRS';
         const persName = persSelect?.value || 'Personel LRS';
         const catName = catVal === 'all' ? 'Semua Lingkup' : (CATEGORY_NAMES[catVal] || catVal);
-        const url = urlInput?.value || window.location.origin;
+        const qrId = ensurePendingQrId();
+        let url = urlInput?.value || `${window.location.origin}/?proyek=${encodeURIComponent(projCode)}&qr_id=${encodeURIComponent(qrId)}`;
+        if (!url.includes('qr_id=')) {
+            url += (url.includes('?') ? '&' : '?') + `qr_id=${encodeURIComponent(qrId)}`;
+        }
 
         const qrTitle = prompt('Beri judul/keterangan singkat untuk QR ini:', `Survei ${projName}`);
         if (!qrTitle) return;
@@ -2453,6 +2710,7 @@
         const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
         history.unshift({
             id: 'qr-' + Date.now(),
+            qr_id: qrId,
             title: qrTitle,
             project_name: projName,
             project_code: projCode,
@@ -2460,170 +2718,1313 @@
             category_id: catVal,
             category_name: catName,
             url: url,
-            created_at: new Date().toISOString()
+            created_at: new Date().toISOString(),
+            open_count: 0,
+            submit_count: 0,
+            last_opened_at: null,
+            last_submitted_at: null,
+            last_device: null,
+            visit_logs: []
         });
 
         localStorage.setItem('lrs_qr_history', JSON.stringify(history));
+        pendingQrId = null;
+        qrHistoryPage = 1;
+        onQrParameterChange();
         renderQrHistoryTable();
-        showAdminToast('Tautan & QR Code berhasil disimpan ke riwayat.');
+        showAdminToast(`Tautan & QR Code ${qrId} berhasil disimpan ke riwayat.`);
     };
 
-    window.downloadQrCardPng = function () {
-        const container = document.getElementById('qrcode-canvas-container') || document.getElementById('qr-preview-container');
-        if (!container) return;
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+    }
 
-        const qrCanvas = container.querySelector('canvas');
-        const qrImg = container.querySelector('img');
+    function drawWrappedCanvasText(ctx, text, centerX, startY, maxWidth, lineHeight, maxLines) {
+        const words = String(text || '').trim().split(/\s+/);
+        const lines = [];
+        let current = '';
 
-        if (!qrCanvas && !qrImg) {
-            showAdminToast('QR Code belum selesai digenerate.');
-            return;
+        words.forEach(word => {
+            const testLine = current ? `${current} ${word}` : word;
+            if (ctx.measureText(testLine).width > maxWidth && current) {
+                lines.push(current);
+                current = word;
+            } else {
+                current = testLine;
+            }
+        });
+        if (current) lines.push(current);
+
+        const visibleLines = lines.slice(0, maxLines || 2);
+        visibleLines.forEach((line, idx) => {
+            ctx.fillText(line, centerX, startY + idx * lineHeight);
+        });
+        return startY + (visibleLines.length - 1) * lineHeight;
+    }
+
+    function drawPillOnCanvas(ctx, text, centerX, y, opts) {
+        ctx.save();
+        ctx.font = opts.font || 'bold 18px Arial, sans-serif';
+        const metrics = ctx.measureText(text);
+        const padX = opts.padX || 26;
+        const height = opts.height || 38;
+        const width = metrics.width + padX * 2;
+        const x = centerX - width / 2;
+
+        drawRoundedRectPath(ctx, x, y, width, height, height / 2);
+        ctx.fillStyle = opts.bg || '#EFF6FF';
+        ctx.fill();
+        if (opts.border) {
+            ctx.strokeStyle = opts.border;
+            ctx.lineWidth = 2;
+            ctx.stroke();
         }
 
-        const canvas = document.createElement('canvas');
-        canvas.width = 600;
-        canvas.height = 780;
-        const ctx = canvas.getContext('2d');
-
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.fillStyle = '#003B73';
-        ctx.fillRect(0, 0, canvas.width, 110);
-
-        ctx.fillStyle = '#38BDF8';
-        ctx.fillRect(0, 110, canvas.width / 2, 6);
-        ctx.fillStyle = '#D32F2F';
-        ctx.fillRect(canvas.width / 2, 110, canvas.width / 2, 6);
-
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 24px Arial, sans-serif';
+        ctx.fillStyle = opts.color || '#003B73';
         ctx.textAlign = 'center';
-        ctx.fillText('PT Len Railway Systems', canvas.width / 2, 50);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, centerX, y + height / 2 + 1);
+        ctx.restore();
+    }
 
-        ctx.font = '14px Arial, sans-serif';
-        ctx.fillText('Survei Kepuasan Pelanggan & Layanan Teknis', canvas.width / 2, 80);
-
-        ctx.strokeStyle = '#E2E8F0';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(175, 160, 250, 250);
-
-        const drawQrOnCanvas = function (imageSource) {
-            ctx.drawImage(imageSource, 190, 175, 220, 220);
-
-            const projName = document.getElementById('card-preview-project')?.textContent || 'Proyek LRS';
-            const persName = document.getElementById('card-preview-personnel')?.textContent || 'Personel LRS';
-            const catName = document.getElementById('card-preview-category')?.textContent || 'Semua Lingkup';
-
-            ctx.fillStyle = '#0F172A';
-            ctx.font = 'bold 20px Arial, sans-serif';
-            ctx.fillText(projName, canvas.width / 2, 460);
-
-            ctx.fillStyle = '#475569';
-            ctx.font = '14px Arial, sans-serif';
-            ctx.fillText(`Personel Pendamping: ${persName}`, canvas.width / 2, 495);
-            ctx.fillText(`Lingkup: ${catName}`, canvas.width / 2, 525);
-
-            ctx.fillStyle = '#F8FAFC';
-            ctx.fillRect(40, 570, 520, 90);
-            ctx.strokeStyle = '#CBD5E1';
-            ctx.strokeRect(40, 570, 520, 90);
-
-            ctx.fillStyle = '#1E293B';
-            ctx.font = 'bold 15px Arial, sans-serif';
-            ctx.fillText('Pindai QR Code Menggunakan Kamera Smartphone Anda', canvas.width / 2, 608);
-
-            ctx.fillStyle = '#64748B';
-            ctx.font = '12px Arial, sans-serif';
-            ctx.fillText('Pengisian membutuhkan waktu 2-3 menit. Partisipasi Anda sangat berharga bagi kami.', canvas.width / 2, 634);
-
-            ctx.fillStyle = '#94A3B8';
-            ctx.font = '11px Arial, sans-serif';
-            ctx.fillText('PT Len Railway Systems — Divisi Jaminan Mutu & Layanan Klien', canvas.width / 2, 730);
-
-            const link = document.createElement('a');
-            link.download = `kartu-qr-survei-${Date.now()}.png`;
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-            showAdminToast('Kartu QR Code (PNG) siap cetak berhasil diunduh.');
+    function resolveLogoImage(src, callback) {
+        if (!src) {
+            callback(null);
+            return;
+        }
+        const domLogo = document.getElementById('general-qr-logo-img') || document.querySelector('#qr-print-card img');
+        if (domLogo && domLogo.complete && domLogo.naturalWidth > 0) {
+            callback(domLogo);
+            return;
+        }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        let settled = false;
+        const finish = (res) => {
+            if (settled) return;
+            settled = true;
+            callback(res);
         };
+        img.onload = () => finish(img.naturalWidth > 0 ? img : null);
+        img.onerror = () => finish(null);
+        img.src = src;
+        setTimeout(() => finish(img.complete && img.naturalWidth > 0 ? img : null), 1200);
+    }
 
+    function resolveQrCodeSource(container, callback) {
+        if (!container) {
+            callback(null);
+            return;
+        }
+        const qrCanvas = container.querySelector('canvas');
         if (qrCanvas) {
-            drawQrOnCanvas(qrCanvas);
-        } else if (qrImg) {
-            if (qrImg.complete) {
-                drawQrOnCanvas(qrImg);
+            callback(qrCanvas);
+            return;
+        }
+        const qrImg = container.querySelector('img');
+        if (qrImg) {
+            if (qrImg.complete && qrImg.naturalWidth > 0) {
+                callback(qrImg);
             } else {
-                qrImg.onload = () => drawQrOnCanvas(qrImg);
+                qrImg.onload = () => callback(qrImg);
+                qrImg.onerror = () => callback(null);
+            }
+            return;
+        }
+        callback(null);
+    }
+
+    /**
+     * Helper modular export Kartu QR PNG beresolusi tinggi (DRY untuk variant 'project' & 'general').
+     */
+    function exportQrCardPng(config) {
+        const variant = config && config.variant === 'general' ? 'general' : 'project';
+        const isGeneral = variant === 'general';
+
+        const containerId = isGeneral ? 'general-qr-canvas' : 'qrcode-canvas-container';
+        const container = document.getElementById(containerId) || (!isGeneral ? document.getElementById('qr-preview-container') : null);
+
+        if (isGeneral && container && !container.querySelector('canvas') && !container.querySelector('img')) {
+            renderGeneralQrCodeCanvas();
+        }
+
+        resolveQrCodeSource(container, function (qrSource) {
+            if (!qrSource) {
+                showAdminToast('QR Code belum selesai digenerate.');
+                return;
+            }
+
+            const domLogo = document.getElementById('general-qr-logo-img') || document.querySelector('#qr-print-card img');
+            const logoSrc = (config && config.logoSrc) || domLogo?.getAttribute('src') || '/images/logo.png';
+
+            resolveLogoImage(logoSrc, function (logoImg) {
+                const W = 840;
+                const H = 1120;
+                const cx = W / 2;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+
+                // Latar putih bersih
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, W, H);
+
+                // Garis aksen atas gradien sesuai varian
+                const accentGrad = ctx.createLinearGradient(0, 0, W, 0);
+                if (isGeneral) {
+                    accentGrad.addColorStop(0, '#1a336e');
+                    accentGrad.addColorStop(0.5, '#0284c7');
+                    accentGrad.addColorStop(1, '#0d9488');
+                } else {
+                    accentGrad.addColorStop(0, '#003B73');
+                    accentGrad.addColorStop(0.5, '#0EA5E9');
+                    accentGrad.addColorStop(1, '#D32F2F');
+                }
+                ctx.fillStyle = accentGrad;
+                ctx.fillRect(0, 0, W, 16);
+
+                // Header: Logo LRS + Nama Perusahaan + Subjudul
+                let yCursor = 54;
+                if (logoImg) {
+                    const maxLogoH = 68;
+                    const ratio = logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight);
+                    const drawH = maxLogoH;
+                    const drawW = drawH * ratio;
+                    ctx.drawImage(logoImg, cx - drawW / 2, yCursor, drawW, drawH);
+                    yCursor += drawH + 26;
+                } else {
+                    drawPillOnCanvas(ctx, 'LRS', cx, yCursor, {
+                        bg: isGeneral ? '#1a336e' : '#003B73',
+                        color: '#FFFFFF',
+                        font: 'bold 26px Arial, sans-serif',
+                        height: 52,
+                        padX: 30
+                    });
+                    yCursor += 80;
+                }
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = isGeneral ? '#1a336e' : '#003B73';
+                ctx.font = 'bold 28px Arial, sans-serif';
+                ctx.fillText('PT Len Railway Systems', cx, yCursor);
+
+                yCursor += 30;
+                ctx.fillStyle = '#94A3B8';
+                ctx.font = 'bold 17px Arial, sans-serif';
+                ctx.fillText('SURVEI KEPUASAN PELANGGAN', cx, yCursor);
+
+                if (isGeneral) {
+                    yCursor += 20;
+                    drawPillOnCanvas(ctx, 'AKSES UMUM', cx, yCursor, {
+                        bg: '#F0F9FF',
+                        border: '#BAE6FD',
+                        color: '#0369A1',
+                        font: 'bold 16px Arial, sans-serif',
+                        height: 36,
+                        padX: 24
+                    });
+                    yCursor += 62;
+                } else {
+                    yCursor += 34;
+                }
+
+                // Kotak Identitas
+                const boxX = 56;
+                const boxW = W - 80;
+                const boxH = 50;
+                drawRoundedRectPath(ctx, boxX, yCursor, boxW, boxH, 24);
+                if (isGeneral) {
+                    ctx.fillStyle = '#F0F9FF';
+                    ctx.fill();
+                    ctx.strokeStyle = '#BAE6FD';
+                } else {
+                    ctx.fillStyle = '#F8FAFC';
+                    ctx.fill();
+                    ctx.strokeStyle = '#E2E8F0';
+                }
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                const projTitle = isGeneral
+                    ? 'Survei Kepuasan Umum'
+                    : (document.getElementById('card-preview-project')?.textContent || 'Proyek PT Len Railway Systems');
+                const projSub = isGeneral
+                    ? ''
+                    : (document.getElementById('card-preview-contract')?.textContent || 'CTR-LRS');
+
+                ctx.fillStyle = '#0F172A';
+                ctx.font = 'bold 25px Arial, sans-serif';
+                const endTitleY = drawWrappedCanvasText(ctx, projTitle, cx, yCursor + 46, boxW - 48, 30, 2);
+
+                ctx.fillStyle = isGeneral ? '#0369A1' : '#64748B';
+                ctx.font = 'bold 18px monospace';
+                ctx.fillText(projSub, cx, Math.max(yCursor + 92, endTitleY + 34));
+
+                yCursor += boxH + 40;
+
+                // Bingkai & Gambar QR Code
+                const frameSize = 376;
+                const frameX = cx - frameSize / 2;
+                const frameY = yCursor;
+                ctx.save();
+                drawRoundedRectPath(ctx, frameX, frameY, frameSize, frameSize, 26);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fill();
+                ctx.strokeStyle = isGeneral ? '#7DD3FC' : '#CBD5E1';
+                ctx.lineWidth = 3;
+                if (isGeneral) {
+                    ctx.setLineDash([12, 8]);
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                const qrDrawSize = 324;
+                ctx.drawImage(qrSource, cx - qrDrawSize / 2, frameY + (frameSize - qrDrawSize) / 2, qrDrawSize, qrDrawSize);
+
+                yCursor = frameY + frameSize + 36;
+
+                // Footer Kategori & Subteks
+                if (isGeneral) {
+                    drawPillOnCanvas(ctx, 'Semua Kategori (Bebas Pilih)', cx, yCursor, {
+                        bg: '#F0FDFA',
+                        border: '#99F6E4',
+                        color: '#0F766E',
+                        font: 'bold 18px Arial, sans-serif',
+                        height: 40,
+                        padX: 28
+                    });
+                    yCursor += 66;
+                    ctx.fillStyle = '#334155';
+                    ctx.font = 'bold 20px Arial, sans-serif';
+                    ctx.fillText('Pengisian Mandiri • Tanpa Login', cx, yCursor);
+                } else {
+                    const catName = document.getElementById('card-preview-category')?.textContent || 'Semua Kategori Layanan';
+                    const persName = document.getElementById('card-preview-personnel')?.textContent || 'Personel LRS';
+                    drawPillOnCanvas(ctx, catName, cx, yCursor, {
+                        bg: '#EFF6FF',
+                        border: '#BFDBFE',
+                        color: '#003B73',
+                        font: 'bold 18px Arial, sans-serif',
+                        height: 40,
+                        padX: 28
+                    });
+                    yCursor += 66;
+                    ctx.fillStyle = '#475569';
+                    ctx.font = '20px Arial, sans-serif';
+                    ctx.fillText(`Personel Pendamping: ${persName}`, cx, yCursor);
+                }
+
+                // Garis pemisah & Petunjuk Pindai Bawah
+                const footerLineY = H - 118;
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(76, footerLineY);
+                ctx.lineTo(W - 76, footerLineY);
+                ctx.stroke();
+
+                ctx.fillStyle = '#475569';
+                ctx.font = 'bold 17px Arial, sans-serif';
+                ctx.fillText('Pindai QR Code menggunakan kamera smartphone Anda untuk mengisi survei.', cx, footerLineY + 40);
+
+                ctx.fillStyle = '#94A3B8';
+                ctx.font = '15px Arial, sans-serif';
+                ctx.fillText('PT Len Railway Systems — Divisi Jaminan Mutu & Layanan Klien', cx, footerLineY + 72);
+
+                const link = document.createElement('a');
+                link.download = isGeneral
+                    ? 'Kartu-QR-Survei-Umum-PT-Len-Railway-Systems.png'
+                    : `kartu-qr-survei-${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                showAdminToast(isGeneral
+                    ? 'Kartu QR Umum (PNG) siap cetak berhasil diunduh.'
+                    : 'Kartu QR Code (PNG) siap cetak berhasil diunduh.');
+            });
+        });
+    }
+
+    window.downloadQrCardPng = function () {
+        exportQrCardPng({ variant: 'project' });
+    };
+
+    window.downloadGeneralQrCardPng = function () {
+        exportQrCardPng({ variant: 'general' });
+    };
+
+    function normalizeQrVisitLogs(item) {
+        if (!item || typeof item !== 'object') return [];
+        if (Array.isArray(item.visit_logs)) {
+            return item.visit_logs
+                .filter(v => v && typeof v === 'object')
+                .map((v, idx) => {
+                    const openedAt = v.opened_at || v.submitted_at || item.last_opened_at || item.created_at || new Date().toISOString();
+                    const submittedAt = v.status === 'submitted' ? (v.submitted_at || openedAt) : (v.submitted_at || null);
+                    let durationSec = v.duration_seconds;
+                    if (v.status === 'submitted' && (durationSec === null || durationSec === undefined)) {
+                        durationSec = Math.max(1, Math.round((new Date(submittedAt).getTime() - new Date(openedAt).getTime()) / 1000));
+                    }
+                    return {
+                        visit_id: v.visit_id || `VST-NORM-${idx + 1}`,
+                        status: v.status === 'submitted' ? 'submitted' : 'opened',
+                        opened_at: openedAt,
+                        submitted_at: submittedAt,
+                        duration_seconds: Number.isFinite(Number(durationSec)) ? Math.max(1, Number(durationSec)) : null,
+                        device: v.device || item.last_device || 'Desktop',
+                        respondent_id: v.respondent_id || null,
+                        submissions: Array.isArray(v.submissions) ? v.submissions : []
+                    };
+                });
+        }
+
+        const legacy = Array.isArray(item.activity_logs) ? item.activity_logs : [];
+        if (legacy.length === 0) return [];
+
+        const asc = [...legacy].sort((a, b) => new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime());
+        const sessions = [];
+        asc.forEach((ev, idx) => {
+            if (!ev) return;
+            const ts = ev.timestamp || new Date().toISOString();
+            const dev = ev.device || 'Desktop';
+            if (ev.event === 'submitted') {
+                let matched = null;
+                for (let i = sessions.length - 1; i >= 0; i--) {
+                    if (sessions[i].status === 'opened' && sessions[i].device === dev) {
+                        matched = sessions[i];
+                        break;
+                    }
+                }
+                if (matched) {
+                    matched.status = 'submitted';
+                    matched.submitted_at = ts;
+                    matched.duration_seconds = Math.max(1, Math.round((new Date(ts).getTime() - new Date(matched.opened_at).getTime()) / 1000));
+                    matched.respondent_id = ev.respondent_id || null;
+                    if (!matched.submissions.length) {
+                        matched.submissions.push({
+                            survey_ref: null,
+                            category_name: item.category_name || 'Survei Layanan LRS',
+                            submitted_at: ts
+                        });
+                    }
+                } else {
+                    sessions.push({
+                        visit_id: `VST-MIG-${idx + 1}`,
+                        status: 'submitted',
+                        opened_at: ts,
+                        submitted_at: ts,
+                        duration_seconds: 1,
+                        device: dev,
+                        respondent_id: ev.respondent_id || null,
+                        submissions: [{
+                            survey_ref: null,
+                            category_name: item.category_name || 'Survei Layanan LRS',
+                            submitted_at: ts
+                        }]
+                    });
+                }
+            } else {
+                sessions.push({
+                    visit_id: `VST-MIG-${idx + 1}`,
+                    status: 'opened',
+                    opened_at: ts,
+                    submitted_at: null,
+                    duration_seconds: null,
+                    device: dev,
+                    respondent_id: null,
+                    submissions: []
+                });
+            }
+        });
+
+        return sessions.sort((a, b) => new Date(b.opened_at || 0).getTime() - new Date(a.opened_at || 0).getTime());
+    }
+
+    function formatQrDateTimeWib(isoString, includeSeconds) {
+        if (!isoString) return '—';
+        try {
+            const d = new Date(isoString);
+            if (isNaN(d.getTime())) return '—';
+            const datePart = d.toLocaleDateString('id-ID', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+            const timeOptions = {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            };
+            if (includeSeconds) {
+                timeOptions.second = '2-digit';
+            }
+            const timePart = d.toLocaleTimeString('id-ID', timeOptions).replace(/\./g, ':');
+            return `${datePart}, ${timePart} WIB`;
+        } catch (e) {
+            return '—';
+        }
+    }
+
+    function formatQrDuration(seconds) {
+        const sec = Math.max(1, Math.round(Number(seconds) || 0));
+        if (sec < 60) {
+            return `${sec} dtk`;
+        }
+        const mins = Math.floor(sec / 60);
+        const remSec = sec % 60;
+        if (mins < 60) {
+            return remSec > 0 ? `${mins} mnt ${remSec} dtk` : `${mins} mnt`;
+        }
+        const hours = Math.floor(mins / 60);
+        const remMins = mins % 60;
+        return remMins > 0 ? `${hours} jam ${remMins} mnt` : `${hours} jam`;
+    }
+
+    function formatQrRelativeTime(isoString) {
+        if (!isoString) return '';
+        try {
+            const ts = new Date(isoString).getTime();
+            if (isNaN(ts)) return '';
+            const diffSec = Math.floor((Date.now() - ts) / 1000);
+            if (diffSec < 0) return 'Baru saja';
+            if (diffSec < 60) return 'Baru saja';
+            const diffMin = Math.floor(diffSec / 60);
+            if (diffMin < 60) return `${diffMin} menit lalu`;
+            const diffHour = Math.floor(diffMin / 60);
+            if (diffHour < 24) return `${diffHour} jam lalu`;
+            const diffDay = Math.floor(diffHour / 24);
+            if (diffDay === 1) return 'Kemarin';
+            if (diffDay < 30) return `${diffDay} hari lalu`;
+            return '';
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function getQrStatusKey(item) {
+        const openCount = Number(item.open_count) || 0;
+        const submitCount = Number(item.submit_count) || 0;
+        if (submitCount > 0) return 'submitted';
+        if (openCount > 0) return 'opened';
+        return 'unopened';
+    }
+
+    function getQrStatusMeta(item) {
+        const key = getQrStatusKey(item);
+
+        if (key === 'submitted') {
+            return {
+                key: 'submitted',
+                label: 'Sudah Diisi',
+                subLabel: null,
+                badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                dotClass: 'bg-emerald-500',
+                barClass: 'bg-emerald-500'
+            };
+        }
+        if (key === 'opened') {
+            return {
+                key: 'opened',
+                label: 'Sudah Dibuka',
+                subLabel: 'Belum Submit',
+                badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+                dotClass: 'bg-amber-500',
+                barClass: 'bg-amber-500'
+            };
+        }
+        return {
+            key: 'unopened',
+            label: 'Belum Dibuka',
+            subLabel: null,
+            badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+            dotClass: 'bg-slate-400',
+            barClass: 'bg-slate-300'
+        };
+    }
+
+    function getQrDeviceBadgeHtml(device) {
+        if (!device) {
+            return '<span class="text-[10px] text-slate-400 font-medium">Belum ada akses</span>';
+        }
+        const safeDev = escapeHtml(device);
+        let iconSvg = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>';
+        let colorClass = 'bg-slate-100 text-slate-700 border-slate-200/90';
+
+        if (device === 'Smartphone') {
+            iconSvg = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>';
+            colorClass = 'bg-sky-50 text-sky-800 border-sky-200/80';
+        } else if (device === 'Tablet') {
+            iconSvg = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>';
+            colorClass = 'bg-indigo-50 text-indigo-800 border-indigo-200/80';
+        }
+
+        return `
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border mt-1 ${colorClass}">
+                ${iconSvg}
+                <span>${safeDev}</span>
+            </span>
+        `;
+    }
+
+    function updateQrTrackingKpiBar(history) {
+        const elLinks = document.getElementById('qr-kpi-total-links');
+        const elOpened = document.getElementById('qr-kpi-total-opened');
+        const elSubmitted = document.getElementById('qr-kpi-total-submitted');
+        const elRate = document.getElementById('qr-kpi-conversion-rate');
+
+        let totalOpen = 0;
+        let totalSubmit = 0;
+        history.forEach(item => {
+            totalOpen += Number(item.open_count) || 0;
+            totalSubmit += Number(item.submit_count) || 0;
+        });
+
+        const ratePct = totalOpen > 0 ? ((totalSubmit / totalOpen) * 100) : 0;
+
+        if (elLinks) elLinks.textContent = String(history.length);
+        if (elOpened) elOpened.textContent = `${totalOpen}x`;
+        if (elSubmitted) elSubmitted.textContent = `${totalSubmit}x`;
+        if (elRate) elRate.textContent = `${ratePct.toFixed(1)}%`;
+    }
+
+    window.switchQrSubTab = function (tabKey) {
+        const activeTab = tabKey === 'history' ? 'history' : 'generator';
+
+        const btnGen = document.getElementById('tab-btn-qr-generator');
+        const btnHist = document.getElementById('tab-btn-qr-history');
+        const panelGen = document.getElementById('panel-qr-generator');
+        const panelHist = document.getElementById('panel-qr-history');
+        const tabCountBadge = document.getElementById('qr-tab-count-badge');
+
+        const activeCls = 'px-4 py-2 rounded-xl text-xs font-extrabold transition-all duration-200 flex items-center gap-2 bg-[#003B73] text-white shadow-xs cursor-pointer';
+        const inactiveCls = 'px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/80 cursor-pointer';
+
+        if (activeTab === 'history') {
+            if (btnHist) {
+                btnHist.className = activeCls;
+                btnHist.setAttribute('aria-selected', 'true');
+            }
+            if (btnGen) {
+                btnGen.className = inactiveCls;
+                btnGen.setAttribute('aria-selected', 'false');
+            }
+            if (tabCountBadge) {
+                tabCountBadge.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-black bg-white/20 text-white tabular-nums';
+            }
+            if (panelGen) {
+                panelGen.classList.add('hidden', 'opacity-0');
+            }
+            if (panelHist) {
+                panelHist.classList.remove('hidden');
+                requestAnimationFrame(() => panelHist.classList.remove('opacity-0'));
+            }
+            renderQrHistoryTable();
+        } else {
+            if (btnGen) {
+                btnGen.className = activeCls;
+                btnGen.setAttribute('aria-selected', 'true');
+            }
+            if (btnHist) {
+                btnHist.className = inactiveCls;
+                btnHist.setAttribute('aria-selected', 'false');
+            }
+            if (tabCountBadge) {
+                tabCountBadge.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-black bg-slate-200/80 text-slate-700 tabular-nums';
+            }
+            if (panelHist) {
+                panelHist.classList.add('hidden', 'opacity-0');
+            }
+            if (panelGen) {
+                panelGen.classList.remove('hidden');
+                requestAnimationFrame(() => panelGen.classList.remove('opacity-0'));
             }
         }
     };
 
+    window.onQrHistoryFilterChange = function () {
+        qrHistoryPage = 1;
+        renderQrHistoryTable();
+    };
+
+    window.onQrHistoryPerPageChange = function () {
+        const el = document.getElementById('qr-history-per-page');
+        qrHistoryPerPage = Math.max(1, parseInt(el?.value || '5', 10) || 5);
+        qrHistoryPage = 1;
+        renderQrHistoryTable();
+    };
+
+    window.goToQrHistoryPage = function (targetPage) {
+        qrHistoryPage = Math.max(1, parseInt(targetPage, 10) || 1);
+        renderQrHistoryTable();
+    };
+
+    window.resetQrHistoryFilters = function () {
+        const searchEl = document.getElementById('filter-qr-search');
+        const statusEl = document.getElementById('filter-qr-status');
+        const deviceEl = document.getElementById('filter-qr-device');
+        const sortEl = document.getElementById('filter-qr-sort');
+
+        if (searchEl) searchEl.value = '';
+        if (statusEl) statusEl.value = 'all';
+        if (deviceEl) deviceEl.value = 'all';
+        if (sortEl) sortEl.value = 'recent_activity';
+
+        qrHistoryPage = 1;
+        renderQrHistoryTable();
+    };
+
+    function buildSmartPaginationHtml(currentPage, totalPages, fnName) {
+        const btnBase = 'px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer tabular-nums';
+        const btnDisabled = 'opacity-40 cursor-not-allowed pointer-events-none';
+        let html = `
+            <button type="button"
+                    onclick="${fnName}(${currentPage - 1})"
+                    aria-label="Halaman sebelumnya"
+                    ${currentPage <= 1 ? 'disabled' : ''}
+                    class="${btnBase} bg-white border-slate-200 text-slate-600 hover:bg-slate-100 ${currentPage <= 1 ? btnDisabled : ''}">
+                Prev
+            </button>
+        `;
+
+        const pages = [];
+        if (totalPages <= 5) {
+            for (let p = 1; p <= totalPages; p++) pages.push(p);
+        } else {
+            pages.push(1);
+            if (currentPage > 3) pages.push('...');
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(totalPages - 1, currentPage + 1);
+            for (let p = start; p <= end; p++) pages.push(p);
+            if (currentPage < totalPages - 2) pages.push('...');
+            pages.push(totalPages);
+        }
+
+        pages.forEach(p => {
+            if (p === '...') {
+                html += `<span class="px-1.5 text-slate-400 font-bold select-none" aria-hidden="true">…</span>`;
+            } else {
+                const isActive = p === currentPage;
+                html += `
+                    <button type="button"
+                            onclick="${fnName}(${p})"
+                            ${isActive ? 'aria-current="page"' : ''}
+                            class="${btnBase} ${isActive ? 'bg-[#003B73] text-white border-[#003B73] shadow-2xs' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}">
+                        ${p}
+                    </button>
+                `;
+            }
+        });
+
+        html += `
+            <button type="button"
+                    onclick="${fnName}(${currentPage + 1})"
+                    aria-label="Halaman berikutnya"
+                    ${currentPage >= totalPages ? 'disabled' : ''}
+                    class="${btnBase} bg-white border-slate-200 text-slate-600 hover:bg-slate-100 ${currentPage >= totalPages ? btnDisabled : ''}">
+                Next
+            </button>
+        `;
+        return html;
+    }
+
+    /**
+     * Helper Pagination Terpadu untuk Seluruh Tabel Admin (UI/UX Konsisten).
+     */
+    function paginateTableSlice(opts) {
+        const items = Array.isArray(opts.items) ? opts.items : [];
+        const perPageEl = opts.perPageSelectId ? document.getElementById(opts.perPageSelectId) : null;
+        const resolvedPerPage = perPageEl
+            ? Math.max(1, parseInt(perPageEl.value || String(opts.perPage || 10), 10) || 10)
+            : Math.max(1, Number(opts.perPage || 10));
+
+        const totalItems = items.length;
+        const totalPages = Math.max(1, Math.ceil(totalItems / resolvedPerPage));
+        let page = Math.max(1, Number(opts.currentPage || 1));
+        if (page > totalPages) page = totalPages;
+
+        const startIdx = (page - 1) * resolvedPerPage;
+        const endIdx = Math.min(totalItems, startIdx + resolvedPerPage);
+        const pageItems = items.slice(startIdx, endIdx);
+
+        const pagBar = opts.barId ? document.getElementById(opts.barId) : null;
+        const pagInfo = opts.infoId ? document.getElementById(opts.infoId) : null;
+        const pagControls = opts.controlsId ? document.getElementById(opts.controlsId) : null;
+
+        if (pagBar) {
+            pagBar.classList.toggle('hidden', totalItems === 0);
+        }
+        if (pagInfo) {
+            pagInfo.textContent = totalItems > 0
+                ? `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} ${opts.unitLabel || 'data'}`
+                : `Menampilkan 0–0 dari 0 ${opts.unitLabel || 'data'}`;
+        }
+        if (pagControls && opts.goToFnName) {
+            pagControls.innerHTML = totalItems > 0
+                ? buildSmartPaginationHtml(page, totalPages, opts.goToFnName)
+                : '';
+        }
+
+        return {
+            currentPage: page,
+            perPage: resolvedPerPage,
+            totalItems,
+            totalPages,
+            startIdx,
+            endIdx,
+            pageItems
+        };
+    }
+
     function renderQrHistoryTable() {
         const tbody = document.getElementById('table-qr-history-body') || document.getElementById('qr-history-table-body');
+        const mobileList = document.getElementById('mobile-qr-history-list');
         const emptyState = document.getElementById('table-qr-empty');
+        const emptyTitle = document.getElementById('table-qr-empty-title');
+        const emptyDesc = document.getElementById('table-qr-empty-desc');
         const countBadge = document.getElementById('qr-history-count-badge');
-        if (!tbody) return;
+        const tabCountBadge = document.getElementById('qr-tab-count-badge');
+        const pagBar = document.getElementById('qr-history-pagination-bar');
+        const pagInfo = document.getElementById('qr-history-pagination-info');
+        const pagControls = document.getElementById('qr-history-pagination-controls');
+        const resetBtn = document.getElementById('btn-reset-qr-filter');
 
         const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
-        if (countBadge) countBadge.textContent = `${history.length} Tautan`;
+        updateQrTrackingKpiBar(history);
 
-        if (history.length === 0) {
-            tbody.innerHTML = '';
+        const searchVal = (document.getElementById('filter-qr-search')?.value || '').toLowerCase().trim();
+        const statusFilter = document.getElementById('filter-qr-status')?.value || 'all';
+        const deviceFilter = document.getElementById('filter-qr-device')?.value || 'all';
+        const sortBy = document.getElementById('filter-qr-sort')?.value || 'recent_activity';
+
+        const hasActiveFilter = Boolean(searchVal || statusFilter !== 'all' || deviceFilter !== 'all' || sortBy !== 'recent_activity');
+        if (resetBtn) {
+            resetBtn.classList.toggle('hidden', !hasActiveFilter);
+        }
+
+        const filtered = history
+            .filter(item => {
+                const qrId = item.qr_id || (item.id === 'qr-general' ? 'QR-GENERAL' : String(item.id || 'QR-CUSTOM'));
+                const statusKey = getQrStatusKey(item);
+                const matchStatus = statusFilter === 'all' || statusKey === statusFilter;
+                const matchDevice = deviceFilter === 'all' || (item.last_device || '') === deviceFilter;
+                const targetText = `${qrId} ${item.title || ''} ${item.project_name || ''} ${item.project_code || ''} ${item.personnel_name || ''} ${item.category_name || ''}`.toLowerCase();
+                const matchSearch = !searchVal || targetText.includes(searchVal);
+                return matchStatus && matchDevice && matchSearch;
+            })
+            .sort((a, b) => {
+                const openA = Number(a.open_count) || 0;
+                const openB = Number(b.open_count) || 0;
+                const subA = Number(a.submit_count) || 0;
+                const subB = Number(b.submit_count) || 0;
+                const rateA = openA > 0 ? (subA / openA) * 100 : -1;
+                const rateB = openB > 0 ? (subB / openB) * 100 : -1;
+
+                const actTimeA = new Date(a.last_submitted_at || a.last_opened_at || a.created_at || 0).getTime() || 0;
+                const actTimeB = new Date(b.last_submitted_at || b.last_opened_at || b.created_at || 0).getTime() || 0;
+                const createTimeA = new Date(a.created_at || 0).getTime() || 0;
+                const createTimeB = new Date(b.created_at || 0).getTime() || 0;
+
+                if (sortBy === 'conversion_desc') {
+                    if (rateB !== rateA) return rateB - rateA;
+                    return subB - subA;
+                }
+                if (sortBy === 'opened_desc') {
+                    if (openB !== openA) return openB - openA;
+                    return subB - subA;
+                }
+                if (sortBy === 'newest_created') {
+                    return createTimeB - createTimeA;
+                }
+                return actTimeB - actTimeA;
+            });
+
+        if (tabCountBadge) {
+            tabCountBadge.textContent = String(history.length);
+        }
+        if (countBadge) {
+            countBadge.textContent = filtered.length === history.length
+                ? `${history.length} Tautan`
+                : `${filtered.length} dari ${history.length} Tautan`;
+        }
+
+        if (!tbody && !mobileList) return;
+
+        if (filtered.length === 0) {
+            if (tbody) tbody.innerHTML = '';
+            if (mobileList) mobileList.innerHTML = '';
             if (emptyState) emptyState.classList.remove('hidden');
+            if (pagBar) pagBar.classList.add('hidden');
+            if (emptyTitle && emptyDesc) {
+                if (history.length === 0) {
+                    emptyTitle.textContent = 'Belum ada riwayat QR Code tersimpan.';
+                    emptyDesc.textContent = 'Silakan atur parameter di atas dan klik "Simpan ke Riwayat".';
+                } else {
+                    emptyTitle.textContent = 'Tidak ada tautan QR yang sesuai filter.';
+                    emptyDesc.textContent = 'Coba ubah kata kunci pencarian, status pelacakan, atau filter perangkat Anda.';
+                }
+            }
             return;
         }
 
         if (emptyState) emptyState.classList.add('hidden');
+        if (pagBar) pagBar.classList.remove('hidden');
 
-        let html = '';
-        history.forEach(item => {
-            const dateStr = item.created_at ? new Date(item.created_at).toLocaleDateString('id-ID') : '-';
+        const perPageEl = document.getElementById('qr-history-per-page');
+        if (perPageEl) {
+            qrHistoryPerPage = Math.max(1, parseInt(perPageEl.value || String(qrHistoryPerPage), 10) || 5);
+        }
+
+        const totalFiltered = filtered.length;
+        const totalPages = Math.max(1, Math.ceil(totalFiltered / qrHistoryPerPage));
+        if (qrHistoryPage > totalPages) qrHistoryPage = totalPages;
+        if (qrHistoryPage < 1) qrHistoryPage = 1;
+
+        const startIdx = (qrHistoryPage - 1) * qrHistoryPerPage;
+        const endIdx = Math.min(totalFiltered, startIdx + qrHistoryPerPage);
+        const pageItems = filtered.slice(startIdx, endIdx);
+
+        let desktopHtml = '';
+        let mobileHtml = '';
+
+        pageItems.forEach((item, idx) => {
+            const rowNo = startIdx + idx + 1;
+            const qrId = item.qr_id || (item.id === 'qr-general' ? 'QR-GENERAL' : String(item.id || 'QR-CUSTOM'));
+            const openCount = Number(item.open_count) || 0;
+            const submitCount = Number(item.submit_count) || 0;
+            const convRate = openCount > 0 ? ((submitCount / openCount) * 100) : 0;
+            const barWidth = Math.min(100, Math.max(0, convRate));
+            const statusMeta = getQrStatusMeta(item);
+            const lastTime = formatQrDateTimeWib(item.last_opened_at);
+            const relativeLastTime = formatQrRelativeTime(item.last_opened_at);
+
             const safeUrl = escapeHtml(sanitizeUrl(item.url));
             const safeId = escapeHtml(item.id);
-            html += `
-                <tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100 text-xs">
-                    <td class="px-4 py-3 font-bold text-slate-800">
-                        <div>${escapeHtml(item.project_name || '-')}</div>
-                        <div class="text-[10px] font-mono text-slate-400 font-normal">${escapeHtml(item.project_code || '')}</div>
+            const safeQrId = escapeHtml(qrId);
+            const isGeneral = qrId === 'QR-GENERAL';
+            const normalizedVisits = normalizeQrVisitLogs(item);
+            const logCount = normalizedVisits.length > 0 ? normalizedVisits.length : openCount;
+            const rateColor = convRate >= 50 ? 'text-emerald-700' : (openCount > 0 ? 'text-amber-700' : 'text-slate-500');
+
+            desktopHtml += `
+                <tr class="hover:bg-blue-50/30 transition-colors border-b border-slate-100 text-xs">
+                    <td class="px-4 py-3.5 min-w-[235px]">
+                        <div class="flex items-start gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">${rowNo}</span>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-black font-mono ${isGeneral ? 'bg-[#003B73] text-white' : 'bg-blue-50 text-[#003B73] border border-blue-200/80'}">
+                                        ${safeQrId}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
+                                        ${escapeHtml(item.category_name || 'Semua Lingkup')}
+                                    </span>
+                                </div>
+                                <div class="font-bold text-slate-800 leading-snug">${escapeHtml(item.project_name || '-')}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">
+                                    ${escapeHtml(item.personnel_name || '-')} · <span class="font-mono text-[10px] text-slate-400">${escapeHtml(item.project_code || '')}</span>
+                                </div>
+                            </div>
+                        </div>
                     </td>
-                    <td class="px-4 py-3 text-slate-700">
-                        ${escapeHtml(item.personnel_name || '-')}
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${statusMeta.badgeClass}">
+                            <span class="w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}"></span>
+                            <span>${escapeHtml(statusMeta.label)}</span>
+                        </span>
+                        ${statusMeta.subLabel ? `<span class="block text-[10px] font-bold text-amber-600 mt-1 pl-1">${escapeHtml(statusMeta.subLabel)}</span>` : ''}
                     </td>
-                    <td class="px-4 py-3">
-                        <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-50 text-[#003B73]">
-                            ${escapeHtml(item.category_name || 'Semua')}
+                    <td class="px-4 py-3.5 min-w-[195px]">
+                        <div class="flex items-center justify-between gap-2 max-w-[190px]">
+                            <span class="font-bold text-slate-800 tabular-nums">
+                                Dibuka ${openCount}x • Terisi ${submitCount}x
+                            </span>
+                            <span class="text-[11px] font-black ${rateColor} tabular-nums">${convRate.toFixed(1)}%</span>
+                        </div>
+                        <div class="w-full max-w-[190px] h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60 mt-1.5">
+                            <div class="h-full ${statusMeta.barClass} rounded-full transition-all duration-300" style="width: ${barWidth.toFixed(1)}%;"></div>
+                        </div>
+                        <span class="block text-[10px] text-slate-400 mt-1">
+                            ${openCount === 0 ? 'Menunggu pemindaian pertama' : `${submitCount} dari ${openCount} kunjungan selesai`}
                         </span>
                     </td>
-                    <td class="px-4 py-3 text-slate-400 whitespace-nowrap">
-                        ${escapeHtml(dateStr)}
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                        <div class="font-semibold text-slate-700 text-[11px]">${escapeHtml(lastTime)}</div>
+                        ${relativeLastTime ? `<div class="text-[10px] text-slate-400">${escapeHtml(relativeLastTime)}</div>` : ''}
+                        <div>${getQrDeviceBadgeHtml(item.last_device)}</div>
                     </td>
-                    <td class="px-4 py-3 font-mono text-[10px] text-slate-500 max-w-[140px] truncate">
-                        ${escapeHtml(item.url)}
-                    </td>
-                    <td class="px-4 py-3 text-center whitespace-nowrap">
-                        <button type="button"
-                                data-url="${safeUrl}"
-                                onclick="copySpecificUrl(this.dataset.url)"
-                                class="text-blue-700 hover:underline font-bold mr-2.5 cursor-pointer">
-                            Salin
-                        </button>
-                        <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-slate-600 hover:underline font-semibold mr-2.5">
-                            Buka
-                        </a>
-                        <button type="button"
-                                data-id="${safeId}"
-                                onclick="deleteQrHistory(this.dataset.id)"
-                                class="text-rose-600 hover:underline font-bold cursor-pointer">
-                            Hapus
-                        </button>
+                    <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button type="button"
+                                    data-qrid="${safeQrId}"
+                                    onclick="openQrActivityModal(this.dataset.qrid)"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-blue-50 hover:bg-[#003B73] text-[#003B73] hover:text-white border border-blue-200/70 transition-colors cursor-pointer">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                </svg>
+                                <span>Detail Log${logCount > 0 ? ` (${logCount})` : ''}</span>
+                            </button>
+                            <button type="button"
+                                    data-url="${safeUrl}"
+                                    onclick="copySpecificUrl(this.dataset.url)"
+                                    title="Salin Tautan Survei"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                                <span>Salin</span>
+                            </button>
+                            <a href="${safeUrl}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               title="Buka Tautan di Tab Baru"
+                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                                <span>Uji</span>
+                            </a>
+                            ${!isGeneral ? `
+                                <button type="button"
+                                        data-id="${safeId}"
+                                        onclick="deleteQrHistory(this.dataset.id)"
+                                        title="Hapus Riwayat QR"
+                                        class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            ` : ''}
+                        </div>
                     </td>
                 </tr>
             `;
+
+            mobileHtml += `
+                <div class="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-black font-mono ${isGeneral ? 'bg-[#003B73] text-white' : 'bg-blue-50 text-[#003B73] border border-blue-200/80'}">
+                                    ${safeQrId}
+                                </span>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
+                                    ${escapeHtml(item.category_name || 'Semua Lingkup')}
+                                </span>
+                            </div>
+                            <h4 class="text-xs font-extrabold text-slate-800 leading-snug">${escapeHtml(item.project_name || '-')}</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.personnel_name || '-')} · <span class="font-mono text-[10px]">${escapeHtml(item.project_code || '')}</span></p>
+                        </div>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${statusMeta.badgeClass}">
+                            <span class="w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}"></span>
+                            <span>${escapeHtml(statusMeta.label)}</span>
+                        </span>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-200/70 space-y-1.5">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="font-bold text-slate-700 tabular-nums">Dibuka ${openCount}x • Terisi ${submitCount}x</span>
+                            <span class="font-black ${rateColor} tabular-nums">${convRate.toFixed(1)}%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-white rounded-full overflow-hidden border border-slate-200/70">
+                            <div class="h-full ${statusMeta.barClass} rounded-full" style="width: ${barWidth.toFixed(1)}%;"></div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 pt-0.5">
+                            <span>${escapeHtml(lastTime)}${relativeLastTime ? ` (${escapeHtml(relativeLastTime)})` : ''}</span>
+                            <span>${item.last_device ? escapeHtml(item.last_device) : 'Belum ada akses'}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                        <button type="button"
+                                data-qrid="${safeQrId}"
+                                onclick="openQrActivityModal(this.dataset.qrid)"
+                                class="flex-1 px-3 py-2 rounded-lg text-[11px] font-extrabold bg-blue-50 text-[#003B73] border border-blue-200/80 text-center cursor-pointer">
+                            Detail Log${logCount > 0 ? ` (${logCount})` : ''}
+                        </button>
+                        <button type="button"
+                                data-url="${safeUrl}"
+                                onclick="copySpecificUrl(this.dataset.url)"
+                                class="px-3 py-2 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 cursor-pointer">
+                            Salin
+                        </button>
+                        <a href="${safeUrl}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="px-3 py-2 rounded-lg text-[11px] font-bold bg-white text-slate-700 border border-slate-200">
+                            Uji
+                        </a>
+                        ${!isGeneral ? `
+                            <button type="button"
+                                    data-id="${safeId}"
+                                    onclick="deleteQrHistory(this.dataset.id)"
+                                    class="px-2.5 py-2 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-50/70 border border-rose-200/70 cursor-pointer">
+                                Hapus
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
         });
 
-        tbody.innerHTML = html;
+        if (tbody) tbody.innerHTML = desktopHtml;
+        if (mobileList) mobileList.innerHTML = mobileHtml;
+
+        if (pagInfo) {
+            pagInfo.textContent = `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalFiltered} tautan QR`;
+        }
+        if (pagControls) {
+            pagControls.innerHTML = buildSmartPaginationHtml(qrHistoryPage, totalPages, 'goToQrHistoryPage');
+        }
     }
+
+    window.setQrModalLogFilter = function (filterType) {
+        qrModalLogFilter = filterType || 'all';
+        qrModalLogPage = 1;
+        if (activeQrActivityId) {
+            renderQrActivityModalContent(activeQrActivityId);
+        }
+    };
+
+    window.goToQrModalLogPage = function (targetPage) {
+        qrModalLogPage = Math.max(1, parseInt(targetPage, 10) || 1);
+        if (activeQrActivityId) {
+            renderQrActivityModalContent(activeQrActivityId);
+        }
+    };
+
+    window.copyActiveModalQrUrl = function () {
+        if (!activeQrModalUrl) return;
+        window.copySpecificUrl(activeQrModalUrl);
+    };
+
+    function renderQrActivityModalContent(qrId) {
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        const item = history.find(h => (h.qr_id || '') === qrId || h.id === qrId);
+        if (!item) return;
+
+        const openCount = Number(item.open_count) || 0;
+        const submitCount = Number(item.submit_count) || 0;
+        const convRate = openCount > 0 ? ((submitCount / openCount) * 100) : 0;
+        const barWidth = Math.min(100, Math.max(0, convRate));
+        const unsubmittedCount = Math.max(0, openCount - submitCount);
+        const statusMeta = getQrStatusMeta(item);
+
+        activeQrModalUrl = sanitizeUrl(item.url || '');
+
+        const elBadge = document.getElementById('qr-modal-id-badge');
+        const elCatBadge = document.getElementById('qr-modal-category-badge');
+        const elTitle = document.getElementById('qr-modal-title');
+        const elSub = document.getElementById('qr-modal-project-subtitle');
+        const elOpen = document.getElementById('qr-modal-open-count');
+        const elLastOpenAt = document.getElementById('qr-modal-last-opened-at');
+        const elSubmit = document.getElementById('qr-modal-submit-count');
+        const elLastSubAt = document.getElementById('qr-modal-last-submitted-at');
+        const elRate = document.getElementById('qr-modal-conversion-rate');
+        const elDropSummary = document.getElementById('qr-modal-drop-summary');
+        const elDevice = document.getElementById('qr-modal-last-device');
+        const elContract = document.getElementById('qr-modal-contract-code');
+        const elStatus = document.getElementById('qr-modal-status-badge');
+        const elFunnelLabel = document.getElementById('qr-modal-funnel-label');
+        const elFunnelBar = document.getElementById('qr-modal-funnel-bar');
+        const elOpenLink = document.getElementById('qr-modal-open-link');
+        const elFooterInfo = document.getElementById('qr-modal-footer-info');
+        const elPagination = document.getElementById('qr-modal-log-pagination');
+        const listEl = document.getElementById('qr-modal-activity-list');
+
+        if (elBadge) elBadge.textContent = item.qr_id || qrId;
+        if (elCatBadge) elCatBadge.textContent = item.category_name || 'Semua Lingkup';
+        if (elTitle) elTitle.textContent = item.project_name || 'Log Aktivitas & Konversi QR';
+        if (elSub) elSub.textContent = `Pendamping: ${item.personnel_name || 'Personel LRS'} • Dibuat: ${formatQrDateTimeWib(item.created_at)}`;
+        if (elOpen) elOpen.textContent = `${openCount}x`;
+        if (elLastOpenAt) elLastOpenAt.textContent = item.last_opened_at ? `Terakhir: ${formatQrRelativeTime(item.last_opened_at) || formatQrDateTimeWib(item.last_opened_at)}` : 'Belum dibuka';
+        if (elSubmit) elSubmit.textContent = `${submitCount}x`;
+        if (elLastSubAt) elLastSubAt.textContent = item.last_submitted_at ? `Terakhir: ${formatQrRelativeTime(item.last_submitted_at) || formatQrDateTimeWib(item.last_submitted_at)}` : 'Belum terisi';
+        if (elRate) elRate.textContent = `${convRate.toFixed(1)}%`;
+        if (elDropSummary) {
+            elDropSummary.textContent = openCount === 0
+                ? 'Belum ada kunjungan'
+                : (unsubmittedCount > 0 ? `${unsubmittedCount} buka belum submit` : 'Semua kunjungan terisi');
+        }
+        if (elDevice) elDevice.textContent = item.last_device || '—';
+        if (elContract) elContract.textContent = item.project_code || 'GENERAL';
+        if (elStatus) {
+            elStatus.textContent = statusMeta.label;
+            elStatus.className = `px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${statusMeta.badgeClass}`;
+        }
+        if (elFunnelLabel) elFunnelLabel.textContent = `${submitCount} selesai dari ${openCount} dibuka (${convRate.toFixed(1)}%)`;
+        if (elFunnelBar) {
+            elFunnelBar.style.width = `${barWidth.toFixed(1)}%`;
+            elFunnelBar.className = `h-full ${statusMeta.barClass} rounded-full transition-all duration-300`;
+        }
+        if (elOpenLink) {
+            elOpenLink.setAttribute('href', activeQrModalUrl);
+        }
+
+        // Update state tombol filter log modal
+        ['all', 'submitted', 'opened'].forEach(type => {
+            const btn = document.getElementById(`qr-log-filter-${type}`);
+            if (!btn) return;
+            const active = qrModalLogFilter === type;
+            btn.className = active
+                ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#003B73] text-white shadow-2xs transition-all cursor-pointer'
+                : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+        });
+
+        if (!listEl) return;
+
+        const allVisits = normalizeQrVisitLogs(item).sort((a, b) => {
+            const ta = new Date(a.opened_at || 0).getTime() || 0;
+            const tb = new Date(b.opened_at || 0).getTime() || 0;
+            return tb - ta;
+        });
+
+        const filteredVisits = allVisits.filter(visit => {
+            if (qrModalLogFilter === 'all') return true;
+            if (qrModalLogFilter === 'submitted') return visit.status === 'submitted';
+            return visit.status !== 'submitted';
+        });
+
+        if (filteredVisits.length === 0) {
+            listEl.innerHTML = `
+                <div class="p-6 text-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
+                    ${allVisits.length === 0
+                        ? 'Belum ada sesi kunjungan atau pemindaian pada tautan QR ini.'
+                        : 'Tidak ada sesi kunjungan untuk filter status yang dipilih.'}
+                </div>
+            `;
+            if (elFooterInfo) elFooterInfo.textContent = `${allVisits.length} sesi kunjungan tercatat`;
+            if (elPagination) elPagination.innerHTML = '';
+            return;
+        }
+
+        const totalVisits = filteredVisits.length;
+        const totalLogPages = Math.max(1, Math.ceil(totalVisits / QR_MODAL_LOG_PER_PAGE));
+        if (qrModalLogPage > totalLogPages) qrModalLogPage = totalLogPages;
+        if (qrModalLogPage < 1) qrModalLogPage = 1;
+
+        const logStartIdx = (qrModalLogPage - 1) * QR_MODAL_LOG_PER_PAGE;
+        const logEndIdx = Math.min(totalVisits, logStartIdx + QR_MODAL_LOG_PER_PAGE);
+        const pageVisits = filteredVisits.slice(logStartIdx, logEndIdx);
+
+        if (elFooterInfo) {
+            elFooterInfo.textContent = `Menampilkan ${logStartIdx + 1}–${logEndIdx} dari ${totalVisits} sesi kunjungan`;
+        }
+        if (elPagination) {
+            elPagination.innerHTML = totalLogPages > 1
+                ? buildSmartPaginationHtml(qrModalLogPage, totalLogPages, 'goToQrModalLogPage')
+                : '';
+        }
+
+        listEl.innerHTML = pageVisits.map((visit, idx) => {
+            const seqNo = logStartIdx + idx + 1;
+            const isSubmit = visit.status === 'submitted';
+            const openedTimeFormatted = formatQrDateTimeWib(visit.opened_at, true);
+            const openedRelTime = formatQrRelativeTime(visit.opened_at);
+            const submittedTimeFormatted = visit.submitted_at ? formatQrDateTimeWib(visit.submitted_at, true) : '';
+            const devText = escapeHtml(visit.device || 'Desktop');
+
+            let devIcon = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>';
+            if (visit.device === 'Smartphone') {
+                devIcon = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>';
+            } else if (visit.device === 'Tablet') {
+                devIcon = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>';
+            }
+
+            const respBadge = (isSubmit && visit.respondent_id)
+                ? `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono text-[10px] font-bold">ID: ${escapeHtml(visit.respondent_id)}</span>`
+                : '';
+
+            const durationBadge = (isSubmit && visit.duration_seconds)
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-[#003B73] border border-blue-200/80 text-[10px] font-extrabold shadow-2xs tabular-nums shrink-0" title="Durasi pengisian dari dibuka hingga selesai kirim">
+                        <svg class="w-3 h-3 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span>${escapeHtml(formatQrDuration(visit.duration_seconds))}</span>
+                   </span>`
+                : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold shrink-0">Sesi Terbuka</span>`;
+
+            const subs = Array.isArray(visit.submissions) ? visit.submissions : [];
+            const categoryPills = subs.length > 0
+                ? `<div class="flex flex-wrap items-center gap-1 mt-1.5">
+                        ${subs.map(s => `<span class="px-2 py-0.5 rounded-md bg-emerald-100/80 text-emerald-800 border border-emerald-200/80 text-[10px] font-bold">${escapeHtml(s.category_name || 'Survei')}</span>`).join('')}
+                   </div>`
+                : '';
+
+            return `
+                <div class="rounded-xl border p-3.5 transition-colors ${isSubmit ? 'bg-emerald-50/45 border-emerald-200/80' : 'bg-slate-50/85 border-slate-200/90'}">
+                    <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b ${isSubmit ? 'border-emerald-200/60' : 'border-slate-200/70'}">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isSubmit ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100/80 text-amber-700'}">
+                                ${isSubmit
+                                    ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>'
+                                    : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>'}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-black text-slate-600 tabular-nums">#${seqNo}</span>
+                                    <span class="text-xs font-extrabold ${isSubmit ? 'text-emerald-800' : 'text-slate-800'}">
+                                        ${isSubmit ? 'Selesai Dikirim' : 'Dibuka • Belum Submit'}
+                                    </span>
+                                    ${respBadge}
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200/90 text-[10px] font-bold text-slate-700">
+                                        ${devIcon}
+                                        <span>${devText}</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        ${durationBadge}
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2.5">
+                        <div class="bg-white/90 rounded-lg p-2.5 border border-slate-200/70">
+                            <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Dibuka / Dipindai</span>
+                            <div class="text-[11px] font-bold text-slate-800 mt-0.5 tabular-nums">${escapeHtml(openedTimeFormatted)}</div>
+                            ${openedRelTime ? `<span class="inline-block text-[10px] font-semibold text-slate-500 mt-0.5">${escapeHtml(openedRelTime)}</span>` : ''}
+                        </div>
+
+                        <div class="bg-white/90 rounded-lg p-2.5 border ${isSubmit ? 'border-emerald-200/80' : 'border-slate-200/70'}">
+                            <span class="block text-[10px] font-extrabold uppercase tracking-wider ${isSubmit ? 'text-emerald-600' : 'text-slate-400'}">Selesai Dikirim</span>
+                            ${isSubmit
+                                ? `<div class="text-[11px] font-bold text-emerald-800 mt-0.5 tabular-nums">${escapeHtml(submittedTimeFormatted)}</div>
+                                   ${categoryPills}`
+                                : `<div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 italic mt-1">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+                                        <span>Belum diselesaikan</span>
+                                   </div>`}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    window.openQrActivityModal = function (qrId) {
+        const modal = document.getElementById('qrActivityModal');
+        if (!modal || !qrId) return;
+
+        activeQrActivityId = qrId;
+        qrModalLogFilter = 'all';
+        qrModalLogPage = 1;
+        renderQrActivityModalContent(qrId);
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    };
+
+    window.closeQrActivityModal = function () {
+        const modal = document.getElementById('qrActivityModal');
+        if (!modal) return;
+        activeQrActivityId = null;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    };
 
     window.copySpecificUrl = function (url) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2671,10 +4072,23 @@
     };
 
     // A. Proyek CRUD
+    window.onProjectsPerPageChange = function () {
+        const el = document.getElementById('projects-per-page');
+        projectsPerPage = Math.max(1, parseInt(el?.value || '5', 10) || 5);
+        projectsPage = 1;
+        renderProjectsTable();
+    };
+
+    window.goToProjectsPage = function (targetPage) {
+        projectsPage = Math.max(1, parseInt(targetPage, 10) || 1);
+        renderProjectsTable();
+    };
+
     function renderProjectsTable() {
         const tbody = document.getElementById('table-projects-body') || document.getElementById('projects-table-body');
         const emptyState = document.getElementById('table-projects-empty');
         const countBadge = document.getElementById('count-subtab-projects');
+        const pagBar = document.getElementById('projects-pagination-bar');
         if (!tbody) return;
 
         const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
@@ -2684,13 +4098,28 @@
         if (projects.length === 0) {
             tbody.innerHTML = '';
             if (emptyState) emptyState.classList.remove('hidden');
+            if (pagBar) pagBar.classList.add('hidden');
             return;
         }
 
         if (emptyState) emptyState.classList.add('hidden');
 
+        const pag = paginateTableSlice({
+            items: projects,
+            currentPage: projectsPage,
+            perPage: projectsPerPage,
+            perPageSelectId: 'projects-per-page',
+            barId: 'projects-pagination-bar',
+            infoId: 'projects-pagination-info',
+            controlsId: 'projects-pagination-controls',
+            unitLabel: 'proyek',
+            goToFnName: 'goToProjectsPage'
+        });
+        projectsPage = pag.currentPage;
+        projectsPerPage = pag.perPage;
+
         let html = '';
-        projects.forEach(p => {
+        pag.pageItems.forEach(p => {
             const isAktif = p.status === 'Aktif';
             const relatedCount = surveys.filter(s => (s.project_name || '').toLowerCase() === (p.name || '').toLowerCase() || (s.project_code || '') === p.code).length;
             const safeProjId = escapeHtml(p.id);
@@ -2836,10 +4265,23 @@
     };
 
     // B. Personel CRUD
+    window.onPersonnelPerPageChange = function () {
+        const el = document.getElementById('personnel-per-page');
+        personnelPerPage = Math.max(1, parseInt(el?.value || '5', 10) || 5);
+        personnelPage = 1;
+        renderPersonnelTable();
+    };
+
+    window.goToPersonnelPage = function (targetPage) {
+        personnelPage = Math.max(1, parseInt(targetPage, 10) || 1);
+        renderPersonnelTable();
+    };
+
     function renderPersonnelTable() {
         const tbody = document.getElementById('table-personnel-body') || document.getElementById('personnel-table-body');
         const emptyState = document.getElementById('table-personnel-empty');
         const countBadge = document.getElementById('count-subtab-personnel');
+        const pagBar = document.getElementById('personnel-pagination-bar');
         if (!tbody) return;
 
         const personnel = JSON.parse(localStorage.getItem('lrs_personnel_data') || '[]');
@@ -2849,13 +4291,28 @@
         if (personnel.length === 0) {
             tbody.innerHTML = '';
             if (emptyState) emptyState.classList.remove('hidden');
+            if (pagBar) pagBar.classList.add('hidden');
             return;
         }
 
         if (emptyState) emptyState.classList.add('hidden');
 
+        const pag = paginateTableSlice({
+            items: personnel,
+            currentPage: personnelPage,
+            perPage: personnelPerPage,
+            perPageSelectId: 'personnel-per-page',
+            barId: 'personnel-pagination-bar',
+            infoId: 'personnel-pagination-info',
+            controlsId: 'personnel-pagination-controls',
+            unitLabel: 'personel',
+            goToFnName: 'goToPersonnelPage'
+        });
+        personnelPage = pag.currentPage;
+        personnelPerPage = pag.perPage;
+
         let html = '';
-        personnel.forEach(pe => {
+        pag.pageItems.forEach(pe => {
             const relatedCount = surveys.filter(s => (s.accompanying_personnel || '').toLowerCase() === (pe.name || '').toLowerCase()).length;
             const safePersId = escapeHtml(pe.id);
             html += `
@@ -3051,22 +4508,50 @@
         showAdminToast(isChecked ? 'Simulasi notifikasi WhatsApp diaktifkan.' : 'Simulasi notifikasi WhatsApp dinonaktifkan.');
     };
 
+    window.onNotifLogsPerPageChange = function () {
+        const el = document.getElementById('notif-logs-per-page');
+        notifLogsPerPage = Math.max(1, parseInt(el?.value || '5', 10) || 5);
+        notifLogsPage = 1;
+        renderNotificationLogs();
+    };
+
+    window.goToNotifLogsPage = function (targetPage) {
+        notifLogsPage = Math.max(1, parseInt(targetPage, 10) || 1);
+        renderNotificationLogs();
+    };
+
     function renderNotificationLogs() {
         const tbody = document.getElementById('table-notif-logs-body') || document.getElementById('notification-logs-table-body');
         const emptyState = document.getElementById('table-notif-logs-empty');
+        const pagBar = document.getElementById('notif-logs-pagination-bar');
         if (!tbody) return;
 
         const logs = JSON.parse(localStorage.getItem('lrs_notification_logs') || '[]');
         if (logs.length === 0) {
             tbody.innerHTML = '';
             if (emptyState) emptyState.classList.remove('hidden');
+            if (pagBar) pagBar.classList.add('hidden');
             return;
         }
 
         if (emptyState) emptyState.classList.add('hidden');
 
+        const pag = paginateTableSlice({
+            items: logs,
+            currentPage: notifLogsPage,
+            perPage: notifLogsPerPage,
+            perPageSelectId: 'notif-logs-per-page',
+            barId: 'notif-logs-pagination-bar',
+            infoId: 'notif-logs-pagination-info',
+            controlsId: 'notif-logs-pagination-controls',
+            unitLabel: 'log notifikasi',
+            goToFnName: 'goToNotifLogsPage'
+        });
+        notifLogsPage = pag.currentPage;
+        notifLogsPerPage = pag.perPage;
+
         let html = '';
-        logs.forEach(log => {
+        pag.pageItems.forEach(log => {
             html += `
                 <tr class="border-b border-slate-100 text-xs hover:bg-slate-50/70 transition-colors">
                     <td class="px-3 py-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(log.timestamp)}</td>
@@ -3389,6 +4874,61 @@
                     console.error('Error saat menangani event storage keluhan:', err);
                 }
             }
+
+            if (e.key === 'lrs_qr_history') {
+                try {
+                    const newQrList = JSON.parse(e.newValue || '[]');
+                    const oldQrList = JSON.parse(e.oldValue || '[]');
+
+                    const oldMap = {};
+                    oldQrList.forEach(function (item) {
+                        if (item && item.qr_id) {
+                            oldMap[item.qr_id] = item;
+                        }
+                    });
+
+                    let triggeredSubmit = false;
+                    let triggeredOpen = false;
+                    let latestEventItem = null;
+
+                    newQrList.forEach(function (item) {
+                        if (!item || !item.qr_id) {
+                            return;
+                        }
+                        const prev = oldMap[item.qr_id];
+                        const prevSubmit = prev ? Number(prev.submit_count || 0) : 0;
+                        const prevOpen = prev ? Number(prev.open_count || 0) : 0;
+                        const currSubmit = Number(item.submit_count || 0);
+                        const currOpen = Number(item.open_count || 0);
+
+                        if (currSubmit > prevSubmit) {
+                            triggeredSubmit = true;
+                            latestEventItem = item;
+                        } else if (currOpen > prevOpen && !triggeredSubmit) {
+                            triggeredOpen = true;
+                            latestEventItem = item;
+                        }
+                    });
+
+                    if (triggeredSubmit && latestEventItem) {
+                        const device = latestEventItem.last_device || 'Perangkat';
+                        showAdminToast(`Survei selesai dikirim via ${latestEventItem.qr_id} (${device})`);
+                        playNotificationChime();
+                    } else if (triggeredOpen && latestEventItem) {
+                        const device = latestEventItem.last_device || 'Perangkat';
+                        showAdminToast(`Tautan ${latestEventItem.qr_id} baru saja dibuka (${device})`);
+                    }
+
+                    renderQrHistoryTable();
+
+                    const activityModal = document.getElementById('qrActivityModal');
+                    if (activityModal && !activityModal.classList.contains('hidden') && activeQrActivityId) {
+                        renderQrActivityModalContent(activeQrActivityId);
+                    }
+                } catch (err) {
+                    console.error('Error saat menangani event storage riwayat QR:', err);
+                }
+            }
         });
     }
 
@@ -3421,6 +4961,7 @@
         populateOverviewProjectFilter();
         populateSurveysProjectFilter();
         populateQrDropdowns();
+        renderQrHistoryTable();
         renderOverviewData();
         renderComplaintsView();
         updateNotificationBell();

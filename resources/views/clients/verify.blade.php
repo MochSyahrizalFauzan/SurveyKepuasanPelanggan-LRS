@@ -105,6 +105,7 @@
 
 </div>
 
+<script src="{{ asset('js/qr-tracker.js') }}"></script>
 <script>
 const VERIFY_LANG = {
     id: {
@@ -176,6 +177,20 @@ document.addEventListener('DOMContentLoaded', function () {
         savedLang = localStorage.getItem('lrs_client_lang') || 'id';
     } catch (e) {}
     setLanguage(savedLang);
+
+    // Deteksi & catat pembukaan tautan QR jika halaman /verify diakses dengan ?qr_id=...
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const qrId = params.get('qr_id');
+        if (qrId && window.LrsQrTracker) {
+            window.LrsQrTracker.trackQrOpened(qrId);
+        }
+        const prefillProj = params.get('proyek');
+        const inputEl = document.getElementById('contract-input');
+        if (inputEl && prefillProj && !inputEl.value) {
+            inputEl.value = prefillProj;
+        }
+    } catch (e) {}
 });
 
 function handleVerification(event) {
@@ -194,21 +209,34 @@ function handleVerification(event) {
     error.classList.add('hidden');
     input.classList.remove('border-rose-400', 'bg-rose-50/40');
 
-    // Simpan sesi aktif ke localStorage sesuai PRD
+    const params = new URLSearchParams(window.location.search);
+    const activeQrId = (window.LrsQrTracker && window.LrsQrTracker.getActiveQrId()) || params.get('qr_id') || null;
+    const activeVisitId = (window.LrsQrTracker && activeQrId && window.LrsQrTracker.getActiveVisitId(activeQrId)) || null;
+
+    // Simpan sesi aktif ke localStorage sesuai PRD (termasuk qr_id & visit_id agar tetap terbawa ke /form)
     try {
         const sessionData = {
             respondent_id: 'PIC-' + Math.floor(100 + Math.random() * 900),
             contract_number: val,
             project_name: val,
+            qr_id: activeQrId,
+            visit_id: activeVisitId,
             verified_at: new Date().toISOString()
         };
         localStorage.setItem('lrs_active_session', JSON.stringify(sessionData));
+        if (activeQrId && window.LrsQrTracker) {
+            window.LrsQrTracker.persistActiveQrId(activeQrId, activeVisitId);
+        }
     } catch (e) {
         console.error('Error saving session:', e);
     }
 
-    // Arahkan langsung ke portal klien
-    window.location.href = "{{ route('form') }}";
+    // Arahkan langsung ke portal klien sambil membawa parameter qr_id / kategori jika ada
+    const targetUrl = new URL("{{ route('form') }}", window.location.origin);
+    if (activeQrId) targetUrl.searchParams.set('qr_id', activeQrId);
+    if (params.get('kategori')) targetUrl.searchParams.set('kategori', params.get('kategori'));
+    if (params.get('personel')) targetUrl.searchParams.set('personel', params.get('personel'));
+    window.location.href = targetUrl.toString();
 }
 </script>
 @endsection

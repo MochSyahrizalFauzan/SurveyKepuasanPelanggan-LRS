@@ -12,9 +12,6 @@
         {{-- Header Modal --}}
         <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
             <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-blue-50 text-[#003B73] font-bold flex items-center justify-center text-lg border border-blue-100 shadow-2xs">
-                    📋
-                </span>
                 <div>
                     <div class="flex items-center gap-2">
                         <span id="modal-survey-ref" class="text-base font-black text-[#003B73]">SRV-XXXX</span>
@@ -52,44 +49,49 @@
                 </div>
             </div>
 
-            {{-- Status Simulasi Konfirmasi Notifikasi Personel --}}
-            <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between gap-3 text-xs">
-                <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                        ✓
-                    </span>
-                    <div>
-                        <span class="font-bold text-emerald-800 block">Notifikasi Otomatis Terkirim</span>
-                        <span id="modal-survey-notif-status" class="text-[11px] text-emerald-600">
-                            Simulasi pesan telah diteruskan ke Personel Pendamping LRS via WhatsApp.
-                        </span>
-                    </div>
-                </div>
-                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-200/60 text-emerald-800">
-                    Terkonfirmasi
-                </span>
-            </div>
 
             {{-- Tabel Rincian Jawaban Indikator --}}
             <div>
                 <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
                     Rincian Penilaian Ganda (Kepentingan dan Kepuasan)
                 </h4>
-                <div class="border border-slate-200/80 rounded-xl overflow-x-auto shadow-2xs">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-slate-100/80 text-[10px] font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200/80">
-                                <th class="py-2.5 px-3">Kode</th>
-                                <th class="py-2.5 px-3">Indikator Penilaian</th>
-                                <th class="py-2.5 px-3 text-center text-[#003B73]">Kepuasan (%)</th>
-                                <th class="py-2.5 px-3 text-center">Kepentingan (%)</th>
-                                <th class="py-2.5 px-3 text-center">Selisih</th>
-                            </tr>
-                        </thead>
-                        <tbody id="modal-survey-answers-body" class="divide-y divide-slate-100 text-slate-700">
-                            {{-- Diisi secara dinamis --}}
-                        </tbody>
-                    </table>
+                <div class="border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-100/80 text-[10px] font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200/80">
+                                    <th class="py-2.5 px-3">Kode</th>
+                                    <th class="py-2.5 px-3">Indikator Penilaian</th>
+                                    <th class="py-2.5 px-3 text-center text-[#003B73]">Kepuasan (%)</th>
+                                    <th class="py-2.5 px-3 text-center">Kepentingan (%)</th>
+                                    <th class="py-2.5 px-3 text-center">Selisih</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modal-survey-answers-body" class="divide-y divide-slate-100 text-slate-700">
+                                {{-- Diisi secara dinamis --}}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {{-- Footer Pagination Rincian Indikator Modal --}}
+                    <div id="survey-modal-answers-pagination-bar" class="px-3.5 py-2.5 bg-slate-50/80 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span id="survey-modal-answers-pagination-info" class="font-semibold text-slate-600 text-[11px] tabular-nums">
+                                Menampilkan 0–0 dari 0 indikator
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <label for="survey-modal-answers-per-page" class="text-slate-500 font-medium text-[11px]">Baris:</label>
+                                <select id="survey-modal-answers-per-page"
+                                        onchange="onSurveyModalAnswersPerPageChange()"
+                                        class="bg-white border border-slate-200 rounded-lg px-2 py-0.5 text-[11px] font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
+                                    <option value="5" selected>5</option>
+                                    <option value="10">10</option>
+                                    <option value="25">25</option>
+                                </select>
+                            </div>
+                        </div>
+                        <nav id="survey-modal-answers-pagination-controls" aria-label="Navigasi halaman indikator survei" class="flex items-center gap-1 flex-wrap"></nav>
+                    </div>
                 </div>
             </div>
 

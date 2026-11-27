@@ -174,29 +174,66 @@ class AdminDashboardTest extends TestCase
 
         $response->assertStatus(200);
 
-        // Modul Data Survei & Modal Detail
+        // Modul Data Survei & Modal Detail (+ Pagination)
         $response->assertSee('Rekap Data Survei Kepuasan');
         $response->assertSee('id="table-surveys-body"', false);
         $response->assertSee('id="surveyDetailModal"', false);
         $response->assertSee('id="modal-survey-answers-body"', false);
+        $response->assertSee('id="survey-modal-answers-pagination-bar"', false);
+        $response->assertSee('id="survey-modal-answers-per-page"', false);
 
-        // Modul Keluhan (Tabel & Kanban Switcher)
+        // Modul Keluhan (Tabel & Kanban Switcher + Pagination)
         $response->assertSee('id="container-complaint-table"', false);
         $response->assertSee('id="container-complaint-kanban"', false);
+        $response->assertSee('id="complaints-pagination-bar"', false);
+        $response->assertSee('id="complaints-per-page"', false);
         $response->assertSee('id="ticketModal"', false);
 
-        // Modul QR & Tautan (QRCode.js, Form, Card Preview, History)
+        // Modul QR & Tautan (2 Tab: Buat QR & Tautan vs Riwayat Tautan & QR Aktif, QRCode.js, Mini KPI, Pelacakan & Modal Log)
         $response->assertSee('qrcode.min.js', false);
+        $response->assertSee('id="tab-btn-qr-generator"', false);
+        $response->assertSee('id="tab-btn-qr-history"', false);
+        $response->assertSee('id="panel-qr-generator"', false);
+        $response->assertSee('id="panel-qr-history"', false);
+        $response->assertSee('id="qr-tab-count-badge"', false);
+        $response->assertSee('Buat QR &amp; Tautan', false);
         $response->assertSee('Generator QR Code');
         $response->assertSee('id="qrcode-canvas-container"', false);
+        $response->assertSee('qr_id=QR-GENERAL', false);
+        $response->assertSee('id="qr-tracking-kpi-bar"', false);
+        $response->assertSee('id="qr-kpi-total-links"', false);
+        $response->assertSee('id="qr-kpi-total-opened"', false);
+        $response->assertSee('id="qr-kpi-total-submitted"', false);
+        $response->assertSee('id="qr-kpi-conversion-rate"', false);
+        $response->assertSee('Kode QR &amp; Proyek', false);
+        $response->assertSee('Status Pelacakan');
+        $response->assertSee('Aktivitas &amp; Konversi', false);
+        $response->assertSee('Terakhir Dibuka &amp; Perangkat', false);
         $response->assertSee('id="table-qr-history-body"', false);
+        $response->assertSee('id="mobile-qr-history-list"', false);
+        $response->assertSee('id="filter-qr-search"', false);
+        $response->assertSee('id="filter-qr-status"', false);
+        $response->assertSee('id="filter-qr-device"', false);
+        $response->assertSee('id="filter-qr-sort"', false);
+        $response->assertSee('id="qr-history-pagination-bar"', false);
+        $response->assertSee('id="qr-history-per-page"', false);
+        $response->assertSee('id="qr-history-pagination-controls"', false);
+        $response->assertSee('id="qrActivityModal"', false);
+        $response->assertSee('Riwayat Sesi Kunjungan (1 Kartu = 1 Kunjungan)', false);
+        $response->assertSee('id="qr-modal-activity-list"', false);
+        $response->assertSee('id="qr-modal-log-pagination"', false);
+        $response->assertSee('id="qr-log-filter-all"', false);
 
-        // Modul Proyek & Personel (Sub-tabs & Modals)
+        // Modul Proyek & Personel (Sub-tabs & Modals + Pagination)
         $response->assertSee('Proyek & Personel Pendamping', false);
+        $response->assertSee('id="projects-pagination-bar"', false);
+        $response->assertSee('id="projects-per-page"', false);
+        $response->assertSee('id="personnel-pagination-bar"', false);
+        $response->assertSee('id="personnel-per-page"', false);
         $response->assertSee('id="projectModal"', false);
         $response->assertSee('id="personnelModal"', false);
 
-        // Modul Pengaturan (Target, Audio Toggle, WhatsApp Simulation Toggle, Log Table)
+        // Modul Pengaturan (Target, Audio Toggle, WhatsApp Simulation Toggle, Log Table + Pagination)
         $response->assertSee('Pengaturan & Preferensi Sistem', false);
         $response->assertSee('id="setting-target-score"', false);
         $response->assertSee('Kontrol Notifikasi & Audio', false);
@@ -207,6 +244,8 @@ class AdminDashboardTest extends TestCase
         $response->assertSee('Uji Suara');
         $response->assertSee('id="setting-toggle-whatsapp"', false);
         $response->assertSee('id="table-notif-logs-body"', false);
+        $response->assertSee('id="notif-logs-pagination-bar"', false);
+        $response->assertSee('id="notif-logs-per-page"', false);
     }
 
     /**
@@ -218,15 +257,28 @@ class AdminDashboardTest extends TestCase
 
         $response->assertStatus(200);
 
-        // Kartu Tautan Survei Umum di Modul 4
-        $response->assertSee('Tautan Survei Umum (Proyek Belum Berkontrak)');
+        // Pembatas & Kontainer Terpisah Antara Survei Umum vs Survei Khusus Proyek
+        $response->assertSee('id="section-qr-general-group"', false);
+        $response->assertSee('id="section-qr-project-group"', false);
+        $response->assertSee('Jenis 1 &bull; Survei Umum', false);
+        $response->assertSee('Jenis 2 &bull; Survei Proyek', false);
+        $response->assertSee('Survei Khusus Proyek (Berdasarkan Kontrak &amp; Personel)', false);
+
+        // Kartu Tautan Survei Umum & Pratinjau Kartu QR Umum Sejajar di Modul 4
+        $response->assertSee('Tautan Survei Umum');
+        $response->assertSee('AKSES CEPAT &bull; NON-KONTRAK', false);
         $response->assertSee('id="general-survey-link-card"', false);
         $response->assertSee('id="general-survey-url"', false);
         $response->assertSee('mode=general', false);
         $response->assertSee('Salin Tautan Umum');
-        $response->assertSee('Buka Tautan');
-        $response->assertSee('Tampilkan QR Umum');
-        $response->assertSee('id="general-qr-panel"', false);
+        $response->assertSee('Buka Pratinjau');
+        $response->assertSee('id="general-qr-print-card"', false);
+        $response->assertSee('id="general-qr-canvas"', false);
+        $response->assertSee('id="btn-download-general-qr-png"', false);
+        $response->assertSee('Unduh Kartu QR (PNG)');
+        $response->assertSee('AKSES UMUM &bull; NON-KONTRAK', false);
+        $response->assertSee('Survei Kepuasan Umum');
+        $response->assertSee('Semua Kategori (Bebas Pilih)');
 
         // Opsi Filter Survei Umum (Non-Kontrak) di Modul 1 & Modul 2
         $response->assertSee('id="filter-overview-project"', false);

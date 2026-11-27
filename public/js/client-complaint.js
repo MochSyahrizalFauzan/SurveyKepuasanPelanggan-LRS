@@ -491,6 +491,7 @@
         // Confirmation
         setText('txt-confirm-title', t.confirmTitle);
         setText('txt-confirm-subtitle', t.confirmSubtitle);
+        setText('txt-confirm-summary-title', currentLang === 'en' ? 'Complaint Report Summary' : 'Ringkasan Laporan Keluhan');
         setText('txt-confirm-ticket-lbl', t.confirmTicketLbl);
         setText('txt-btn-copy-ticket', t.btnCopy);
         setText('lbl-sum-reporter', t.sumReporter);
@@ -748,17 +749,41 @@
         });
     }
 
-    function showConfirmationScreen(payload) {
-        const panelSubmit = document.getElementById('panel-submit-complaint');
-        const panelTrack = document.getElementById('panel-track-ticket');
-        const successBox = document.getElementById('complaint-success-container');
+    function buildComplaintConfirmationDetail(payload) {
+        const t = I18N[currentLang];
+        const urgMeta = getUrgencyMeta(payload.urgency);
+        const timeStr = formatCompactDateTime(payload.created_at, currentLang) || t.recordedInSystem;
+        const displayTicketId = formatDisplayTicket(payload.ticket_id);
+        const categoryLabel = getCategoryLabel(payload.category);
 
-        if (panelSubmit) panelSubmit.classList.add('hidden');
-        if (panelTrack) panelTrack.classList.add('hidden');
-        if (successBox) successBox.classList.remove('hidden');
+        const dynamicMessage = currentLang === 'en'
+            ? `Your ${categoryLabel} complaint (${urgMeta.label} priority) has been registered under ticket ${displayTicketId}. Please keep this ticket number to monitor investigation progress.`
+            : `Laporan keluhan kategori ${categoryLabel} (urgensi ${urgMeta.label}) telah tercatat dengan nomor tiket ${displayTicketId}. Simpan nomor ini untuk memantau progres investigasi dan tindak lanjut tim PT Len Railway Systems.`;
+
+        return {
+            type: 'complaint',
+            title: t.confirmTitle,
+            message: dynamicMessage,
+            ticketId: displayTicketId,
+            reporterName: payload.reporter_name || payload.client_name || '-',
+            projectName: payload.project_name || '-',
+            categoryLabel: categoryLabel,
+            urgencyLabel: urgMeta.label,
+            urgencyTime: `${urgMeta.label} · ${timeStr}`,
+            attachmentName: payload.attachment_name || null,
+            submittedAt: payload.created_at
+        };
+    }
+
+    function showConfirmationScreen(payload) {
+        const detail = buildComplaintConfirmationDetail(payload);
+
+        // Event-Driven: Kirim CustomEvent 'lrs:complaint-submitted' ke komponen konfirmasi terpadu
+        window.dispatchEvent(new CustomEvent('lrs:complaint-submitted', {
+            detail: detail
+        }));
 
         refreshConfirmationSummary(payload.ticket_id, payload);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function refreshConfirmationSummary(ticketId, preloaded) {
@@ -769,20 +794,28 @@
         }
         if (!payload) return;
 
+        const detail = buildComplaintConfirmationDetail(payload);
+        const t = I18N[currentLang];
+
+        const elConfirmSummaryTitle = document.getElementById('txt-confirm-summary-title');
+        const elConfirmTitle = document.getElementById('txt-confirm-title');
+        const elConfirmSubtitle = document.getElementById('txt-confirm-subtitle');
         const elTicketId = document.getElementById('confirm-ticket-id');
         const elReporter = document.getElementById('sum-reporter');
         const elProject = document.getElementById('sum-project');
         const elCategory = document.getElementById('sum-category');
         const elUrgTime = document.getElementById('sum-urgency-time');
 
-        const urgMeta = getUrgencyMeta(payload.urgency);
-        const timeStr = formatCompactDateTime(payload.created_at, currentLang) || I18N[currentLang].recordedInSystem;
-
-        if (elTicketId) elTicketId.textContent = formatDisplayTicket(payload.ticket_id);
-        if (elReporter) elReporter.textContent = payload.reporter_name || payload.client_name || '-';
-        if (elProject) elProject.textContent = payload.project_name || '-';
-        if (elCategory) elCategory.textContent = getCategoryLabel(payload.category);
-        if (elUrgTime) elUrgTime.textContent = `${urgMeta.label} · ${timeStr}`;
+        if (elConfirmSummaryTitle) {
+            elConfirmSummaryTitle.textContent = currentLang === 'en' ? 'Complaint Report Summary' : 'Ringkasan Laporan Keluhan';
+        }
+        if (elConfirmTitle) elConfirmTitle.textContent = detail.title || t.confirmTitle;
+        if (elConfirmSubtitle) elConfirmSubtitle.textContent = detail.message || t.confirmSubtitle;
+        if (elTicketId) elTicketId.textContent = detail.ticketId;
+        if (elReporter) elReporter.textContent = detail.reporterName;
+        if (elProject) elProject.textContent = detail.projectName;
+        if (elCategory) elCategory.textContent = detail.categoryLabel;
+        if (elUrgTime) elUrgTime.textContent = detail.urgencyTime;
     }
 
     window.copyCreatedTicketId = function () {

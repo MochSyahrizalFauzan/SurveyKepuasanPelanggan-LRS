@@ -1065,6 +1065,7 @@
             // Ambil sesi aktif pengguna dari localStorage (Zero-Login session)
             const params = new URLSearchParams(window.location.search);
             const isGeneralQuery = params.get('mode') === 'general';
+            const activeQrId = window.LrsQrTracker ? window.LrsQrTracker.getActiveQrId() : (params.get('qr_id') || null);
             let respondentId = 'PIC-001';
             let projectName = 'Proyek Dummy';
             let projectCode = '';
@@ -1149,6 +1150,7 @@
 
             const surveyPayload = {
                 reference_no: refNo,
+                qr_id: activeQrId || null,
                 respondent_id: respondentId,
                 client_name: clientName || respondentId,
                 client_role: clientRole || (surveySource === 'general' ? 'Responden Umum' : 'Responden Lapangan'),
@@ -1172,6 +1174,15 @@
                 const existing = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
                 existing.push(surveyPayload);
                 localStorage.setItem('lrs_survey_data', JSON.stringify(existing));
+
+                // Catat konversi selesai kirim pada pelacakan QR (session-based) jika memiliki qr_id aktif
+                if (activeQrId && window.LrsQrTracker) {
+                    window.LrsQrTracker.trackQrSubmitted(activeQrId, respondentId, {
+                        survey_ref: refNo,
+                        category_name: categoryName,
+                        submitted_at: surveyPayload.submitted_at
+                    });
+                }
 
                 // Simulasi notifikasi
                 try {
@@ -1232,6 +1243,8 @@
                 // Event-Driven: Kirim CustomEvent 'lrs:survey-submitted'
                 window.dispatchEvent(new CustomEvent('lrs:survey-submitted', {
                     detail: {
+                        type: 'survey',
+                        title: I18N[currentLang].successTitle,
                         referenceNumber: refNo,
                         respondentName: respondentId,
                         organization: projectName,
@@ -1273,6 +1286,8 @@
 
         window.dispatchEvent(new CustomEvent('lrs:survey-submitted', {
             detail: {
+                type: 'survey',
+                title: I18N[currentLang].successTitle,
                 referenceNumber: payload.reference_no,
                 respondentName: payload.respondent_id,
                 organization: payload.project_name,
@@ -1748,7 +1763,7 @@
     };
 
     /**
-     * Periksa Parameter URL Query (?mode=general&proyek=...&personel=...&kategori=...&lang=...)
+     * Periksa Parameter URL Query (?mode=general&proyek=...&personel=...&kategori=...&qr_id=...&lang=...)
      */
     function checkUrlQueryParams() {
         try {
@@ -1758,6 +1773,16 @@
             const personel = params.get('personel');
             const kategori = params.get('kategori');
             const lang = params.get('lang');
+            let qrId = params.get('qr_id');
+
+            // Default qr_id ke QR-GENERAL jika membuka mode=general tanpa parameter qr_id eksplisit
+            if (mode === 'general' && !qrId) {
+                qrId = 'QR-GENERAL';
+            }
+
+            if (qrId && window.LrsQrTracker) {
+                window.LrsQrTracker.trackQrOpened(qrId);
+            }
 
             if (lang && (lang === 'en' || lang === 'id')) {
                 window.setLanguage(lang);
@@ -1775,6 +1800,7 @@
                 const wasGeneral = session.survey_source === 'general' || session.project_code === 'GENERAL';
                 session.survey_source = 'general';
                 session.project_code = 'GENERAL';
+                if (qrId) session.qr_id = qrId;
                 if (!session.respondent_id || !String(session.respondent_id).startsWith('PIC-GEN-')) {
                     session.respondent_id = 'PIC-GEN-' + String(Math.floor(100 + Math.random() * 900));
                 }
@@ -1792,7 +1818,7 @@
                 }
                 if (inpInst && session.client_institution) inpInst.value = session.client_institution;
                 if (inpResp && session.client_name) inpResp.value = session.client_name;
-            } else if (proyek || personel) {
+            } else if (proyek || personel || qrId) {
                 let session = {};
                 try {
                     session = JSON.parse(localStorage.getItem('lrs_active_session') || '{}');
@@ -1808,10 +1834,13 @@
                     session.accompanying_personnel = personel;
                     session.personnel_name = personel;
                 }
+                if (qrId) {
+                    session.qr_id = qrId;
+                }
                 localStorage.setItem('lrs_active_session', JSON.stringify(session));
 
                 const projEl = document.getElementById('session-project-name');
-                if (projEl) projEl.textContent = proyek;
+                if (projEl && proyek) projEl.textContent = proyek;
             }
 
             if (kategori && CATEGORY_MAP[kategori]) {

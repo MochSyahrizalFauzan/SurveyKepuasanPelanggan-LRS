@@ -76,6 +76,26 @@
             <div id="table-projects-empty" class="hidden py-10 text-center text-slate-400 text-xs">
                 Belum ada proyek yang ditambahkan. Silakan klik "+ Tambah Proyek Baru".
             </div>
+
+            {{-- Footer Pagination Master Proyek --}}
+            <div id="projects-pagination-bar" class="px-4 sm:px-5 py-3.5 bg-slate-50/80 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span id="projects-pagination-info" class="font-semibold text-slate-600 tabular-nums">
+                        Menampilkan 0–0 dari 0 proyek
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <label for="projects-per-page" class="text-slate-500 font-medium">Tampilkan:</label>
+                        <select id="projects-per-page"
+                                onchange="onProjectsPerPageChange()"
+                                class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
+                            <option value="5" selected>5</option>
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                        </select>
+                    </div>
+                </div>
+                <nav id="projects-pagination-controls" aria-label="Navigasi halaman tabel proyek" class="flex items-center gap-1.5 flex-wrap"></nav>
+            </div>
         </div>
     </div>
 
@@ -120,6 +140,26 @@
 
             <div id="table-personnel-empty" class="hidden py-10 text-center text-slate-400 text-xs">
                 Belum ada personel yang ditambahkan. Silakan klik "+ Tambah Personel Baru".
+            </div>
+
+            {{-- Footer Pagination Personel Pendamping --}}
+            <div id="personnel-pagination-bar" class="px-4 sm:px-5 py-3.5 bg-slate-50/80 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span id="personnel-pagination-info" class="font-semibold text-slate-600 tabular-nums">
+                        Menampilkan 0–0 dari 0 personel
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <label for="personnel-per-page" class="text-slate-500 font-medium">Tampilkan:</label>
+                        <select id="personnel-per-page"
+                                onchange="onPersonnelPerPageChange()"
+                                class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
+                            <option value="5" selected>5</option>
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                        </select>
+                    </div>
+                </div>
+                <nav id="personnel-pagination-controls" aria-label="Navigasi halaman tabel personel" class="flex items-center gap-1.5 flex-wrap"></nav>
             </div>
         </div>
     </div>
