@@ -41,6 +41,7 @@
     let activeDetailSurveyIdx = null;
     let surveyModalAnswersPage = 1;
     let surveyModalAnswersPerPage = 5;
+    let surveyModalIndicatorFilter = 'all';
 
     const DEFAULT_TARGET_SCORE = 80.0;
     const TARGET_TOTAL_PIC = 12;
@@ -267,7 +268,7 @@
                         { question_id: 'B3', category: 'Pelaksanaan Proyek', kepentingan: 5, kepuasan: 4 },
                         { question_id: 'B4', category: 'Pelaksanaan Proyek', kepentingan: 4, kepuasan: 4 },
                         { question_id: 'B5', category: 'Pelaksanaan Proyek', kepentingan: 5, kepuasan: 4 },
-                        { question_id: 'B6', category: 'Pelaksanaan Proyek', kepentingan: 5, kepuasan: 3 },
+                        { question_id: 'B6', category: 'Pelaksanaan Proyek', kepentingan: 5, kepuasan: 3, reason: 'Koordinasi tindak lanjut kendala sinyal saat uji lintas pagi masih memerlukan eskalasi lebih cepat.' },
                         { question_id: 'B7', category: 'Pelaksanaan Proyek', kepentingan: 4, kepuasan: 4 }
                     ]
                 },
@@ -309,7 +310,7 @@
                     is_read: true,
                     answers: [
                         { question_id: 'C1', category: 'Masa Pemeliharaan', kepentingan: 5, kepuasan: 4 },
-                        { question_id: 'C2', category: 'Masa Pemeliharaan', kepentingan: 4, kepuasan: 3 },
+                        { question_id: 'C2', category: 'Masa Pemeliharaan', kepentingan: 4, kepuasan: 3, reason: 'Panduan pengoperasian panel monitoring jarak jauh perlu dilengkapi ringkasan cepat berbahasa Indonesia.' },
                         { question_id: 'C3', category: 'Masa Pemeliharaan', kepentingan: 4, kepuasan: 4 },
                         { question_id: 'C4', category: 'Masa Pemeliharaan', kepentingan: 5, kepuasan: 4 },
                         { question_id: 'C5', category: 'Masa Pemeliharaan', kepentingan: 5, kepuasan: 4 }
@@ -334,6 +335,19 @@
                     if (!item.accompanying_personnel) {
                         item.accompanying_personnel = 'Ir. Dwi Suryanto, S.T.';
                         isUpdated = true;
+                    }
+                    // Lengkapi contoh alasan wajib skor < 4 pada data seed lama bila belum terisi
+                    if (Array.isArray(item.answers)) {
+                        item.answers.forEach(ans => {
+                            if (item.reference_no === 'SRV-20260214-8041' && ans.question_id === 'B6' && Number(ans.kepuasan) < 4 && !ans.reason) {
+                                ans.reason = 'Koordinasi tindak lanjut kendala sinyal saat uji lintas pagi masih memerlukan eskalasi lebih cepat.';
+                                isUpdated = true;
+                            }
+                            if (item.reference_no === 'SRV-20260210-6512' && ans.question_id === 'C2' && Number(ans.kepuasan) < 4 && !ans.reason) {
+                                ans.reason = 'Panduan pengoperasian panel monitoring jarak jauh perlu dilengkapi ringkasan cepat berbahasa Indonesia.';
+                                isUpdated = true;
+                            }
+                        });
                     }
                 });
                 if (isUpdated) {
@@ -1637,6 +1651,7 @@
         const searchInput = ((document.getElementById('filter-surveys-search') || document.getElementById('filter-survey-search'))?.value || '').toLowerCase().trim();
         const categoryFilter = (document.getElementById('filter-surveys-category') || document.getElementById('filter-survey-category'))?.value || 'all';
         const projectFilter = document.getElementById('filter-surveys-project')?.value || 'all';
+        const lowScoreFilter = document.getElementById('filter-surveys-low-score')?.value || 'all';
 
         const filtered = surveys
             .filter(s => {
@@ -1647,9 +1662,14 @@
                 } else if (projectFilter !== 'all') {
                     matchProj = (s.project_name || '').toLowerCase() === projectFilter.toLowerCase();
                 }
-                const searchTarget = `${s.reference_no || ''} ${s.client_name || ''} ${s.respondent_id || ''} ${s.project_name || ''} ${s.accompanying_personnel || ''} ${isGeneralSurveyItem(s) ? 'survei umum general non-kontrak' : ''}`.toLowerCase();
+                const lowCount = (s.answers || []).filter(a => Number(a.kepuasan) > 0 && Number(a.kepuasan) < 4).length;
+                const matchLowScore = lowScoreFilter === 'all'
+                    || (lowScoreFilter === 'low_score' && lowCount > 0)
+                    || (lowScoreFilter === 'all_good' && lowCount === 0);
+                const reasonsJoined = (s.answers || []).map(a => a.reason || '').join(' ');
+                const searchTarget = `${s.reference_no || ''} ${s.client_name || ''} ${s.respondent_id || ''} ${s.project_name || ''} ${s.accompanying_personnel || ''} ${reasonsJoined} ${isGeneralSurveyItem(s) ? 'survei umum general non-kontrak' : ''}`.toLowerCase();
                 const matchSearch = !searchInput || searchTarget.includes(searchInput);
-                return matchCat && matchProj && matchSearch;
+                return matchCat && matchProj && matchLowScore && matchSearch;
             })
             .sort((a, b) => {
                 const timeA = a.submitted_at ? new Date(a.submitted_at).getTime() : 0;
@@ -1712,15 +1732,27 @@
             let sumSat = 0;
             let sumImp = 0;
             let countAns = 0;
+            const lowScoreAnswers = [];
             (s.answers || []).forEach(a => {
                 if (a.kepuasan > 0) {
                     sumSat += parseFloat(a.kepuasan);
                     sumImp += parseFloat(a.kepentingan || 0);
                     countAns++;
+                    if (parseFloat(a.kepuasan) < 4) {
+                        lowScoreAnswers.push(a);
+                    }
                 }
             });
             const scorePct = countAns > 0 ? ((sumSat / (countAns * 5)) * 100).toFixed(1) : '80.0';
             const impPct = countAns > 0 && sumImp > 0 ? ((sumImp / (countAns * 5)) * 100).toFixed(1) : '80.0';
+            const lowScoreBadge = lowScoreAnswers.length > 0
+                ? `<button type="button"
+                           onclick="openSurveyDetailModal(${origIdx})"
+                           title="Klik untuk melihat alasan wajib skor kepuasan < 4"
+                           class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer">
+                       <span>&#9888; ${lowScoreAnswers.length} Skor &lt; 4 (Ada Alasan)</span>
+                   </button>`
+                : '';
 
             const generalBadge = isGeneral
                 ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-50 text-sky-700 border border-sky-200 ml-1.5">Survei Umum</span>`
@@ -1757,6 +1789,7 @@
                             <span class="text-[10px] text-slate-500 font-semibold pl-0.5">
                                 Kepentingan: ${impPct}%
                             </span>
+                            ${lowScoreBadge}
                         </div>
                     </td>
                     <td class="px-4 py-3.5 text-center whitespace-nowrap">
@@ -1844,14 +1877,65 @@
             }
         }
 
-        // Tabel Indikator dengan Pagination (Kepuasan %, Kepentingan %, dan Selisih Kepentingan & Kepuasan %)
+        // Ringkasan Alasan Wajib Skor < 4 + Tabel Indikator dengan Pagination
         activeDetailSurveyIdx = origIdx;
         surveyModalAnswersPage = 1;
+        surveyModalIndicatorFilter = 'all';
+        renderSurveyModalLowScoreReasons(survey);
         renderSurveyModalAnswersTable(survey);
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
     };
+
+    window.setSurveyModalIndicatorFilter = function (filterType) {
+        surveyModalIndicatorFilter = filterType === 'low' ? 'low' : 'all';
+        surveyModalAnswersPage = 1;
+        renderSurveyModalAnswersTable();
+    };
+
+    function renderSurveyModalLowScoreReasons(survey) {
+        const section = document.getElementById('modal-survey-low-score-section');
+        const badge = document.getElementById('modal-survey-low-score-badge');
+        const listEl = document.getElementById('modal-survey-low-score-list');
+        if (!section || !listEl) return;
+
+        const lowAnswers = (survey?.answers || []).filter(a => Number(a.kepuasan) > 0 && Number(a.kepuasan) < 4);
+        if (badge) badge.textContent = `${lowAnswers.length} Indikator`;
+
+        if (lowAnswers.length === 0) {
+            section.classList.add('hidden');
+            listEl.innerHTML = '';
+            return;
+        }
+
+        section.classList.remove('hidden');
+        listEl.innerHTML = lowAnswers.map(a => {
+            const meta = INDICATOR_MAP[a.question_id] || { code: a.question_id, title: `Indikator ${a.question_id}` };
+            const satScore = Number(a.kepuasan) || 0;
+            const satPct = toPercentNum(satScore).toFixed(1);
+            const reasonText = a.reason
+                ? escapeHtml(a.reason)
+                : 'Tidak ada alasan tertulis yang tercatat pada data ini.';
+
+            return `
+                <div class="rounded-xl bg-white border border-rose-200/80 p-3 shadow-2xs space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                            <span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-black text-[10px]">${escapeHtml(meta.code)}</span>
+                            <span class="text-xs font-extrabold text-slate-800">${escapeHtml(meta.title)}</span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-50 text-rose-700 border border-rose-200 shrink-0 tabular-nums">
+                            Skor ${satScore}/5 (${satPct}%)
+                        </span>
+                    </div>
+                    <div class="text-xs text-rose-800 bg-rose-50/70 rounded-lg px-3 py-2 border border-rose-100 leading-relaxed">
+                        <span class="font-bold">Alasan Klien:</span> &ldquo;${reasonText}&rdquo;
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
 
     window.onSurveyModalAnswersPerPageChange = function () {
         const el = document.getElementById('survey-modal-answers-per-page');
@@ -1874,10 +1958,33 @@
             const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
             survey = surveys[activeDetailSurveyIdx];
         }
-        const answers = Array.isArray(survey?.answers) ? survey.answers : [];
+        const allAnswers = Array.isArray(survey?.answers) ? survey.answers : [];
+        const lowCount = allAnswers.filter(a => Number(a.kepuasan) > 0 && Number(a.kepuasan) < 4).length;
+
+        const elLowCount = document.getElementById('modal-ind-low-count');
+        if (elLowCount) elLowCount.textContent = String(lowCount);
+
+        const btnAll = document.getElementById('btn-modal-ind-all');
+        const btnLow = document.getElementById('btn-modal-ind-low');
+        if (btnAll && btnLow) {
+            const isLow = surveyModalIndicatorFilter === 'low';
+            btnAll.className = !isLow
+                ? 'px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-[#003B73] text-white shadow-2xs transition-all cursor-pointer'
+                : 'px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+            btnLow.className = isLow
+                ? 'px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-rose-600 text-white shadow-2xs transition-all flex items-center gap-1 cursor-pointer'
+                : 'px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 cursor-pointer';
+        }
+
+        const answers = surveyModalIndicatorFilter === 'low'
+            ? allAnswers.filter(a => Number(a.kepuasan) > 0 && Number(a.kepuasan) < 4)
+            : allAnswers;
 
         if (answers.length === 0) {
-            elIndTable.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Tidak ada rincian jawaban.</td></tr>';
+            const emptyMsg = allAnswers.length === 0
+                ? 'Tidak ada rincian jawaban.'
+                : 'Tidak ada indikator dengan skor kepuasan di bawah 4 pada survei ini.';
+            elIndTable.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">${emptyMsg}</td></tr>`;
             const bar = document.getElementById('survey-modal-answers-pagination-bar');
             if (bar) bar.classList.add('hidden');
             return;
@@ -1907,15 +2014,21 @@
             const gapPctNum = satPctNum - impPctNum;
             const gapStr = (gapPctNum >= 0 ? '+' : '') + gapPctNum.toFixed(1) + '%';
             const gapColor = gapPctNum >= 0 ? 'text-emerald-600' : 'text-rose-600';
+            const isLowScore = sat > 0 && sat < 4;
 
             indHtml += `
-                <tr class="border-b border-slate-100 text-xs hover:bg-slate-50/60 transition-colors">
-                    <td class="py-2.5 px-3 font-bold text-[#003B73]">${escapeHtml(meta.code)}</td>
+                <tr class="border-b border-slate-100 text-xs transition-colors ${isLowScore ? 'bg-rose-50/45 hover:bg-rose-50/70' : 'hover:bg-slate-50/60'}">
+                    <td class="py-2.5 px-3 font-bold ${isLowScore ? 'text-rose-700' : 'text-[#003B73]'}">${escapeHtml(meta.code)}</td>
                     <td class="py-2.5 px-3 text-slate-700">
-                        <div>${escapeHtml(meta.title)}</div>
-                        ${a.reason ? `<div class="text-[11px] text-rose-600 mt-0.5 italic">Catatan: ${escapeHtml(a.reason)}</div>` : ''}
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-semibold text-slate-800">${escapeHtml(meta.title)}</span>
+                            ${isLowScore ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200 text-[9px] font-black">Skor ${sat}/5</span>` : ''}
+                        </div>
+                        ${a.reason
+                            ? `<div class="mt-1.5 rounded-lg bg-rose-50 border border-rose-200/80 px-2.5 py-1.5 text-[11px] text-rose-800 leading-snug"><strong class="font-extrabold">Alasan Wajib (Skor &lt; 4):</strong> ${escapeHtml(a.reason)}</div>`
+                            : (isLowScore ? '<div class="mt-1 text-[11px] text-slate-400 italic">Tidak ada alasan tertulis tercatat.</div>' : '')}
                     </td>
-                    <td class="py-2.5 px-3 text-center font-black text-[#003B73] tabular-nums">${satPctNum.toFixed(1)}%</td>
+                    <td class="py-2.5 px-3 text-center font-black tabular-nums ${isLowScore ? 'text-rose-700' : 'text-[#003B73]'}">${satPctNum.toFixed(1)}%</td>
                     <td class="py-2.5 px-3 text-center font-bold text-slate-600 tabular-nums">${impPctNum.toFixed(1)}%</td>
                     <td class="py-2.5 px-3 text-center font-black tabular-nums ${gapColor}">${gapStr}</td>
                 </tr>
@@ -2938,9 +3051,9 @@
                 }
 
                 // Kotak Identitas
-                const boxX = 76;
-                const boxW = W - 152;
-                const boxH = 120;
+                const boxX = 56;
+                const boxW = W - 80;
+                const boxH = 50;
                 drawRoundedRectPath(ctx, boxX, yCursor, boxW, boxH, 24);
                 if (isGeneral) {
                     ctx.fillStyle = '#F0F9FF';
@@ -2994,7 +3107,7 @@
 
                 // Footer Kategori & Subteks
                 if (isGeneral) {
-                    drawPillOnCanvas(ctx, 'Semua Kategori', cx, yCursor, {
+                    drawPillOnCanvas(ctx, 'Semua Kategori (Bebas Pilih)', cx, yCursor, {
                         bg: '#F0FDFA',
                         border: '#99F6E4',
                         color: '#0F766E',
@@ -3005,7 +3118,7 @@
                     yCursor += 66;
                     ctx.fillStyle = '#334155';
                     ctx.font = 'bold 20px Arial, sans-serif';
-                    ctx.fillText('Pengisian Mandiri', cx, yCursor);
+                    ctx.fillText('Pengisian Mandiri • Tanpa Login', cx, yCursor);
                 } else {
                     const catName = document.getElementById('card-preview-category')?.textContent || 'Semua Kategori Layanan';
                     const persName = document.getElementById('card-preview-personnel')?.textContent || 'Personel LRS';

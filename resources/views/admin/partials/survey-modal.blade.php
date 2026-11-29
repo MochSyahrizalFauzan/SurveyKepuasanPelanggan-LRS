@@ -50,11 +50,50 @@
             </div>
 
 
+            {{-- Blok Khusus: Alasan Wajib Penilaian Rendah (Skor Kepuasan < 4) --}}
+            <div id="modal-survey-low-score-section" class="hidden rounded-2xl border border-rose-200/90 bg-rose-50/70 p-4 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z" />
+                            </svg>
+                        </span>
+                        <h4 class="text-xs font-extrabold text-rose-900 uppercase tracking-wider">
+                            Alasan Wajib Skor Kepuasan &lt; 4
+                        </h4>
+                    </div>
+                    <span id="modal-survey-low-score-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white tabular-nums">
+                        0 Indikator
+                    </span>
+                </div>
+                <div id="modal-survey-low-score-list" class="space-y-2">
+                    {{-- Diisi secara dinamis oleh JS --}}
+                </div>
+            </div>
+
             {{-- Tabel Rincian Jawaban Indikator --}}
             <div>
-                <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
-                    Rincian Penilaian Ganda (Kepentingan dan Kepuasan)
-                </h4>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                        Rincian Penilaian Ganda (Kepentingan dan Kepuasan)
+                    </h4>
+                    <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/80 self-start sm:self-auto" role="group" aria-label="Filter indikator survei">
+                        <button type="button"
+                                id="btn-modal-ind-all"
+                                onclick="setSurveyModalIndicatorFilter('all')"
+                                class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-[#003B73] text-white shadow-2xs transition-all cursor-pointer">
+                            Semua Indikator
+                        </button>
+                        <button type="button"
+                                id="btn-modal-ind-low"
+                                onclick="setSurveyModalIndicatorFilter('low')"
+                                class="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 cursor-pointer">
+                            <span>Hanya Skor &lt; 4</span>
+                            <span id="modal-ind-low-count" class="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 font-black tabular-nums">0</span>
+                        </button>
+                    </div>
+                </div>
                 <div class="border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">

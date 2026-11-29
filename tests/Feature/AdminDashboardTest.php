@@ -174,10 +174,15 @@ class AdminDashboardTest extends TestCase
 
         $response->assertStatus(200);
 
-        // Modul Data Survei & Modal Detail (+ Pagination)
+        // Modul Data Survei & Modal Detail (+ Pagination + Filter & Alasan Skor < 4)
         $response->assertSee('Rekap Data Survei Kepuasan');
         $response->assertSee('id="table-surveys-body"', false);
+        $response->assertSee('id="filter-surveys-low-score"', false);
         $response->assertSee('id="surveyDetailModal"', false);
+        $response->assertSee('id="modal-survey-low-score-section"', false);
+        $response->assertSee('id="modal-survey-low-score-list"', false);
+        $response->assertSee('id="btn-modal-ind-all"', false);
+        $response->assertSee('id="btn-modal-ind-low"', false);
         $response->assertSee('id="modal-survey-answers-body"', false);
         $response->assertSee('id="survey-modal-answers-pagination-bar"', false);
         $response->assertSee('id="survey-modal-answers-per-page"', false);

@@ -100,6 +100,21 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
                 </div>
+
+                {{-- Filter Skor Rendah (< 4) --}}
+                <div class="relative w-full sm:w-auto">
+                    <label for="filter-surveys-low-score" class="sr-only">Filter Penilaian Skor Rendah</label>
+                    <select id="filter-surveys-low-score"
+                            onchange="onSurveyFilterChange()"
+                            class="w-full sm:w-auto appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3 py-2 pr-8 text-xs font-semibold text-slate-700 shadow-2xs hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
+                        <option value="all">Semua Penilaian</option>
+                        <option value="low_score">Memiliki Skor &lt; 4 (Ada Alasan)</option>
+                        <option value="all_good">Semua Skor &ge; 4 (Memuaskan)</option>
+                    </select>
+                    <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </div>
             </div>
 
             {{-- Tombol Ekspor CSV --}}
