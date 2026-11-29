@@ -2859,8 +2859,8 @@
         ctx.closePath();
     }
 
-    function drawWrappedCanvasText(ctx, text, centerX, startY, maxWidth, lineHeight, maxLines) {
-        const words = String(text || '').trim().split(/\s+/);
+    function computeWrappedCanvasLines(ctx, text, maxWidth, maxLines) {
+        const words = String(text || '').trim().split(/\s+/).filter(Boolean);
         const lines = [];
         let current = '';
 
@@ -2875,11 +2875,15 @@
         });
         if (current) lines.push(current);
 
-        const visibleLines = lines.slice(0, maxLines || 2);
+        return lines.slice(0, maxLines || 2);
+    }
+
+    function drawWrappedCanvasText(ctx, text, centerX, startY, maxWidth, lineHeight, maxLines) {
+        const visibleLines = computeWrappedCanvasLines(ctx, text, maxWidth, maxLines);
         visibleLines.forEach((line, idx) => {
             ctx.fillText(line, centerX, startY + idx * lineHeight);
         });
-        return startY + (visibleLines.length - 1) * lineHeight;
+        return startY + Math.max(0, visibleLines.length - 1) * lineHeight;
     }
 
     function drawPillOnCanvas(ctx, text, centerX, y, opts) {
@@ -2978,9 +2982,51 @@
             const logoSrc = (config && config.logoSrc) || domLogo?.getAttribute('src') || '/images/logo.png';
 
             resolveLogoImage(logoSrc, function (logoImg) {
-                const W = 840;
-                const H = 1120;
+                const W = 800;
                 const cx = W / 2;
+                const boxX = 56;
+                const boxW = W - boxX * 2;
+
+                const projTitle = isGeneral
+                    ? 'Survei Kepuasan Umum'
+                    : (document.getElementById('card-preview-project')?.textContent || 'Proyek PT Len Railway Systems').trim();
+                const projSub = isGeneral
+                    ? ''
+                    : (document.getElementById('card-preview-contract')?.textContent || 'CTR-LRS').trim();
+                const hasSubtitle = Boolean(projSub);
+
+                // Ukur terlebih dahulu tinggi dinamis setiap blok agar margin atas & bawah 100% seimbang
+                const measureCanvas = document.createElement('canvas');
+                const measureCtx = measureCanvas.getContext('2d');
+                measureCtx.font = '700 22px Arial, sans-serif';
+                const titleLines = computeWrappedCanvasLines(measureCtx, projTitle, boxW - 48, 2);
+
+                const topAccentH = 14;
+                const logoTopY = topAccentH + 34;
+                const logoDrawH = logoImg ? 64 : 46;
+                const logoBottomGap = 28; // Jarak lega di bawah logo ("A Len Industri Company")
+                const companyY = logoTopY + logoDrawH + logoBottomGap;
+                const companyLineH = 28;
+                const subtitleY = companyY + companyLineH;
+                const subtitleH = 16;
+                const boxY = subtitleY + subtitleH + 28;
+
+                // Tinggi kotak identitas dinamis: 1 baris (58px) vs 2 baris dengan subjudul (88px / 112px)
+                const boxH = hasSubtitle
+                    ? (titleLines.length > 1 ? 112 : 88)
+                    : 58;
+
+                const frameY = boxY + boxH + 32;
+                const frameSize = 352;
+                const qrDrawSize = 304;
+
+                const pillY = frameY + frameSize + 28;
+                const pillH = 38;
+                const subtextY = pillY + pillH + 22;
+                const footerLineY = subtextY + 34;
+                const guidanceY = footerLineY + 26;
+                const attributionY = guidanceY + 28;
+                const H = attributionY + 42;
 
                 const canvas = document.createElement('canvas');
                 canvas.width = W;
@@ -3003,96 +3049,72 @@
                     accentGrad.addColorStop(1, '#D32F2F');
                 }
                 ctx.fillStyle = accentGrad;
-                ctx.fillRect(0, 0, W, 16);
+                ctx.fillRect(0, 0, W, topAccentH);
 
-                // Header: Logo LRS + Nama Perusahaan + Subjudul
-                let yCursor = 54;
+                // Header: Logo LRS + Nama Perusahaan + Subjudul (selaras 100% dengan pratinjau web, tanpa pill AKSES UMUM)
                 if (logoImg) {
-                    const maxLogoH = 68;
                     const ratio = logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight);
-                    const drawH = maxLogoH;
-                    const drawW = drawH * ratio;
-                    ctx.drawImage(logoImg, cx - drawW / 2, yCursor, drawW, drawH);
-                    yCursor += drawH + 26;
+                    const drawW = logoDrawH * ratio;
+                    ctx.drawImage(logoImg, cx - drawW / 2, logoTopY, drawW, logoDrawH);
                 } else {
-                    drawPillOnCanvas(ctx, 'LRS', cx, yCursor, {
+                    drawPillOnCanvas(ctx, 'LRS', cx, logoTopY, {
                         bg: isGeneral ? '#1a336e' : '#003B73',
                         color: '#FFFFFF',
-                        font: 'bold 26px Arial, sans-serif',
-                        height: 52,
-                        padX: 30
+                        font: 'bold 24px Arial, sans-serif',
+                        height: logoDrawH,
+                        padX: 28
                     });
-                    yCursor += 80;
                 }
 
                 ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
                 ctx.fillStyle = isGeneral ? '#1a336e' : '#003B73';
-                ctx.font = 'bold 28px Arial, sans-serif';
-                ctx.fillText('PT Len Railway Systems', cx, yCursor);
+                ctx.font = '700 23px Arial, sans-serif';
+                ctx.fillText('PT LEN RAILWAY SYSTEMS', cx, companyY);
 
-                yCursor += 30;
-                ctx.fillStyle = '#94A3B8';
-                ctx.font = 'bold 17px Arial, sans-serif';
-                ctx.fillText('SURVEI KEPUASAN PELANGGAN', cx, yCursor);
+                ctx.fillStyle = '#64748b';
+                ctx.font = '700 14px Arial, sans-serif';
+                ctx.fillText('SURVEI KEPUASAN PELANGGAN', cx, subtitleY);
 
+                // Kotak Identitas (proporsional & simetris di tengah)
+                drawRoundedRectPath(ctx, boxX, boxY, boxW, boxH, 18);
                 if (isGeneral) {
-                    yCursor += 20;
-                    drawPillOnCanvas(ctx, 'AKSES UMUM', cx, yCursor, {
-                        bg: '#F0F9FF',
-                        border: '#BAE6FD',
-                        color: '#0369A1',
-                        font: 'bold 16px Arial, sans-serif',
-                        height: 36,
-                        padX: 24
-                    });
-                    yCursor += 62;
-                } else {
-                    yCursor += 34;
-                }
-
-                // Kotak Identitas
-                const boxX = 56;
-                const boxW = W - 80;
-                const boxH = 50;
-                drawRoundedRectPath(ctx, boxX, yCursor, boxW, boxH, 24);
-                if (isGeneral) {
-                    ctx.fillStyle = '#F0F9FF';
+                    ctx.fillStyle = '#f0f9ff';
                     ctx.fill();
-                    ctx.strokeStyle = '#BAE6FD';
+                    ctx.strokeStyle = '#bae6fd';
                 } else {
-                    ctx.fillStyle = '#F8FAFC';
+                    ctx.fillStyle = '#f8fafc';
                     ctx.fill();
-                    ctx.strokeStyle = '#E2E8F0';
+                    ctx.strokeStyle = '#e2e8f0';
                 }
                 ctx.lineWidth = 2;
                 ctx.stroke();
 
-                const projTitle = isGeneral
-                    ? 'Survei Kepuasan Umum'
-                    : (document.getElementById('card-preview-project')?.textContent || 'Proyek PT Len Railway Systems');
-                const projSub = isGeneral
-                    ? ''
-                    : (document.getElementById('card-preview-contract')?.textContent || 'CTR-LRS');
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 22px Arial, sans-serif';
+                if (!hasSubtitle) {
+                    // 1 Baris (QR Umum): rata tengah vertikal tepat di tengah kotak
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(projTitle, cx, boxY + (boxH / 2));
+                } else {
+                    // 2 Baris (QR Proyek): judul proyek + kode kontrak
+                    ctx.textBaseline = 'top';
+                    const titleStartY = boxY + 18;
+                    const titleStep = 26;
+                    const endTitleY = drawWrappedCanvasText(ctx, projTitle, cx, titleStartY, boxW - 48, titleStep, 2);
 
-                ctx.fillStyle = '#0F172A';
-                ctx.font = 'bold 25px Arial, sans-serif';
-                const endTitleY = drawWrappedCanvasText(ctx, projTitle, cx, yCursor + 46, boxW - 48, 30, 2);
-
-                ctx.fillStyle = isGeneral ? '#0369A1' : '#64748B';
-                ctx.font = 'bold 18px monospace';
-                ctx.fillText(projSub, cx, Math.max(yCursor + 92, endTitleY + 34));
-
-                yCursor += boxH + 40;
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = '700 16px monospace';
+                    ctx.fillText(projSub, cx, endTitleY + 30);
+                }
 
                 // Bingkai & Gambar QR Code
-                const frameSize = 376;
                 const frameX = cx - frameSize / 2;
-                const frameY = yCursor;
                 ctx.save();
-                drawRoundedRectPath(ctx, frameX, frameY, frameSize, frameSize, 26);
+                drawRoundedRectPath(ctx, frameX, frameY, frameSize, frameSize, 22);
                 ctx.fillStyle = '#FFFFFF';
                 ctx.fill();
-                ctx.strokeStyle = isGeneral ? '#7DD3FC' : '#CBD5E1';
+                ctx.strokeStyle = isGeneral ? '#7dd3fc' : '#cbd5e1';
                 ctx.lineWidth = 3;
                 if (isGeneral) {
                     ctx.setLineDash([12, 8]);
@@ -3100,63 +3122,60 @@
                 ctx.stroke();
                 ctx.restore();
 
-                const qrDrawSize = 324;
                 ctx.drawImage(qrSource, cx - qrDrawSize / 2, frameY + (frameSize - qrDrawSize) / 2, qrDrawSize, qrDrawSize);
 
-                yCursor = frameY + frameSize + 36;
-
                 // Footer Kategori & Subteks
+                ctx.textBaseline = 'top';
                 if (isGeneral) {
-                    drawPillOnCanvas(ctx, 'Semua Kategori (Bebas Pilih)', cx, yCursor, {
-                        bg: '#F0FDFA',
-                        border: '#99F6E4',
-                        color: '#0F766E',
-                        font: 'bold 18px Arial, sans-serif',
-                        height: 40,
-                        padX: 28
+                    const generalCatText = document.querySelector('#general-qr-print-card span.rounded-full')?.textContent?.trim() || 'Semua Kategori';
+                    drawPillOnCanvas(ctx, generalCatText, cx, pillY, {
+                        bg: '#f0fdfa',
+                        border: '#99f6e4',
+                        color: '#0f766e',
+                        font: '700 16px Arial, sans-serif',
+                        height: pillH,
+                        padX: 26
                     });
-                    yCursor += 66;
                     ctx.fillStyle = '#334155';
-                    ctx.font = 'bold 20px Arial, sans-serif';
-                    ctx.fillText('Pengisian Mandiri • Tanpa Login', cx, yCursor);
+                    ctx.font = '700 18px Arial, sans-serif';
+                    ctx.fillText('Pengisian Mandiri', cx, subtextY);
                 } else {
-                    const catName = document.getElementById('card-preview-category')?.textContent || 'Semua Kategori Layanan';
-                    const persName = document.getElementById('card-preview-personnel')?.textContent || 'Personel LRS';
-                    drawPillOnCanvas(ctx, catName, cx, yCursor, {
-                        bg: '#EFF6FF',
-                        border: '#BFDBFE',
+                    const catName = (document.getElementById('card-preview-category')?.textContent || 'Semua Kategori Layanan').trim();
+                    const persName = (document.getElementById('card-preview-personnel')?.textContent || 'Personel LRS').trim();
+                    drawPillOnCanvas(ctx, catName, cx, pillY, {
+                        bg: '#eff6ff',
+                        border: '#bfdbfe',
                         color: '#003B73',
-                        font: 'bold 18px Arial, sans-serif',
-                        height: 40,
-                        padX: 28
+                        font: '700 16px Arial, sans-serif',
+                        height: pillH,
+                        padX: 26
                     });
-                    yCursor += 66;
                     ctx.fillStyle = '#475569';
-                    ctx.font = '20px Arial, sans-serif';
-                    ctx.fillText(`Personel Pendamping: ${persName}`, cx, yCursor);
+                    ctx.font = '600 17px Arial, sans-serif';
+                    ctx.fillText(`Pendamping: ${persName}`, cx, subtextY);
                 }
 
                 // Garis pemisah & Petunjuk Pindai Bawah
-                const footerLineY = H - 118;
-                ctx.strokeStyle = '#E2E8F0';
+                ctx.strokeStyle = '#e2e8f0';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.moveTo(76, footerLineY);
-                ctx.lineTo(W - 76, footerLineY);
+                ctx.moveTo(boxX, footerLineY);
+                ctx.lineTo(W - boxX, footerLineY);
                 ctx.stroke();
 
-                ctx.fillStyle = '#475569';
-                ctx.font = 'bold 17px Arial, sans-serif';
-                ctx.fillText('Pindai QR Code menggunakan kamera smartphone Anda untuk mengisi survei.', cx, footerLineY + 40);
+                ctx.fillStyle = '#64748b';
+                ctx.font = '600 15px Arial, sans-serif';
+                ctx.fillText('Arahkan kamera smartphone ke QR Code ini untuk membuka formulir evaluasi kepuasan secara instan.', cx, guidanceY);
 
-                ctx.fillStyle = '#94A3B8';
-                ctx.font = '15px Arial, sans-serif';
-                ctx.fillText('PT Len Railway Systems — Divisi Jaminan Mutu & Layanan Klien', cx, footerLineY + 72);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '500 14px Arial, sans-serif';
+                ctx.fillText('PT Len Railway Systems — Divisi Jaminan Mutu & Layanan Klien', cx, attributionY);
 
+                const safeContractSlug = (projSub || 'Proyek-LRS').replace(/[^a-zA-Z0-9_-]+/g, '-');
                 const link = document.createElement('a');
                 link.download = isGeneral
                     ? 'Kartu-QR-Survei-Umum-PT-Len-Railway-Systems.png'
-                    : `kartu-qr-survei-${Date.now()}.png`;
+                    : `Kartu-QR-${safeContractSlug}.png`;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
 
