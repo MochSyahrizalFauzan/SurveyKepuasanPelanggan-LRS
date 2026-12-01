@@ -76,7 +76,7 @@
                     <div class="h-0.5 w-12 bg-amber-400 mt-2 mb-3 rounded-full"></div>
                 </div>
 
-                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p id="footer-social-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
                     Terhubung dengan kanal resmi kami untuk informasi inovasi dan keandalan sistem perkeretaapian nasional.
                 </p>
 
@@ -135,7 +135,7 @@
                     </h3>
                 </div>
 
-                <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                <p id="footer-wbs-desc" class="text-xs text-slate-300 leading-relaxed mb-3">
                     Saluran pengaduan independen untuk melaporkan dugaan pelanggaran integritas, etika bisnis, dan tata kelola secara aman dan rahasia.
                 </p>
 

@@ -47,6 +47,13 @@
     const TARGET_TOTAL_PIC = 12;
     const TARGET_TOTAL_PROYEK = 5;
 
+    function recordAdminAudit(payload) {
+        if (window.LrsAuditLog && typeof window.LrsAuditLog.record === 'function') {
+            return window.LrsAuditLog.record(payload);
+        }
+        return null;
+    }
+
     /**
      * Helper Escape HTML untuk Mencegah Serangan XSS pada data localStorage
      */
@@ -160,6 +167,25 @@
                 enable_wa_simulation: true
             };
             localStorage.setItem('lrs_admin_settings', JSON.stringify(defaultSettings));
+        }
+
+        // Jika Demo Seeder tersedia, delegasikan inisialisasi/reset data transaksi kepadanya
+        // agar flag 'lrs_demo_initialized' dipatuhi (mendukung uji Empty State).
+        if (window.LrsDemoSeeder) {
+            if (forceReset && typeof window.LrsDemoSeeder.resetAndReload === 'function') {
+                window.LrsDemoSeeder.resetAndReload();
+                return;
+            }
+            if (typeof window.LrsDemoSeeder.initDemoDataIfEmpty === 'function') {
+                window.LrsDemoSeeder.initDemoDataIfEmpty();
+            }
+            if (!forceReset && localStorage.getItem('lrs_demo_initialized') === 'true') {
+                return;
+            }
+        }
+
+        if (!forceReset && localStorage.getItem('lrs_demo_initialized') === 'true') {
+            return;
         }
 
         // B. Data Proyek
@@ -620,7 +646,11 @@
                     type: 'Tanda Terima Survei',
                     timestamp: '2026-02-14 16:30',
                     status: 'Terkirim',
-                    reference_no: 'SRV-20260214-8041'
+                    reference_no: 'SRV-20260214-8041',
+                    entity_type: 'survey',
+                    target_ref: 'SRV-20260214-8041',
+                    is_read: false,
+                    severity: 'normal'
                 },
                 {
                     id: 'notif-2',
@@ -629,7 +659,11 @@
                     type: 'Notifikasi Konfirmasi Klien',
                     timestamp: '2026-02-14 16:30',
                     status: 'Terkirim',
-                    reference_no: 'SRV-20260214-8041'
+                    reference_no: 'SRV-20260214-8041',
+                    entity_type: 'survey',
+                    target_ref: 'SRV-20260214-8041',
+                    is_read: false,
+                    severity: 'normal'
                 },
                 {
                     id: 'notif-3',
@@ -638,7 +672,11 @@
                     type: 'Rekap Survei Masuk',
                     timestamp: '2026-02-14 16:30',
                     status: 'Terkirim',
-                    reference_no: 'SRV-20260214-8041'
+                    reference_no: 'SRV-20260214-8041',
+                    entity_type: 'survey',
+                    target_ref: 'SRV-20260214-8041',
+                    is_read: false,
+                    severity: 'normal'
                 }
             ];
             localStorage.setItem('lrs_notification_logs', JSON.stringify(defaultLogs));
@@ -859,6 +897,9 @@
         } else if (targetSectionId === 'section-settings') {
             loadAdminSettings();
             renderNotificationLogs();
+            if (window.LrsAuditLog && typeof window.LrsAuditLog.refresh === 'function') {
+                window.LrsAuditLog.refresh();
+            }
         }
     };
 
@@ -997,6 +1038,9 @@
         if (Array.from(select.options).some(opt => opt.value === currentVal)) {
             select.value = currentVal;
         }
+        if (window.LrsReportGenerator && typeof window.LrsReportGenerator.syncOptions === 'function') {
+            window.LrsReportGenerator.syncOptions();
+        }
     }
 
     function populateSurveysProjectFilter() {
@@ -1014,6 +1058,9 @@
         select.innerHTML = html;
         if (Array.from(select.options).some(opt => opt.value === currentVal)) {
             select.value = currentVal;
+        }
+        if (window.LrsReportGenerator && typeof window.LrsReportGenerator.syncOptions === 'function') {
+            window.LrsReportGenerator.syncOptions();
         }
     }
 
@@ -1110,12 +1157,12 @@
         // Hitung Indeks Kepuasan & Kepentingan dalam Persentase (%) dengan 1 desimal
         let csiPercentage = totalScorePossible > 0
             ? (totalScoreActual / totalScorePossible) * 100
-            : 81.20;
+            : 0;
 
         csiPercentage = Math.round(csiPercentage * 10) / 10;
 
-        const avgKepuasanPctNum = countAnswers > 0 ? ((sumKepuasan / (countAnswers * 5)) * 100) : 82.4;
-        const avgKepentinganPctNum = countAnswers > 0 ? ((sumKepentingan / (countAnswers * 5)) * 100) : 78.0;
+        const avgKepuasanPctNum = countAnswers > 0 ? ((sumKepuasan / (countAnswers * 5)) * 100) : 0;
+        const avgKepentinganPctNum = countAnswers > 0 ? ((sumKepentingan / (countAnswers * 5)) * 100) : 0;
         const avgKepuasanPctStr = avgKepuasanPctNum.toFixed(1) + '%';
         const avgKepentinganPctStr = avgKepentinganPctNum.toFixed(1) + '%';
 
@@ -1201,15 +1248,11 @@
         }
 
         // Update 3 Kartu Kategori (Kepuasan utama % & Kepentingan pendamping %)
-        const fallbackImpPct = { A: 93.0, B: 92.0, C: 89.0 };
         ['A', 'B', 'C'].forEach(dim => {
             const st = dimStats[dim];
-            const pct = st.possible > 0
-                ? (st.actual / st.possible) * 100
-                : (dim === 'A' ? 88.2 : dim === 'B' ? 84.6 : 83.5);
-            const impPct = st.count > 0
-                ? ((st.imp / (st.count * 5)) * 100)
-                : fallbackImpPct[dim];
+            const hasDimData = st.possible > 0;
+            const pct = hasDimData ? (st.actual / st.possible) * 100 : 0;
+            const impPct = st.count > 0 ? ((st.imp / (st.count * 5)) * 100) : 0;
             const fixedPct = pct.toFixed(1);
             const fixedImpPct = impPct.toFixed(1);
 
@@ -1229,7 +1272,10 @@
 
             if (badgeDimEl) {
                 const numPct = parseFloat(fixedPct);
-                if (numPct >= 85.0) {
+                if (!hasDimData) {
+                    badgeDimEl.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md border text-slate-500 bg-slate-100 border-slate-200 shadow-2xs';
+                    badgeDimEl.textContent = 'Belum Ada Data';
+                } else if (numPct >= 85.0) {
                     badgeDimEl.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md border text-emerald-700 bg-emerald-50 border-emerald-200 shadow-2xs';
                     badgeDimEl.textContent = 'Sangat Memuaskan';
                 } else if (numPct >= 75.0) {
@@ -1375,14 +1421,14 @@
 
         const labels = ['A. Layanan & Dukungan', 'B. Pelaksanaan Proyek', 'C. Masa Pemeliharaan'];
         const impData = [
-            dimStats.A.count > 0 ? parseFloat(((dimStats.A.imp / (dimStats.A.count * 5)) * 100).toFixed(1)) : 93.0,
-            dimStats.B.count > 0 ? parseFloat(((dimStats.B.imp / (dimStats.B.count * 5)) * 100).toFixed(1)) : 92.0,
-            dimStats.C.count > 0 ? parseFloat(((dimStats.C.imp / (dimStats.C.count * 5)) * 100).toFixed(1)) : 89.0
+            dimStats.A.count > 0 ? parseFloat(((dimStats.A.imp / (dimStats.A.count * 5)) * 100).toFixed(1)) : 0,
+            dimStats.B.count > 0 ? parseFloat(((dimStats.B.imp / (dimStats.B.count * 5)) * 100).toFixed(1)) : 0,
+            dimStats.C.count > 0 ? parseFloat(((dimStats.C.imp / (dimStats.C.count * 5)) * 100).toFixed(1)) : 0
         ];
         const satData = [
-            dimStats.A.count > 0 ? parseFloat(((dimStats.A.sat / (dimStats.A.count * 5)) * 100).toFixed(1)) : 88.2,
-            dimStats.B.count > 0 ? parseFloat(((dimStats.B.sat / (dimStats.B.count * 5)) * 100).toFixed(1)) : 84.6,
-            dimStats.C.count > 0 ? parseFloat(((dimStats.C.sat / (dimStats.C.count * 5)) * 100).toFixed(1)) : 83.5
+            dimStats.A.count > 0 ? parseFloat(((dimStats.A.sat / (dimStats.A.count * 5)) * 100).toFixed(1)) : 0,
+            dimStats.B.count > 0 ? parseFloat(((dimStats.B.sat / (dimStats.B.count * 5)) * 100).toFixed(1)) : 0,
+            dimStats.C.count > 0 ? parseFloat(((dimStats.C.sat / (dimStats.C.count * 5)) * 100).toFixed(1)) : 0
         ];
 
         const ctx = canvas.getContext('2d');
@@ -1604,6 +1650,12 @@
         });
 
         downloadCsvFile(csv, 'laporan-kepentingan-dan-kepuasan-lrs.csv');
+        recordAdminAudit({
+            module: 'Ekspor',
+            action: 'Ekspor Laporan Overview CSV',
+            target_ref: 'OVERVIEW',
+            reason: `Ekspor ringkasan laporan ${surveys.length} responden survei ke CSV`
+        });
         showAdminToast('Laporan CSV PT Len Railway Systems berhasil diunduh.');
     };
     window.exportIsoReport = window.exportOverviewCsv;
@@ -1619,9 +1671,11 @@
     };
 
     window.refreshAdminSurveyViews = function () {
+        populateOverviewProjectFilter();
         populateSurveysProjectFilter();
         renderSurveysTable();
         renderOverviewData();
+        updateNotificationBell();
         if (window.LrsCsiEngine && typeof window.LrsCsiEngine.refresh === 'function') {
             window.LrsCsiEngine.refresh();
         }
@@ -1758,10 +1812,24 @@
                 ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-50 text-sky-700 border border-sky-200 ml-1.5">Survei Umum</span>`
                 : '';
 
+            const auditLogs = Array.isArray(s.metadata_audit_logs) ? s.metadata_audit_logs : [];
+            const auditBadge = auditLogs.length > 0
+                ? `<button type="button"
+                           onclick="openSurveyDetailModal(${origIdx})"
+                           title="Lihat riwayat perubahan metadata (${auditLogs.length}x)"
+                           class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors cursor-pointer">
+                       <svg class="w-3 h-3 shrink-0 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                           <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                       </svg>
+                       <span>Diedit (${auditLogs.length}x)</span>
+                   </button>`
+                : '';
+
             html += `
-                <tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100 text-xs">
-                    <td class="px-4 py-3.5 font-black text-[#003B73] whitespace-nowrap">
-                        ${escapeHtml(refNo)}
+                <tr data-survey-ref="${escapeHtml(refNo)}" class="hover:bg-slate-50/80 transition-colors border-b border-slate-100 text-xs">
+                    <td class="px-4 py-3.5 font-black text-[#003B73] whitespace-nowrap align-top">
+                        <div>${escapeHtml(refNo)}</div>
+                        ${auditBadge}
                     </td>
                     <td class="px-4 py-3.5 text-slate-500 whitespace-nowrap">
                         ${escapeHtml(dateStr)}
@@ -1877,16 +1945,103 @@
             }
         }
 
-        // Ringkasan Alasan Wajib Skor < 4 + Tabel Indikator dengan Pagination
+        // Ringkasan Alasan Wajib Skor < 4 + Tabel Indikator dengan Pagination + Audit Trail
         activeDetailSurveyIdx = origIdx;
         surveyModalAnswersPage = 1;
         surveyModalIndicatorFilter = 'all';
         renderSurveyModalLowScoreReasons(survey);
         renderSurveyModalAnswersTable(survey);
+        renderSurveyModalAuditTrail(survey);
+
+        if (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.markByTarget === 'function') {
+            window.LrsNotificationCenter.markByTarget('survey', survey.reference_no || survey.id || '');
+        }
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
     };
+
+    function formatAuditDateWib(isoString) {
+        if (!isoString) return '-';
+        const dt = new Date(isoString);
+        if (Number.isNaN(dt.getTime())) return String(isoString);
+        try {
+            const formatted = new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }).format(dt);
+            return `${formatted} WIB`;
+        } catch (e) {
+            return dt.toISOString().slice(0, 16).replace('T', ' ') + ' WIB';
+        }
+    }
+
+    function renderSurveyModalAuditTrail(survey) {
+        const container = document.getElementById('modal-survey-audit-trail');
+        const countBadge = document.getElementById('modal-survey-audit-count');
+        if (!container) return;
+
+        const logs = Array.isArray(survey?.metadata_audit_logs) ? survey.metadata_audit_logs : [];
+        if (countBadge) {
+            countBadge.textContent = `${logs.length}x Perubahan`;
+            countBadge.classList.toggle('hidden', logs.length === 0);
+        }
+
+        if (logs.length === 0) {
+            container.innerHTML = '<p class="text-xs text-slate-400 italic p-3 bg-slate-50 rounded-xl border border-slate-200/80">Belum ada perubahan metadata.</p>';
+            return;
+        }
+
+        const orderedLogs = [...logs].reverse();
+        const itemsHtml = orderedLogs.map((log, i) => {
+            const isLast = i === orderedLogs.length - 1;
+            const timeWib = formatAuditDateWib(log.changed_at);
+            const changes = Array.isArray(log.changes) ? log.changes : [];
+
+            const changesHtml = changes.map(ch => `
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] bg-white/90 rounded-lg px-2.5 py-1.5 border border-amber-200/70">
+                    <span class="font-bold text-slate-700">${escapeHtml(ch.field || '-')}:</span>
+                    <span class="text-rose-600 line-through break-all">${escapeHtml(ch.old_value || '-')}</span>
+                    <svg class="w-3 h-3 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                    </svg>
+                    <span class="text-emerald-700 font-bold break-all">${escapeHtml(ch.new_value || '-')}</span>
+                </div>
+            `).join('');
+
+            return `
+                <div class="relative flex gap-3 ${isLast ? '' : 'pb-4'}">
+                    <div class="flex flex-col items-center shrink-0">
+                        <div class="w-7 h-7 rounded-full bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                        </div>
+                        ${isLast ? '' : '<div class="w-px flex-1 bg-amber-200 mt-1"></div>'}
+                    </div>
+                    <div class="flex-1 min-w-0 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <span class="text-xs font-extrabold text-slate-800">${escapeHtml(log.changed_by || 'Admin Portal')}</span>
+                            <span class="text-[10px] font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md tabular-nums">${escapeHtml(timeWib)}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 leading-relaxed bg-white/80 rounded-lg px-2.5 py-1.5 border border-slate-200/70">
+                            <span class="font-bold text-slate-700">Alasan:</span> &ldquo;${escapeHtml(log.reason || '-')}&rdquo;
+                        </p>
+                        <div class="space-y-1">
+                            ${changesHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        container.innerHTML = `<div class="p-3.5 sm:p-4 bg-amber-50/45 rounded-xl border border-amber-200/80 space-y-1">${itemsHtml}</div>`;
+    }
 
     window.setSurveyModalIndicatorFilter = function (filterType) {
         surveyModalIndicatorFilter = filterType === 'low' ? 'low' : 'all';
@@ -2077,6 +2232,12 @@
         });
 
         downloadCsvFile(csv, 'rekap-survei-kepentingan-dan-kepuasan-lrs.csv');
+        recordAdminAudit({
+            module: 'Ekspor',
+            action: 'Ekspor Rekap Survei CSV',
+            target_ref: 'SURVEYS',
+            reason: `Ekspor data rekap ${surveys.length} responden survei ke CSV`
+        });
         showAdminToast('Data survei berhasil diekspor ke CSV.');
     };
 
@@ -2295,6 +2456,9 @@
             if (!complaint) return;
 
             const nowIso = new Date().toISOString();
+            const oldStatus = complaint.status || 'Open';
+            if (oldStatus === newStatus) return;
+
             complaint.status = newStatus;
             if (newStatus === 'In Progress' && !complaint.in_progress_at) {
                 complaint.in_progress_at = nowIso;
@@ -2318,6 +2482,14 @@
             }
 
             localStorage.setItem('lrs_complaint_data', JSON.stringify(complaints));
+            recordAdminAudit({
+                module: 'Keluhan',
+                action: 'Ubah Status Keluhan',
+                target_ref: ticketId,
+                reason: `Pembaruan status penanganan keluhan menjadi ${newStatus}`,
+                changes: [{ field: 'Status', old_value: oldStatus, new_value: newStatus }],
+                timestamp: nowIso
+            });
             updateComplaintTabBadge();
             renderComplaintsView();
             renderOverviewData();
@@ -2463,6 +2635,10 @@
         const modal = document.getElementById('ticketModal');
         if (!modal) return;
 
+        if (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.markByTarget === 'function') {
+            window.LrsNotificationCenter.markByTarget('complaint', complaint.ticket_id || ticketId);
+        }
+
         const elId = document.getElementById('modal-ticket-id') || document.getElementById('ticket-modal-id');
         const elStatusBadge = document.getElementById('modal-status-badge');
         const elPriorityBadge = document.getElementById('modal-priority-badge');
@@ -2536,6 +2712,11 @@
             const capa = (document.getElementById('modal-capa-input') || document.getElementById('ticket-form-capa'))?.value.trim() || '';
             const status = (document.getElementById('modal-status-select') || document.getElementById('ticket-form-status'))?.value || 'Open';
 
+            const oldPic = String(complaint.pic_name || complaint.pic || '').trim();
+            const oldRca = String(complaint.root_cause || complaint.rca || '').trim();
+            const oldCapa = String(complaint.action_taken || complaint.capa || '').trim();
+            const oldStatus = String(complaint.status || 'Open').trim();
+
             const nowIso = new Date().toISOString();
             complaint.pic = pic;
             complaint.pic_name = pic || null;
@@ -2551,6 +2732,12 @@
             if (status === 'Resolved' && !complaint.resolved_at) {
                 complaint.resolved_at = nowIso;
             }
+
+            const ticketChanges = [];
+            if (oldStatus !== status) ticketChanges.push({ field: 'Status', old_value: oldStatus || '-', new_value: status || '-' });
+            if (oldPic !== pic) ticketChanges.push({ field: 'PIC Penanganan', old_value: oldPic || '-', new_value: pic || '-' });
+            if (oldRca !== rca) ticketChanges.push({ field: 'Akar Masalah (RCA)', old_value: oldRca || '-', new_value: rca || '-' });
+            if (oldCapa !== capa) ticketChanges.push({ field: 'Langkah Perbaikan (CAPA)', old_value: oldCapa || '-', new_value: capa || '-' });
 
             const noteText = `Catatan tindak lanjut diperbarui: PIC ${pic || '-'}, status ${status}.`;
             if (!complaint.audit_trail) complaint.audit_trail = [];
@@ -2571,6 +2758,16 @@
 
             localStorage.setItem('lrs_complaint_data', JSON.stringify(complaints));
             const savedId = activeTicketId;
+            if (ticketChanges.length > 0) {
+                recordAdminAudit({
+                    module: 'Keluhan',
+                    action: 'Update Status & CAPA Keluhan',
+                    target_ref: savedId,
+                    reason: capa || rca || noteText,
+                    changes: ticketChanges,
+                    timestamp: nowIso
+                });
+            }
             closeTicketModal();
             updateComplaintTabBadge();
             renderComplaintsView();
@@ -2841,6 +3038,17 @@
         });
 
         localStorage.setItem('lrs_qr_history', JSON.stringify(history));
+        recordAdminAudit({
+            module: 'QR & Tautan',
+            action: 'Buat Tautan QR Proyek',
+            target_ref: qrId,
+            reason: qrTitle,
+            changes: [
+                { field: 'Proyek', old_value: '-', new_value: projName },
+                { field: 'Personel', old_value: '-', new_value: persName },
+                { field: 'Lingkup', old_value: '-', new_value: catName }
+            ]
+        });
         pendingQrId = null;
         qrHistoryPage = 1;
         onQrParameterChange();
@@ -4355,24 +4563,51 @@
             const status = document.getElementById('project-form-status')?.value || 'Aktif';
 
             const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
+            const projChanges = [];
+            let isEditMode = false;
+            let targetRef = code || id || 'PRJ';
 
             if (id) {
                 const idx = projects.findIndex(p => p.id === id);
                 if (idx !== -1) {
-                    projects[idx] = { ...projects[idx], code, name, client, target_pic: targetPic, status };
+                    isEditMode = true;
+                    const prev = projects[idx];
+                    if (String(prev.code || '') !== code) projChanges.push({ field: 'Kode Kontrak', old_value: prev.code || '-', new_value: code });
+                    if (String(prev.name || '') !== name) projChanges.push({ field: 'Nama Proyek', old_value: prev.name || '-', new_value: name });
+                    if (String(prev.client || '') !== client) projChanges.push({ field: 'Klien', old_value: prev.client || '-', new_value: client });
+                    if (Number(prev.target_pic || 0) !== targetPic) projChanges.push({ field: 'Target PIC', old_value: String(prev.target_pic || 0), new_value: String(targetPic) });
+                    if (String(prev.status || '') !== status) projChanges.push({ field: 'Status', old_value: prev.status || '-', new_value: status });
+                    projects[idx] = { ...prev, code, name, client, target_pic: targetPic, status };
+                    targetRef = code || prev.id;
                 }
             } else {
+                const newProjId = 'proj-' + Date.now();
                 projects.push({
-                    id: 'proj-' + Date.now(),
+                    id: newProjId,
                     code,
                     name,
                     client,
                     target_pic: targetPic,
                     status
                 });
+                targetRef = code || newProjId;
+                projChanges.push(
+                    { field: 'Nama Proyek', old_value: '-', new_value: name },
+                    { field: 'Klien', old_value: '-', new_value: client },
+                    { field: 'Status', old_value: '-', new_value: status }
+                );
             }
 
             localStorage.setItem('lrs_projects_data', JSON.stringify(projects));
+            if (!isEditMode || projChanges.length > 0) {
+                recordAdminAudit({
+                    module: 'Proyek & Personel',
+                    action: isEditMode ? 'Edit Proyek' : 'Tambah Proyek',
+                    target_ref: targetRef,
+                    reason: isEditMode ? `Pembaruan data master proyek "${name}"` : `Penambahan proyek kontrak baru "${name}"`,
+                    changes: projChanges
+                });
+            }
             closeProjectModal();
             renderProjectsTable();
             populateOverviewProjectFilter();
@@ -4387,8 +4622,16 @@
     window.deleteProject = function (id) {
         if (!confirm('Hapus data proyek ini?')) return;
         const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
+        const targetProj = projects.find(p => p.id === id);
         const updated = projects.filter(p => p.id !== id);
         localStorage.setItem('lrs_projects_data', JSON.stringify(updated));
+        recordAdminAudit({
+            module: 'Proyek & Personel',
+            action: 'Hapus Proyek',
+            target_ref: targetProj?.code || id,
+            reason: `Menghapus proyek "${targetProj?.name || id}" dari master data`,
+            changes: [{ field: 'Nama Proyek', old_value: targetProj?.name || id, new_value: '(Dihapus)' }]
+        });
         renderProjectsTable();
         populateOverviewProjectFilter();
         populateSurveysProjectFilter();
@@ -4538,23 +4781,48 @@
             const email = document.getElementById('personnel-form-email')?.value.trim();
 
             const personnel = JSON.parse(localStorage.getItem('lrs_personnel_data') || '[]');
+            const persChanges = [];
+            let isEditMode = false;
+            let targetRef = id || name;
 
             if (id) {
                 const idx = personnel.findIndex(p => p.id === id);
                 if (idx !== -1) {
-                    personnel[idx] = { ...personnel[idx], name, division, whatsapp, email };
+                    isEditMode = true;
+                    const prev = personnel[idx];
+                    if (String(prev.name || '') !== name) persChanges.push({ field: 'Nama Personel', old_value: prev.name || '-', new_value: name });
+                    if (String(prev.division || '') !== division) persChanges.push({ field: 'Divisi', old_value: prev.division || '-', new_value: division });
+                    if (String(prev.whatsapp || '') !== whatsapp) persChanges.push({ field: 'WhatsApp', old_value: prev.whatsapp || '-', new_value: whatsapp });
+                    if (String(prev.email || '') !== email) persChanges.push({ field: 'Email', old_value: prev.email || '-', new_value: email });
+                    personnel[idx] = { ...prev, name, division, whatsapp, email };
+                    targetRef = prev.id;
                 }
             } else {
+                const newPersId = 'pers-' + Date.now();
                 personnel.push({
-                    id: 'pers-' + Date.now(),
+                    id: newPersId,
                     name,
                     division,
                     whatsapp,
                     email
                 });
+                targetRef = newPersId;
+                persChanges.push(
+                    { field: 'Nama Personel', old_value: '-', new_value: name },
+                    { field: 'Divisi', old_value: '-', new_value: division }
+                );
             }
 
             localStorage.setItem('lrs_personnel_data', JSON.stringify(personnel));
+            if (!isEditMode || persChanges.length > 0) {
+                recordAdminAudit({
+                    module: 'Proyek & Personel',
+                    action: isEditMode ? 'Edit Personel' : 'Tambah Personel',
+                    target_ref: targetRef,
+                    reason: isEditMode ? `Pembaruan data personel pendamping "${name}"` : `Penambahan personel pendamping "${name}"`,
+                    changes: persChanges
+                });
+            }
             closePersonnelModal();
             renderPersonnelTable();
             populateQrDropdowns();
@@ -4567,8 +4835,16 @@
     window.deletePersonnel = function (id) {
         if (!confirm('Hapus personel ini?')) return;
         const personnel = JSON.parse(localStorage.getItem('lrs_personnel_data') || '[]');
+        const targetPers = personnel.find(p => p.id === id);
         const updated = personnel.filter(p => p.id !== id);
         localStorage.setItem('lrs_personnel_data', JSON.stringify(updated));
+        recordAdminAudit({
+            module: 'Proyek & Personel',
+            action: 'Hapus Personel',
+            target_ref: targetPers?.id || id,
+            reason: `Menghapus personel "${targetPers?.name || id}" dari direktori pendamping`,
+            changes: [{ field: 'Nama Personel', old_value: targetPers?.name || id, new_value: '(Dihapus)' }]
+        });
         renderPersonnelTable();
         populateQrDropdowns();
         showAdminToast('Data personel berhasil dihapus.');
@@ -4598,8 +4874,19 @@
             const newTarget = parseFloat(targetInput?.value) || DEFAULT_TARGET_SCORE;
 
             const settings = JSON.parse(localStorage.getItem('lrs_admin_settings') || '{}');
+            const oldTarget = parseFloat(settings.target_score) || DEFAULT_TARGET_SCORE;
             settings.target_score = newTarget;
             localStorage.setItem('lrs_admin_settings', JSON.stringify(settings));
+
+            if (oldTarget !== newTarget) {
+                recordAdminAudit({
+                    module: 'Pengaturan',
+                    action: 'Ubah Target CSI',
+                    target_ref: 'SYSTEM',
+                    reason: `Pembaruan ambang batas target kepuasan perusahaan menjadi ${newTarget.toFixed(1)}%`,
+                    changes: [{ field: 'Target Mutu CSI (%)', old_value: `${oldTarget.toFixed(1)}%`, new_value: `${newTarget.toFixed(1)}%` }]
+                });
+            }
 
             renderOverviewData();
             showAdminToast(`Target kepuasan perusahaan diperbarui ke ${newTarget.toFixed(1)}%.`);
@@ -4613,20 +4900,51 @@
         const waToggle = document.getElementById('setting-toggle-whatsapp') || document.getElementById('setting-toggle-wa');
 
         const settings = JSON.parse(localStorage.getItem('lrs_admin_settings') || '{}');
+        const oldSound = (settings.audio_notification_enabled !== false) && (settings.enable_sound !== false);
+        const oldWa = settings.enable_wa_simulation !== false;
+
         const isAudioEnabled = soundToggle ? soundToggle.checked : true;
+        const isWaEnabled = waToggle ? waToggle.checked : true;
         settings.audio_notification_enabled = isAudioEnabled;
         settings.enable_sound = isAudioEnabled;
-        settings.enable_wa_simulation = waToggle ? waToggle.checked : true;
+        settings.enable_wa_simulation = isWaEnabled;
         localStorage.setItem('lrs_admin_settings', JSON.stringify(settings));
+
+        const changes = [];
+        if (oldSound !== isAudioEnabled) {
+            changes.push({ field: 'Efek Suara Notifikasi', old_value: oldSound ? 'Aktif' : 'Nonaktif', new_value: isAudioEnabled ? 'Aktif' : 'Nonaktif' });
+        }
+        if (oldWa !== isWaEnabled) {
+            changes.push({ field: 'Simulasi WhatsApp Personel', old_value: oldWa ? 'Aktif' : 'Nonaktif', new_value: isWaEnabled ? 'Aktif' : 'Nonaktif' });
+        }
+        if (changes.length > 0) {
+            recordAdminAudit({
+                module: 'Pengaturan',
+                action: 'Ubah Konfigurasi Notifikasi',
+                target_ref: 'SYSTEM',
+                reason: 'Pembaruan preferensi notifikasi suara / simulasi WhatsApp',
+                changes
+            });
+        }
 
         showAdminToast(isAudioEnabled ? 'Efek suara notifikasi diaktifkan.' : 'Efek suara notifikasi dinonaktifkan.');
     };
 
     window.toggleSoundSetting = function (isChecked) {
         const settings = JSON.parse(localStorage.getItem('lrs_admin_settings') || '{}');
+        const oldSound = (settings.audio_notification_enabled !== false) && (settings.enable_sound !== false);
         settings.audio_notification_enabled = isChecked;
         settings.enable_sound = isChecked;
         localStorage.setItem('lrs_admin_settings', JSON.stringify(settings));
+        if (oldSound !== isChecked) {
+            recordAdminAudit({
+                module: 'Pengaturan',
+                action: 'Ubah Konfigurasi Notifikasi',
+                target_ref: 'SYSTEM',
+                reason: 'Toggle efek suara notifikasi Web Audio API',
+                changes: [{ field: 'Efek Suara Notifikasi', old_value: oldSound ? 'Aktif' : 'Nonaktif', new_value: isChecked ? 'Aktif' : 'Nonaktif' }]
+            });
+        }
         if (isChecked) {
             window.playNotificationChime(true);
         }
@@ -4635,8 +4953,18 @@
 
     window.toggleWaSimulationSetting = function (isChecked) {
         const settings = JSON.parse(localStorage.getItem('lrs_admin_settings') || '{}');
+        const oldWa = settings.enable_wa_simulation !== false;
         settings.enable_wa_simulation = isChecked;
         localStorage.setItem('lrs_admin_settings', JSON.stringify(settings));
+        if (oldWa !== isChecked) {
+            recordAdminAudit({
+                module: 'Pengaturan',
+                action: 'Ubah Konfigurasi Notifikasi',
+                target_ref: 'SYSTEM',
+                reason: 'Toggle simulasi notifikasi WhatsApp personel',
+                changes: [{ field: 'Simulasi WhatsApp Personel', old_value: oldWa ? 'Aktif' : 'Nonaktif', new_value: isChecked ? 'Aktif' : 'Nonaktif' }]
+            });
+        }
         showAdminToast(isChecked ? 'Simulasi notifikasi WhatsApp diaktifkan.' : 'Simulasi notifikasi WhatsApp dinonaktifkan.');
     };
 
@@ -4652,7 +4980,7 @@
         renderNotificationLogs();
     };
 
-    function renderNotificationLogs() {
+    window.renderNotificationLogs = function renderNotificationLogs() {
         const tbody = document.getElementById('table-notif-logs-body') || document.getElementById('notification-logs-table-body');
         const emptyState = document.getElementById('table-notif-logs-empty');
         const pagBar = document.getElementById('notif-logs-pagination-bar');
@@ -4684,21 +5012,116 @@
 
         let html = '';
         pag.pageItems.forEach(log => {
+            const meta = (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.resolveNotifLogMeta === 'function')
+                ? window.LrsNotificationCenter.resolveNotifLogMeta(log)
+                : {
+                    entityType: log.entity_type || (String(log.reference_no || '').startsWith('#TKT-') ? 'complaint' : (log.reference_no ? 'survey' : null)),
+                    targetRef: log.target_ref || log.reference_no || '',
+                    isRead: log.is_read === undefined ? true : Boolean(log.is_read),
+                    severity: log.severity || 'normal'
+                };
+            const state = (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.getNotificationState === 'function')
+                ? window.LrsNotificationCenter.getNotificationState({
+                    entityType: meta.entityType,
+                    targetRef: meta.targetRef,
+                    isRead: meta.isRead,
+                    timestamp: log.timestamp
+                })
+                : (meta.isRead === false ? 'unread' : 'read');
+            const hasDeepLink = Boolean(meta.entityType && meta.targetRef);
+            const isAlertSeverity = meta.severity === 'critical' || meta.severity === 'warning';
+
+            let rowStateClass = 'bg-white hover:bg-slate-50/70';
+            let messageWeightClass = 'font-normal text-slate-500';
+            let stateBadgeHtml = `
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-slate-100 text-slate-400 border border-slate-200/80">
+                    <svg class="w-2.5 h-2.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    <span>Dibaca</span>
+                </span>
+            `;
+            let timeDotHtml = '';
+
+            if (state === 'new') {
+                rowStateClass = isAlertSeverity
+                    ? 'bg-rose-50/80 hover:bg-rose-100/75 border-l-4 border-l-rose-500'
+                    : 'bg-sky-50/90 hover:bg-sky-100/80 border-l-4 border-l-[#003B73]';
+                messageWeightClass = 'font-bold text-slate-900';
+                timeDotHtml = `<span class="w-2 h-2 rounded-full ${isAlertSeverity ? 'bg-rose-500' : 'bg-sky-500'} animate-pulse shrink-0" title="Baru"></span>`;
+                stateBadgeHtml = `
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-black bg-sky-600 text-white">
+                        <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                        <span>Baru</span>
+                    </span>
+                `;
+            } else if (state === 'unread') {
+                rowStateClass = 'bg-slate-50/80 hover:bg-slate-100/80 border-l-2 border-l-slate-300';
+                messageWeightClass = 'font-semibold text-slate-800';
+                timeDotHtml = '<span class="w-2 h-2 rounded-full bg-[#003B73] shrink-0" title="Belum dibaca"></span>';
+                stateBadgeHtml = `
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-blue-50 text-[#003B73] border border-blue-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#003B73]"></span>
+                        <span>Belum Dibaca</span>
+                    </span>
+                `;
+            }
+
+            const refBadgeClass = meta.entityType === 'complaint'
+                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                : 'bg-blue-50 text-[#003B73] border-blue-200';
+            const severityBadge = meta.severity === 'critical'
+                ? '<span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black bg-rose-100 text-rose-700">Kritis</span>'
+                : (meta.severity === 'warning'
+                    ? '<span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-100 text-amber-800">Skor &lt; 4</span>'
+                    : '');
+
             html += `
-                <tr class="border-b border-slate-100 text-xs hover:bg-slate-50/70 transition-colors">
-                    <td class="px-3 py-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(log.timestamp)}</td>
-                    <td class="px-3 py-2.5 font-semibold text-slate-800">${escapeHtml(log.recipient)}</td>
+                <tr class="border-b border-slate-100 text-xs transition-colors ${rowStateClass}">
+                    <td class="px-3 py-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            ${timeDotHtml}
+                            <span>${escapeHtml(log.timestamp)}</span>
+                        </div>
+                    </td>
+                    <td class="px-3 py-2.5 ${state === 'read' ? 'font-medium text-slate-500' : 'font-semibold text-slate-800'}">${escapeHtml(log.recipient)}</td>
                     <td class="px-3 py-2.5">
                         <span class="px-2 py-0.5 rounded text-[10px] font-bold ${log.channel === 'WhatsApp' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}">
                             ${escapeHtml(log.channel)}
                         </span>
                     </td>
-                    <td class="px-3 py-2.5 font-mono text-[11px] text-[#003B73] font-bold">${escapeHtml(log.reference_no || '-')}</td>
-                    <td class="px-3 py-2.5 text-slate-600">${escapeHtml(log.type)}</td>
+                    <td class="px-3 py-2.5 whitespace-nowrap">
+                        ${meta.targetRef
+                            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md border font-mono text-[11px] font-bold ${refBadgeClass}">${escapeHtml(meta.targetRef)}</span>`
+                            : '<span class="text-slate-400 font-mono text-[11px]">-</span>'}
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${stateBadgeHtml}
+                            <span class="${messageWeightClass}">${escapeHtml(log.type)}</span>
+                            ${severityBadge}
+                        </div>
+                    </td>
                     <td class="px-3 py-2.5 text-center">
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
                             ${escapeHtml(log.status)}
                         </span>
+                    </td>
+                    <td class="px-3 py-2.5 text-center whitespace-nowrap">
+                        ${hasDeepLink
+                            ? `<button type="button"
+                                       data-entity-type="${escapeHtml(meta.entityType)}"
+                                       data-target-ref="${escapeHtml(meta.targetRef)}"
+                                       data-notif-id="${escapeHtml(log.id || '')}"
+                                       onclick="window.LrsNotificationCenter && window.LrsNotificationCenter.openTarget(this.dataset.entityType, this.dataset.targetRef, this.dataset.notifId)"
+                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#003B73]/10 hover:bg-[#003B73] text-[#003B73] hover:text-white transition-colors cursor-pointer">
+                                   <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                       <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                       <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                   </svg>
+                                   <span>Lihat Data</span>
+                               </button>`
+                            : '<span class="text-[11px] text-slate-400">-</span>'}
                     </td>
                 </tr>
             `;
@@ -4707,127 +5130,110 @@
         tbody.innerHTML = html;
     }
 
-    window.resetToSeedDemoData = function () {
-        if (!confirm('Apakah Anda yakin ingin mereset seluruh data contoh kembali ke awal? Semua perubahan tersimpan di peramban ini akan digantikan data default.')) {
-            return;
-        }
-
-        seedFallbackData(true);
+    function refreshAllAdminViews() {
+        populateOverviewProjectFilter();
+        populateSurveysProjectFilter();
+        populateQrDropdowns();
         renderOverviewData();
         renderSurveysTable();
         renderComplaintsView();
         renderProjectsTable();
         renderPersonnelTable();
-        populateOverviewProjectFilter();
-        populateSurveysProjectFilter();
-        populateQrDropdowns();
         renderQrHistoryTable();
         loadAdminSettings();
         renderNotificationLogs();
         updateNotificationBell();
         updateComplaintTabBadge();
+        if (window.LrsCsiEngine && typeof window.LrsCsiEngine.refresh === 'function') {
+            window.LrsCsiEngine.refresh();
+        }
+        if (window.LrsAuditLog && typeof window.LrsAuditLog.refresh === 'function') {
+            window.LrsAuditLog.refresh();
+        }
+        if (window.LrsReportGenerator && typeof window.LrsReportGenerator.syncOptions === 'function') {
+            window.LrsReportGenerator.syncOptions();
+            window.LrsReportGenerator.updatePreview();
+        }
+    }
 
-        showAdminToast('Seluruh data berhasil diatur ulang ke data contoh awal!');
+    window.confirmReloadDemoData = function () {
+        if (!window.confirm('Muat Ulang Data Demo?\n\nSeluruh data transaksi (survei, keluhan, proyek, personel, QR, dan audit log) akan direset dan diisi ulang dengan data simulasi standar PT Len Railway Systems.\n\nLanjutkan?')) {
+            return;
+        }
+
+        if (window.LrsDemoSeeder && typeof window.LrsDemoSeeder.resetAndReload === 'function') {
+            window.LrsDemoSeeder.resetAndReload();
+        } else {
+            seedFallbackData(true);
+        }
+        try {
+            localStorage.removeItem('lrs_dismissed_notifications');
+        } catch (_) {}
+        if (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.setDrawerFilter === 'function') {
+            window.LrsNotificationCenter.setDrawerFilter('all');
+        }
+        window.dismissAllNotificationToasts();
+
+        recordAdminAudit({
+            module: 'Pengaturan',
+            action: 'Muat Ulang Data Demo',
+            target_ref: 'SYSTEM',
+            reason: 'Reset dan pemuatan ulang data simulasi demo PT Len Railway Systems'
+        });
+
+        refreshAllAdminViews();
+        window.dispatchEvent(new CustomEvent('lrs:notifications-updated'));
+        showAdminToast('Data simulasi demo berhasil dimuat ulang ke kondisi standar PT Len Railway Systems.');
+    };
+
+    window.confirmClearAllData = function () {
+        if (!window.confirm('Kosongkan Semua Data?\n\nSeluruh data transaksi (survei, keluhan, proyek, personel, QR, dan audit log) akan dihapus dari penyimpanan browser. Halaman tetap menampilkan Empty State saat di-refresh untuk keperluan pengujian.\n\nLanjutkan?')) {
+            return;
+        }
+
+        if (window.LrsDemoSeeder && typeof window.LrsDemoSeeder.clearAllData === 'function') {
+            window.LrsDemoSeeder.clearAllData();
+        } else {
+            ['lrs_survey_data', 'lrs_complaint_data', 'lrs_qr_history', 'lrs_projects_data', 'lrs_personnel_data', 'lrs_admin_audit_logs', 'lrs_notification_logs', 'lrs_dismissed_notifications']
+                .forEach(k => localStorage.removeItem(k));
+            localStorage.setItem('lrs_demo_initialized', 'true');
+        }
+        try {
+            localStorage.removeItem('lrs_dismissed_notifications');
+        } catch (_) {}
+        if (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.setDrawerFilter === 'function') {
+            window.LrsNotificationCenter.setDrawerFilter('all');
+        }
+        window.dismissAllNotificationToasts();
+
+        recordAdminAudit({
+            module: 'Pengaturan',
+            action: 'Kosongkan Semua Data',
+            target_ref: 'SYSTEM',
+            reason: 'Penghapusan seluruh data transaksi lokal untuk pengujian Empty State'
+        });
+
+        refreshAllAdminViews();
+        window.dispatchEvent(new CustomEvent('lrs:notifications-updated'));
+        showAdminToast('Seluruh data transaksi berhasil dikosongkan untuk pengujian Empty State.');
+    };
+
+    window.resetToSeedDemoData = function () {
+        window.confirmReloadDemoData();
     };
 
     /**
      * =========================================================================
-     * 10. SISTEM NOTIFIKASI LONCENG & DROPDOWN ANTAR-TAB
+     * 10. SISTEM NOTIFIKASI LONCENG & DROPDOWN ANTAR-TAB (TERPUSAT)
      * =========================================================================
      */
     function updateNotificationBell() {
-        const badgeEl = document.getElementById('bell-unread-badge');
-        const listContainer = document.getElementById('notification-list-container');
-        const countTextEl = document.getElementById('notif-unread-count-text');
-
-        const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
-
-        const unreadCount = surveys.filter(s => s.is_read === false).length;
-
-        if (badgeEl) {
-            const countSpan = document.getElementById('bell-unread-count');
-            const pingSpan = document.getElementById('bell-unread-ping');
-            const countText = unreadCount > 99 ? '99+' : String(unreadCount);
-
-            if (unreadCount > 0) {
-                if (countSpan) {
-                    countSpan.textContent = countText;
-                } else {
-                    badgeEl.textContent = countText;
-                }
-                badgeEl.classList.remove('hidden');
-                badgeEl.classList.add('flex');
-                if (pingSpan) pingSpan.classList.remove('hidden');
-            } else {
-                badgeEl.classList.add('hidden');
-                badgeEl.classList.remove('flex');
-                if (pingSpan) pingSpan.classList.add('hidden');
-            }
-        }
-
-        if (countTextEl) {
-            countTextEl.textContent = `${unreadCount} baru`;
-        }
-
-        if (!listContainer) return;
-
-        if (surveys.length === 0) {
-            listContainer.innerHTML = `
-                <div class="p-6 text-center text-slate-400">
-                    <p class="text-xs font-semibold">Belum ada survei baru masuk.</p>
-                </div>
-            `;
+        if (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.updateBell === 'function') {
+            window.LrsNotificationCenter.updateBell();
             return;
         }
-
-        const reversed = [...surveys].map((s, idx) => ({ ...s, _origIdx: idx })).reverse();
-
-        let html = '';
-        reversed.slice(0, 8).forEach(item => {
-            const isUnread = item.is_read === false;
-            const catName = item.category_name || CATEGORY_NAMES[item.category_id] || 'Pelaksanaan Proyek';
-            const respondentLabel = item.client_name || item.respondent_id || 'Responden Klien';
-            const projectLabel = item.project_name || 'Proyek LRS';
-            const relTime = getRelativeTime(item.submitted_at);
-
-            html += `
-                <div onclick="markSurveyNotificationAsRead(${item._origIdx})"
-                     class="p-3.5 px-4 cursor-pointer transition-colors flex items-start gap-3 select-none ${isUnread ? 'bg-blue-50/70 hover:bg-blue-100/70' : 'bg-white hover:bg-slate-50'}">
-                    <div class="mt-1 shrink-0 flex items-center justify-center">
-                        ${isUnread 
-                            ? '<span class="w-2.5 h-2.5 rounded-full bg-[#003B73] ring-4 ring-blue-100"></span>' 
-                            : '<span class="w-2 h-2 rounded-full bg-slate-300"></span>'}
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between gap-2 mb-0.5">
-                            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(catName)}</span>
-                            <span class="text-[10px] font-semibold text-slate-400 shrink-0">${escapeHtml(relTime)}</span>
-                        </div>
-                        <p class="text-[11px] text-slate-600 truncate">
-                            <span class="font-semibold text-slate-700">${escapeHtml(respondentLabel)}</span> • <span class="text-slate-500">${escapeHtml(projectLabel)}</span>
-                        </p>
-                    </div>
-                </div>
-            `;
-        });
-
-        listContainer.innerHTML = html;
     }
-
-    function getRelativeTime(isoString) {
-        if (!isoString) return 'Baru saja';
-        const past = new Date(isoString).getTime();
-        const now = Date.now();
-        const diffSec = Math.floor((now - past) / 1000);
-
-        if (diffSec < 60) return 'Baru saja';
-        const diffMin = Math.floor(diffSec / 60);
-        if (diffMin < 60) return `${diffMin} menit lalu`;
-        const diffHour = Math.floor(diffMin / 60);
-        if (diffHour < 24) return `${diffHour} jam lalu`;
-        const diffDay = Math.floor(diffHour / 24);
-        return `${diffDay} hari lalu`;
-    }
+    window.updateNotificationBell = updateNotificationBell;
 
     window.toggleNotificationDropdown = function (e) {
         if (e) e.stopPropagation();
@@ -4845,8 +5251,13 @@
     window.markSurveyNotificationAsRead = function (origIdx) {
         try {
             const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
-            if (surveys[origIdx]) {
-                surveys[origIdx].is_read = true;
+            const target = surveys[origIdx];
+            if (!target) return;
+
+            if (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.markByTarget === 'function') {
+                window.LrsNotificationCenter.markByTarget('survey', target.reference_no || target.id || '');
+            } else {
+                target.is_read = true;
                 localStorage.setItem('lrs_survey_data', JSON.stringify(surveys));
                 updateNotificationBell();
             }
@@ -4857,15 +5268,18 @@
 
     window.markAllNotificationsAsRead = function () {
         try {
-            const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
-            surveys.forEach(s => {
-                s.is_read = true;
-            });
-            localStorage.setItem('lrs_survey_data', JSON.stringify(surveys));
-            updateNotificationBell();
-            showAdminToast('Semua notifikasi survei telah ditandai dibaca.');
+            if (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.markAllAsRead === 'function') {
+                window.LrsNotificationCenter.markAllAsRead();
+            } else {
+                const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
+                surveys.forEach(s => { s.is_read = true; });
+                localStorage.setItem('lrs_survey_data', JSON.stringify(surveys));
+                dismissAllNotificationToasts();
+                updateNotificationBell();
+                showAdminToast('Semua notifikasi survei dan keluhan telah ditandai dibaca.');
+            }
         } catch (e) {
-            console.error('Error saat menandai semua survei dibaca:', e);
+            console.error('Error saat menandai semua notifikasi dibaca:', e);
         }
     };
 
@@ -4880,25 +5294,33 @@
 
     /**
      * =========================================================================
-     * 11. BADGE ANGKA TAB DAFTAR KELUHAN
+     * 11. BADGE ANGKA SIDEBAR (SURVEI & KELUHAN)
      * =========================================================================
      */
     function updateComplaintTabBadge() {
         try {
+            if (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.syncSidebarBadges === 'function') {
+                window.LrsNotificationCenter.syncSidebarBadges();
+                return;
+            }
+
             const complaints = JSON.parse(localStorage.getItem('lrs_complaint_data') || '[]');
-            const openCount = complaints.filter(c => (c.status || '').toLowerCase() === 'open').length;
+            const unreadCount = complaints.filter(c => c && (c.is_read === false || (c.is_read === undefined && (c.status || '').toLowerCase() === 'open'))).length;
+            const formatted = unreadCount > 99 ? '99+' : String(unreadCount);
 
-            const badgeEl = document.getElementById('tab-complaint-badge');
-            const mobileBadgeEl = document.getElementById('mobile-complaint-badge');
-
-            [badgeEl, mobileBadgeEl].forEach(b => {
-                if (b) {
-                    if (openCount > 0) {
-                        b.textContent = openCount > 99 ? '99+' : openCount;
-                        b.classList.remove('hidden');
-                    } else {
-                        b.classList.add('hidden');
-                    }
+            [
+                document.getElementById('tab-complaint-badge'),
+                document.getElementById('tab-complaint-badge-collapsed'),
+                document.getElementById('mobile-complaint-badge')
+            ].forEach((b, idx) => {
+                if (!b) return;
+                if (unreadCount > 0) {
+                    b.textContent = formatted;
+                    b.classList.remove('hidden');
+                    if (idx === 1) b.classList.add('flex');
+                } else {
+                    b.classList.add('hidden');
+                    if (idx === 1) b.classList.remove('flex');
                 }
             });
         } catch (e) {
@@ -4908,22 +5330,100 @@
 
     /**
      * =========================================================================
-     * 12. TOAST POPUP NOTIFIKASI
+     * 12. TOAST POPUP NOTIFIKASI & AUTO-DISMISS
      * =========================================================================
      */
-    function showAdminToast(message) {
+    function normalizeToastCompareRef(ref) {
+        return String(ref || '').trim().toUpperCase().replace(/^#/, '');
+    }
+
+    function formatToastRefAttr(entityType, targetRef) {
+        const bare = normalizeToastCompareRef(targetRef);
+        if (!bare) return '';
+        return String(entityType || '').toLowerCase() === 'complaint' ? `#${bare}` : bare;
+    }
+
+    function removeToastWithTransition(toast) {
+        if (!toast || toast.dataset.dismissing === '1') return;
+        toast.dataset.dismissing = '1';
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => {
+            if (toast.parentElement) toast.remove();
+        }, 300);
+    }
+
+    window.dismissAdminToastByTarget = function (entityType, targetRef) {
+        const container = document.getElementById('admin-toast-container');
+        if (!container) return;
+        const expectedRef = normalizeToastCompareRef(targetRef);
+        const expectedType = entityType ? String(entityType).toLowerCase() : '';
+        if (!expectedRef) return;
+
+        container.querySelectorAll('[data-toast-entity][data-toast-ref]').forEach(toast => {
+            const toastType = String(toast.dataset.toastEntity || '').toLowerCase();
+            const toastRef = normalizeToastCompareRef(toast.dataset.toastRef);
+            if ((!expectedType || toastType === expectedType) && toastRef === expectedRef) {
+                removeToastWithTransition(toast);
+            }
+        });
+    };
+
+    window.dismissAllNotificationToasts = function () {
+        const container = document.getElementById('admin-toast-container');
+        if (!container) return;
+        container.querySelectorAll('[data-toast-entity]').forEach(toast => {
+            removeToastWithTransition(toast);
+        });
+    };
+
+    function showAdminToast(message, actionOpts) {
         let container = document.getElementById('admin-toast-container');
         if (!container) return;
 
+        const hasTarget = Boolean(actionOpts && actionOpts.entityType && actionOpts.targetRef);
+        const hasCustomAction = Boolean(actionOpts && actionOpts.actionLabel && typeof actionOpts.onAction === 'function');
+        const hasAnyAction = hasTarget || hasCustomAction;
+
         const toast = document.createElement('div');
         toast.className = 'bg-[#002244] text-white border border-blue-900/80 shadow-[0_12px_32px_rgba(0,18,36,0.35)] rounded-2xl p-4 flex items-start gap-3 pointer-events-auto transform transition-all duration-300 ease-out translate-y-4 opacity-0 border-l-4 border-l-sky-500';
+        if (hasTarget) {
+            toast.dataset.toastEntity = String(actionOpts.entityType).toLowerCase();
+            toast.dataset.toastRef = formatToastRefAttr(actionOpts.entityType, actionOpts.targetRef);
+        }
+
+        let actionButtonHtml = '';
+        if (hasTarget) {
+            actionButtonHtml = `
+                <button type="button" data-toast-action="open-target"
+                        class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500/20 hover:bg-sky-500 text-sky-200 hover:text-white border border-sky-400/40 transition-colors cursor-pointer">
+                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                    </svg>
+                    <span>Lihat</span>
+                </button>`;
+        } else if (hasCustomAction) {
+            actionButtonHtml = `
+                <button type="button" data-toast-action="custom-action"
+                        class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 hover:bg-amber-500 text-amber-200 hover:text-white border border-amber-400/40 transition-colors cursor-pointer">
+                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l4-4m-4 4l4 4"/>
+                    </svg>
+                    <span>${escapeHtml(actionOpts.actionLabel)}</span>
+                </button>`;
+        }
+
         toast.innerHTML = `
-            <div class="w-8 h-8 rounded-xl bg-blue-900/70 text-sky-300 flex items-center justify-center shrink-0 font-bold text-sm shadow-xs border border-blue-700/60">
-                🔔
+            <div class="w-8 h-8 rounded-xl bg-blue-900/70 text-sky-300 flex items-center justify-center shrink-0 shadow-xs border border-blue-700/60">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
             </div>
             <div class="flex-1 min-w-0 pt-0.5">
                 <span class="text-xs font-black tracking-tight text-white block mb-0.5">Pemberitahuan Sistem</span>
                 <p class="text-[11px] text-slate-200 leading-snug break-words">${escapeHtml(message)}</p>
+                ${actionButtonHtml}
             </div>
             <button type="button" class="text-slate-400 hover:text-white transition-colors p-1 -mr-1 -mt-1 cursor-pointer" onclick="this.parentElement.remove()">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -4932,6 +5432,26 @@
             </button>
         `;
 
+        if (hasTarget) {
+            const actionBtn = toast.querySelector('[data-toast-action="open-target"]');
+            if (actionBtn) {
+                actionBtn.addEventListener('click', function () {
+                    removeToastWithTransition(toast);
+                    if (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.openTarget === 'function') {
+                        window.LrsNotificationCenter.openTarget(actionOpts.entityType, actionOpts.targetRef, actionOpts.notifId);
+                    }
+                });
+            }
+        } else if (hasCustomAction) {
+            const customBtn = toast.querySelector('[data-toast-action="custom-action"]');
+            if (customBtn) {
+                customBtn.addEventListener('click', function () {
+                    removeToastWithTransition(toast);
+                    actionOpts.onAction();
+                });
+            }
+        }
+
         container.appendChild(toast);
         requestAnimationFrame(() => {
             toast.classList.remove('translate-y-4', 'opacity-0');
@@ -4939,13 +5459,10 @@
         });
 
         setTimeout(() => {
-            toast.classList.remove('translate-y-0', 'opacity-100');
-            toast.classList.add('translate-y-2', 'opacity-0');
-            setTimeout(() => {
-                if (toast.parentElement) toast.remove();
-            }, 300);
-        }, 4000);
+            removeToastWithTransition(toast);
+        }, hasAnyAction ? 6000 : 4000);
     }
+    window.showAdminToast = showAdminToast;
 
     function highlightRespondentCard() {
         const card = document.getElementById('card-partisipasi-responden');
@@ -4970,12 +5487,27 @@
 
                     if (newSurveys.length > oldSurveys.length) {
                         const latest = newSurveys[newSurveys.length - 1];
+                        const latestRef = latest.reference_no || latest.id;
                         const catName = latest.category_name || CATEGORY_NAMES[latest.category_id] || 'Pelaksanaan Proyek';
 
-                        showAdminToast(`Survei baru masuk • ${catName} (${latest.project_name || 'Proyek LRS'})`);
+                        if (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.registerNewArrival === 'function' && latestRef) {
+                            window.LrsNotificationCenter.registerNewArrival('survey', latestRef);
+                        }
+
+                        showAdminToast(
+                            `Survei baru masuk • ${catName} (${latest.project_name || 'Proyek LRS'})`,
+                            { entityType: 'survey', targetRef: latestRef }
+                        );
                         highlightRespondentCard();
                         playNotificationChime();
                     }
+
+                    // Auto-dismiss toast jika survei ditandai dibaca dari tab lain
+                    newSurveys.forEach(s => {
+                        if (s && s.is_read === true) {
+                            window.dismissAdminToastByTarget('survey', s.reference_no || s.id);
+                        }
+                    });
 
                     updateNotificationBell();
                     renderOverviewData();
@@ -4995,16 +5527,49 @@
 
                     if (newComplaints.length > oldComplaints.length) {
                         const latest = newComplaints[newComplaints.length - 1];
-                        showAdminToast(`Keluhan baru masuk • ${latest.category || 'Keluhan'} (${latest.ticket_id})`);
+                        const latestRef = latest.ticket_id || latest.id;
+
+                        if (window.LrsNotificationCenter && typeof window.LrsNotificationCenter.registerNewArrival === 'function' && latestRef) {
+                            window.LrsNotificationCenter.registerNewArrival('complaint', latestRef);
+                        }
+
+                        showAdminToast(
+                            `Keluhan baru masuk • ${latest.category || 'Keluhan'} (${latest.ticket_id})`,
+                            { entityType: 'complaint', targetRef: latestRef }
+                        );
                         playNotificationChime();
                     }
 
+                    // Auto-dismiss toast jika keluhan ditandai dibaca dari tab lain
+                    newComplaints.forEach(c => {
+                        if (c && c.is_read === true) {
+                            window.dismissAdminToastByTarget('complaint', c.ticket_id || c.ticket_number || c.id);
+                        }
+                    });
+
+                    updateNotificationBell();
                     updateComplaintTabBadge();
                     renderComplaintsView();
                     renderOverviewData();
                 } catch (err) {
                     console.error('Error saat menangani event storage keluhan:', err);
                 }
+            }
+
+            if (e.key === 'lrs_notification_logs') {
+                try {
+                    const newLogs = JSON.parse(e.newValue || '[]');
+                    newLogs.forEach(log => {
+                        if (log && log.is_read === true) {
+                            const ref = log.target_ref || log.reference_no || '';
+                            if (ref) {
+                                window.dismissAdminToastByTarget(log.entity_type || null, ref);
+                            }
+                        }
+                    });
+                } catch (_) {}
+                updateNotificationBell();
+                renderNotificationLogs();
             }
 
             if (e.key === 'lrs_qr_history') {

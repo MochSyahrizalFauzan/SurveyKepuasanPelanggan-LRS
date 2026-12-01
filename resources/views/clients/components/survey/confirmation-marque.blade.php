@@ -22,17 +22,17 @@
         <div class="flex items-center whitespace-nowrap lrs-marquee-track group-hover/ticker:[animation-play-state:paused]">
             {{-- Loop Segmen 1 --}}
             <div class="flex items-center gap-5 shrink-0 text-xs text-slate-600 pr-5">
-                <span id="smap-card-title" class="font-bold text-[#252D87]">
+                <span id="smap-card-title" class="smap-marquee-title font-bold text-[#252D87]">
                     Sistem Manajemen Anti Penyuapan (SMAP) ISO 37001
                 </span>
                 <span class="w-1.5 h-1.5 rounded-full bg-[#ED1C24] shrink-0"></span>
                 <span class="font-semibold text-slate-800">PT Len Railway Systems</span>
                 <span class="text-slate-300">|</span>
-                <span id="smap-card-desc">
+                <span id="smap-card-desc" class="smap-marquee-desc">
                     PT Len Railway Systems berkomitmen menerapkan <strong class="font-semibold text-[#252D87]">Prinsip 4 NOs (No Bribery, No Kickback, No Gift, No Luxurious Hospitality)</strong> serta menjamin seluruh proses evaluasi dan kerja sama bebas dari segala bentuk gratifikasi dan benturan kepentingan.
                 </span>
                 <span class="inline-flex items-center gap-1 font-semibold text-[#252D87] group-hover/ticker:text-[#ED1C24] transition-colors">
-                    <span id="smap-card-link-text">Pelajari Kebijakan SMAP</span>
+                    <span id="smap-card-link-text" class="smap-marquee-link-text">Pelajari Kebijakan SMAP</span>
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
                     </svg>
@@ -44,17 +44,17 @@
 
             {{-- Loop Segmen 2 (Duplikasi identik untuk Seamless Infinite Loop) --}}
             <div class="flex items-center gap-5 shrink-0 text-xs text-slate-600 pr-5" aria-hidden="true">
-                <span class="font-bold text-[#252D87]">
+                <span class="smap-marquee-title font-bold text-[#252D87]">
                     Sistem Manajemen Anti Penyuapan (SMAP) ISO 37001
                 </span>
                 <span class="w-1.5 h-1.5 rounded-full bg-[#ED1C24] shrink-0"></span>
                 <span class="font-semibold text-slate-800">PT Len Railway Systems</span>
                 <span class="text-slate-300">|</span>
-                <span>
+                <span class="smap-marquee-desc">
                     PT Len Railway Systems berkomitmen menerapkan <strong class="font-semibold text-[#252D87]">Prinsip 4 NOs (No Bribery, No Kickback, No Gift, No Luxurious Hospitality)</strong> serta menjamin seluruh proses evaluasi dan kerja sama bebas dari segala bentuk gratifikasi dan benturan kepentingan.
                 </span>
                 <span class="inline-flex items-center gap-1 font-semibold text-[#252D87] group-hover/ticker:text-[#ED1C24] transition-colors">
-                    <span>Pelajari Kebijakan SMAP</span>
+                    <span class="smap-marquee-link-text">Pelajari Kebijakan SMAP</span>
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
                     </svg>

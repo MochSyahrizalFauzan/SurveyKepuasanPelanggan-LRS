@@ -40,7 +40,9 @@
 
                 <a href="{{ route('admin.dashboard') }}"
                    class="text-xs px-3 py-1.5 rounded-xl font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 flex items-center gap-1.5">
-                    <span>🔐</span>
+                    <svg class="w-3.5 h-3.5 text-[#003B73] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
                     <span class="hidden sm:inline">Admin Portal</span>
                 </a>
             </div>
@@ -52,11 +54,13 @@
         <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 shadow-[0_10px_35px_-10px_rgba(0,59,115,0.15)] p-6 sm:p-8 space-y-6">
 
             <div class="text-center space-y-2">
-                <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-2xl shadow-xs">
-                    🛡️
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[#003B73] shadow-xs">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+                    </svg>
                 </div>
                 <h1 id="txt-verify-title" class="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
-                    Portal Layanan & Umpan Balik Klien
+                    Portal Layanan &amp; Umpan Balik Klien
                 </h1>
                 <p id="txt-verify-subtitle" class="text-xs sm:text-sm text-slate-500 leading-relaxed">
                     Masukkan nomor kontrak, kode proyek, atau token akses untuk memulai pengisian survei kepuasan atau pelaporan kendala.
@@ -75,8 +79,10 @@
                            placeholder="Contoh: LRS/PROJ/2026-001"
                            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/80 text-sm font-semibold text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#003B73] focus:ring-2 focus:ring-blue-100 outline-none transition-all"
                            autocomplete="off">
-                    <p id="verify-error" class="text-xs text-rose-600 font-bold mt-1.5 hidden flex items-center gap-1">
-                        <span>⚠️</span>
+                    <p id="verify-error" class="text-xs text-rose-600 font-bold mt-1.5 hidden flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"/>
+                        </svg>
                         <span id="txt-verify-error-msg">Nomor kontrak atau kode proyek wajib diisi!</span>
                     </p>
                 </div>
@@ -117,7 +123,10 @@ const VERIFY_LANG = {
         error: "Nomor kontrak atau kode proyek wajib diisi!",
         btn: "Akses Portal Klien",
         note: "Akses Zero-Login aman disimulasikan melalui browser lokal Anda untuk kenyamanan evaluasi tanpa hambatan kata sandi.",
-        pageTitle: "Verifikasi Akses Klien · PT Len Railway Systems"
+        pageTitle: "Verifikasi Akses Klien · PT Len Railway Systems",
+        footerSocialDesc: "Terhubung dengan kanal resmi kami untuk informasi inovasi dan keandalan sistem perkeretaapian nasional.",
+        footerWbsDesc: "Saluran pengaduan independen untuk melaporkan dugaan pelanggaran integritas, etika bisnis, dan tata kelola secara aman dan rahasia.",
+        footerWbsBtn: "Laporkan Pelanggaran (Report)"
     },
     en: {
         badge: "Access Verification",
@@ -128,7 +137,10 @@ const VERIFY_LANG = {
         error: "Contract number or project code is required!",
         btn: "Access Client Portal",
         note: "Zero-Login access is securely simulated via your local browser for passwordless convenience.",
-        pageTitle: "Client Access Verification · PT Len Railway Systems"
+        pageTitle: "Client Access Verification · PT Len Railway Systems",
+        footerSocialDesc: "Connect with our official channels for updates on national railway system innovation and reliability.",
+        footerWbsDesc: "Independent reporting channel to report suspected violations of integrity, business ethics, and governance securely and confidentially.",
+        footerWbsBtn: "Report a Violation (WBS)"
     }
 };
 
@@ -142,33 +154,34 @@ function setLanguage(lang) {
     const btnEn = document.getElementById('btn-lang-en');
     if (btnId && btnEn) {
         if (activeLang === 'en') {
-            btnEn.className = "px-2.5 py-1 rounded-lg text-xs font-black transition-all bg-[#003B73] text-white shadow-xs";
-            btnId.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all";
+            btnEn.className = "px-2.5 py-1 rounded-lg text-xs font-black transition-all bg-[#003B73] text-white shadow-xs cursor-pointer";
+            btnId.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer";
         } else {
-            btnId.className = "px-2.5 py-1 rounded-lg text-xs font-black transition-all bg-[#003B73] text-white shadow-xs";
-            btnEn.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all";
+            btnId.className = "px-2.5 py-1 rounded-lg text-xs font-black transition-all bg-[#003B73] text-white shadow-xs cursor-pointer";
+            btnEn.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer";
         }
     }
 
     const t = VERIFY_LANG[activeLang];
     document.title = t.pageTitle;
-    const elBadge = document.getElementById('txt-verify-badge');
-    const elTitle = document.getElementById('txt-verify-title');
-    const elSubtitle = document.getElementById('txt-verify-subtitle');
-    const elLabel = document.getElementById('lbl-contract-input');
+    const textMap = {
+        'txt-verify-badge': t.badge,
+        'txt-verify-title': t.title,
+        'txt-verify-subtitle': t.subtitle,
+        'lbl-contract-input': t.label,
+        'txt-verify-error-msg': t.error,
+        'txt-btn-access': t.btn,
+        'txt-verify-footer-note': t.note,
+        'footer-social-desc': t.footerSocialDesc,
+        'footer-wbs-desc': t.footerWbsDesc,
+        'footer-wbs-btn-text': t.footerWbsBtn
+    };
+    Object.entries(textMap).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    });
     const elInput = document.getElementById('contract-input');
-    const elError = document.getElementById('txt-verify-error-msg');
-    const elBtn = document.getElementById('txt-btn-access');
-    const elNote = document.getElementById('txt-verify-footer-note');
-
-    if (elBadge) elBadge.textContent = t.badge;
-    if (elTitle) elTitle.textContent = t.title;
-    if (elSubtitle) elSubtitle.textContent = t.subtitle;
-    if (elLabel) elLabel.textContent = t.label;
     if (elInput) elInput.placeholder = t.placeholder;
-    if (elError) elError.textContent = t.error;
-    if (elBtn) elBtn.textContent = t.btn;
-    if (elNote) elNote.textContent = t.note;
 }
 
 document.addEventListener('DOMContentLoaded', function () {

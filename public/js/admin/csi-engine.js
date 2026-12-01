@@ -6,6 +6,11 @@
 (function () {
     'use strict';
 
+    function safeNum(val, fallback) {
+        const n = Number(val);
+        return (isNaN(n) || !isFinite(n)) ? (fallback ?? 0) : n;
+    }
+
     const DEFAULT_CATEGORIES = [
         {
             code: 'A',
@@ -183,32 +188,76 @@
     }
 
     /**
-     * Hitung seluruh Metrik CSI dari data localStorage sesuai Filter Proyek & Fasa aktif
-     * (Independen terhadap pagination & search tampilan)
+     * Hitung seluruh Metrik CSI dari data localStorage (atau subset survei opsional)
+     * sesuai Filter Proyek & Fasa aktif (Independen terhadap pagination & search tampilan)
      */
-    function computeCsiDataset() {
-        const categories = getCategoriesConfig();
+    function computeCsiDataset(options) {
+        const opts = (options && typeof options === 'object') ? options : {};
+        const categories = Array.isArray(opts.categories) && opts.categories.length > 0
+            ? opts.categories
+            : getCategoriesConfig();
+
         let allSurveys = [];
-        try {
-            allSurveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
-        } catch (e) {}
+        if (Array.isArray(opts.surveys)) {
+            allSurveys = opts.surveys;
+        } else {
+            try {
+                const parsedSurveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
+                allSurveys = Array.isArray(parsedSurveys) ? parsedSurveys : [];
+            } catch (e) {
+                allSurveys = [];
+            }
+        }
 
-        const filteredSurveys = allSurveys.filter(s => {
-            const matchCat = state.categoryFilter === 'all' || String(s.category_id || '').toUpperCase() === state.categoryFilter.toUpperCase();
-            if (!matchCat) return false;
-
-            if (state.projectFilter === 'all') return true;
-            if (state.projectFilter === 'GENERAL') return isGeneralSurveyItem(s);
-            return String(s.project_name || '').trim().toLowerCase() === state.projectFilter.trim().toLowerCase();
+        // Bangun peta kode indikator aktual (A1-A5, B1-B11, C1-C5) ke kode fasanya
+        const validCodeToPhase = {};
+        categories.forEach(cat => {
+            const cCode = String(cat && cat.code ? cat.code : '').trim().toUpperCase();
+            if (!cCode) return;
+            (Array.isArray(cat.indicators) ? cat.indicators : []).forEach(ind => {
+                const qCode = String(ind && ind.code ? ind.code : '').trim().toUpperCase();
+                if (qCode) {
+                    validCodeToPhase[qCode] = cCode;
+                }
+            });
         });
 
-        // Agregasi skor 1..5 per question_id
+        const activeProjFilter = opts.projectFilter !== undefined ? String(opts.projectFilter || 'all') : state.projectFilter;
+        const targetCatFilter = String(opts.categoryFilter !== undefined ? opts.categoryFilter : (state.categoryFilter || 'all')).trim().toUpperCase();
+
+        // Filter proyek terlebih dahulu
+        const projectMatchedSurveys = allSurveys.filter(s => {
+            if (!s || typeof s !== 'object') return false;
+            if (activeProjFilter === 'all') return true;
+            if (activeProjFilter === 'GENERAL') return isGeneralSurveyItem(s);
+            return String(s.project_name || '').trim().toLowerCase() === activeProjFilter.trim().toLowerCase();
+        });
+
+        // Filter kategori berbasis kode indikator aktual di dalam answers (fallback ke category_id jika answers kosong/tanpa kode valid)
+        const filteredSurveys = projectMatchedSurveys.filter(s => {
+            if (targetCatFilter === 'ALL') return true;
+
+            const answers = Array.isArray(s.answers) ? s.answers : [];
+            const validAnswerPhases = answers
+                .map(a => validCodeToPhase[String(a && a.question_id ? a.question_id : '').trim().toUpperCase()])
+                .filter(Boolean);
+
+            if (validAnswerPhases.length > 0) {
+                return validAnswerPhases.includes(targetCatFilter);
+            }
+            return String(s.category_id || '').trim().toUpperCase() === targetCatFilter;
+        });
+
+        // Agregasi skor 1..5 per question_id aktual (A1-A5, B1-B11, C1-C5)
         const answerBuckets = {};
         filteredSurveys.forEach(s => {
             const answers = Array.isArray(s.answers) ? s.answers : [];
             answers.forEach(a => {
+                if (!a || typeof a !== 'object') return;
                 const qId = String(a.question_id || '').trim().toUpperCase();
-                if (!qId) return;
+                const actualPhase = validCodeToPhase[qId];
+                if (!qId || !actualPhase) return;
+                if (targetCatFilter !== 'ALL' && actualPhase !== targetCatFilter) return;
 
                 if (!answerBuckets[qId]) {
                     answerBuckets[qId] = {
@@ -220,35 +269,35 @@
                 const impVal = parseInt(a.kepentingan ?? a.importance ?? a.imp, 10);
                 const satVal = parseInt(a.kepuasan ?? a.satisfaction ?? a.sat, 10);
 
-                if (impVal >= 1 && impVal <= 5) {
+                if (Number.isInteger(impVal) && impVal >= 1 && impVal <= 5) {
                     answerBuckets[qId].imp[impVal]++;
                     answerBuckets[qId].imp.count++;
                 }
-                if (satVal >= 1 && satVal <= 5) {
+                if (Number.isInteger(satVal) && satVal >= 1 && satVal <= 5) {
                     answerBuckets[qId].sat[satVal]++;
                     answerBuckets[qId].sat.count++;
                 }
             });
         });
 
-        const selectedCategories = state.categoryFilter === 'all'
+        const selectedCategories = targetCatFilter === 'ALL'
             ? categories
-            : categories.filter(c => String(c.code || '').toUpperCase() === state.categoryFilter.toUpperCase());
+            : categories.filter(c => String(c.code || '').trim().toUpperCase() === targetCatFilter);
 
         const rows = [];
         const phaseStats = {};
         let globalNo = 0;
 
         selectedCategories.forEach(cat => {
-            const catCode = String(cat.code || '').toUpperCase();
+            const catCode = String(cat.code || '').trim().toUpperCase();
             const catName = cat.name || `Fasa ${catCode}`;
             let phaseSumI = 0;
             let phaseSumIxS = 0;
             let phaseRatedCount = 0;
 
-            (cat.indicators || []).forEach(ind => {
+            (Array.isArray(cat.indicators) ? cat.indicators : []).forEach(ind => {
                 globalNo++;
-                const qCode = String(ind.code || '').toUpperCase();
+                const qCode = String(ind.code || '').trim().toUpperCase();
                 const bucket = answerBuckets[qCode] || {
                     imp: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, count: 0 },
                     sat: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, count: 0 }
@@ -260,23 +309,23 @@
                 let weightedSat = 0;
 
                 for (let score = 1; score <= 5; score++) {
-                    const p = bucket.imp.count > 0 ? (bucket.imp[score] / bucket.imp.count) * 100 : 0;
-                    const s = bucket.sat.count > 0 ? (bucket.sat[score] / bucket.sat.count) * 100 : 0;
+                    const p = safeNum(bucket.imp.count > 0 ? (bucket.imp[score] / bucket.imp.count) * 100 : 0);
+                    const s = safeNum(bucket.sat.count > 0 ? (bucket.sat[score] / bucket.sat.count) * 100 : 0);
                     impDist[score] = p;
                     satDist[score] = s;
-                    weightedImp += score * p;
-                    weightedSat += score * s;
+                    weightedImp = safeNum(weightedImp + score * p);
+                    weightedSat = safeNum(weightedSat + score * s);
                 }
 
-                const indexI = bucket.imp.count > 0 ? (weightedImp / 5) : 0;
-                const indexS = bucket.sat.count > 0 ? (weightedSat / 5) : 0;
+                const indexI = safeNum(bucket.imp.count > 0 ? (weightedImp / 5) : 0);
+                const indexS = safeNum(bucket.sat.count > 0 ? (weightedSat / 5) : 0);
                 const hasRatings = bucket.imp.count > 0 || bucket.sat.count > 0;
-                const gap = hasRatings ? (indexS - indexI) : 0;
-                const impSatisf = indexI * indexS;
+                const gap = hasRatings ? safeNum(indexS - indexI) : 0;
+                const impSatisf = safeNum(indexI * indexS);
 
                 if (hasRatings) {
-                    phaseSumI += indexI;
-                    phaseSumIxS += impSatisf;
+                    phaseSumI = safeNum(phaseSumI + indexI);
+                    phaseSumIxS = safeNum(phaseSumIxS + impSatisf);
                     phaseRatedCount++;
                 }
 
@@ -286,8 +335,8 @@
                     text: ind.text || qCode,
                     categoryCode: catCode,
                     categoryName: catName,
-                    impCount: bucket.imp.count,
-                    satCount: bucket.sat.count,
+                    impCount: safeNum(bucket.imp.count),
+                    satCount: safeNum(bucket.sat.count),
                     hasRatings,
                     impDist,
                     satDist,
@@ -298,13 +347,13 @@
                 });
             });
 
-            const csiPhase = phaseSumI > 0 ? (phaseSumIxS / phaseSumI) : 0;
+            const csiPhase = safeNum(phaseSumI > 0 ? (phaseSumIxS / phaseSumI) : 0);
             phaseStats[catCode] = {
                 code: catCode,
                 name: catName,
-                sumI: phaseSumI,
-                sumIxS: phaseSumIxS,
-                ratedCount: phaseRatedCount,
+                sumI: safeNum(phaseSumI),
+                sumIxS: safeNum(phaseSumIxS),
+                ratedCount: safeNum(phaseRatedCount),
                 csiPhase
             };
         });
@@ -316,36 +365,36 @@
         let worstGapRow = null;
 
         Object.values(phaseStats).forEach(ps => {
-            totalSumI += ps.sumI;
-            totalSumIxS += ps.sumIxS;
+            totalSumI = safeNum(totalSumI + safeNum(ps.sumI));
+            totalSumIxS = safeNum(totalSumIxS + safeNum(ps.sumIxS));
         });
 
         rows.forEach(r => {
             if (r.hasRatings) {
-                totalSumS += r.indexS;
+                totalSumS = safeNum(totalSumS + safeNum(r.indexS));
                 ratedIndicatorCount++;
-                if (!worstGapRow || r.gap < worstGapRow.gap) {
+                if (!worstGapRow || safeNum(r.gap) < safeNum(worstGapRow.gap)) {
                     worstGapRow = r;
                 }
             }
         });
 
-        const csiTotal = totalSumI > 0 ? (totalSumIxS / totalSumI) : 0;
-        const avgI = ratedIndicatorCount > 0 ? (totalSumI / ratedIndicatorCount) : 0;
-        const avgS = ratedIndicatorCount > 0 ? (totalSumS / ratedIndicatorCount) : 0;
+        const csiTotal = safeNum(totalSumI > 0 ? (totalSumIxS / totalSumI) : 0);
+        const avgI = safeNum(ratedIndicatorCount > 0 ? (totalSumI / ratedIndicatorCount) : 0);
+        const avgS = safeNum(ratedIndicatorCount > 0 ? (totalSumS / ratedIndicatorCount) : 0);
 
         return {
-            respondentCount: filteredSurveys.length,
+            respondentCount: safeNum(filteredSurveys.length),
             hasData: filteredSurveys.length > 0 && ratedIndicatorCount > 0,
             rows,
             phaseStats,
-            totalSumI,
-            totalSumIxS,
+            totalSumI: safeNum(totalSumI),
+            totalSumIxS: safeNum(totalSumIxS),
             avgI,
             avgS,
             csiTotal,
             worstGapRow,
-            ratedIndicatorCount
+            ratedIndicatorCount: safeNum(ratedIndicatorCount)
         };
     }
 
@@ -776,6 +825,15 @@
         link.click();
         document.body.removeChild(link);
 
+        if (window.LrsAuditLog && typeof window.LrsAuditLog.record === 'function') {
+            window.LrsAuditLog.record({
+                module: 'Ekspor',
+                action: 'Ekspor Matriks CSI (CSV)',
+                target_ref: state.projectFilter === 'all' ? 'ALL-PROJECTS' : state.projectFilter,
+                reason: `Ekspor ${exportRows.length} indikator matriks CSI (${dataset.respondentCount} responden terhitung)`
+            });
+        }
+
         if (typeof window.showAdminToast === 'function') {
             window.showAdminToast('Matriks CSI PT Len Railway Systems berhasil diunduh.');
         }
@@ -785,7 +843,9 @@
         init: refresh,
         refresh: refresh,
         setSubTab: window.switchSurveysSubTab,
-        compute: computeCsiDataset
+        compute: computeCsiDataset,
+        getCategories: getCategoriesConfig,
+        getQualityTier: getQualityTier
     };
 
     document.addEventListener('DOMContentLoaded', function () {

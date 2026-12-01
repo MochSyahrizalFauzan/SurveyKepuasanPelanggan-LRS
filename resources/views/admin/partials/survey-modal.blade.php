@@ -27,8 +27,11 @@
 
             <button type="button"
                     onclick="closeSurveyDetailModal()"
+                    aria-label="Tutup Rincian Survei"
                     class="text-slate-400 hover:text-slate-600 p-2 rounded-xl hover:bg-slate-100 transition-colors focus:outline-none cursor-pointer">
-                ✕
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
             </button>
         </div>
 
@@ -73,22 +76,22 @@
             </div>
 
             {{-- Tabel Rincian Jawaban Indikator --}}
-            <div>
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
-                    <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+            <div class="@container">
+                <div class="grid grid-cols-1 @lg:grid-cols-12 items-center gap-2.5 mb-2.5">
+                    <h4 class="@lg:col-span-6 text-xs font-bold text-slate-700 uppercase tracking-wider">
                         Rincian Penilaian Ganda (Kepentingan dan Kepuasan)
                     </h4>
-                    <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/80 self-start sm:self-auto" role="group" aria-label="Filter indikator survei">
+                    <div class="@lg:col-span-6 @lg:justify-self-end grid grid-cols-2 @lg:inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80 w-full @lg:w-auto" role="group" aria-label="Filter indikator survei">
                         <button type="button"
                                 id="btn-modal-ind-all"
                                 onclick="setSurveyModalIndicatorFilter('all')"
-                                class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-[#003B73] text-white shadow-2xs transition-all cursor-pointer">
+                                class="h-8 px-3 rounded-lg text-xs font-extrabold bg-[#003B73] text-white shadow-2xs transition-all whitespace-nowrap inline-flex items-center justify-center cursor-pointer">
                             Semua Indikator
                         </button>
                         <button type="button"
                                 id="btn-modal-ind-low"
                                 onclick="setSurveyModalIndicatorFilter('low')"
-                                class="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 cursor-pointer">
+                                class="h-8 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer">
                             <span>Hanya Skor &lt; 4</span>
                             <span id="modal-ind-low-count" class="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 font-black tabular-nums">0</span>
                         </button>
@@ -144,13 +147,39 @@
                 </div>
             </div>
 
+            {{-- Riwayat Perubahan Metadata (Audit Trail ISO 9001 & SMAP) --}}
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </span>
+                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                            Riwayat Perubahan Metadata <span class="normal-case font-semibold text-slate-400">(Audit Trail)</span>
+                        </h4>
+                    </div>
+                    <span id="modal-survey-audit-count" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200 tabular-nums">
+                        0x
+                    </span>
+                </div>
+                <div id="modal-survey-audit-trail" class="space-y-0">
+                    <p class="text-xs text-slate-400 italic p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+                        Belum ada perubahan metadata.
+                    </p>
+                </div>
+            </div>
+
             {{-- Lampiran Dokumen (Jika Ada) --}}
             <div id="modal-survey-attachment-wrap" class="hidden">
                 <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Lampiran Dokumen Pendukung
                 </h4>
                 <div class="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 text-xs">
-                    <span class="text-base">📎</span>
+                    <svg class="w-4 h-4 text-[#003B73] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+                    </svg>
                     <span id="modal-survey-attachment-name" class="font-bold text-slate-700">dokumen.pdf</span>
                     <span class="text-[10px] text-slate-400 ml-auto font-medium">(Tersimpan di Sesi Lokal)</span>
                 </div>

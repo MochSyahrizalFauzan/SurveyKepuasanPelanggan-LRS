@@ -30,7 +30,7 @@
                         </span>
                     </div>
                     <div id="txt-complaint-header-subtitle" class="text-[11px] font-semibold text-slate-400 hidden sm:block truncate">
-                        Pelaporan Kendala Layanan  Proyek 
+                        Pelaporan Kendala Layanan, Proyek &amp; Pelacakan Status Tiket
                     </div>
                 </div>
             </div>
@@ -175,7 +175,11 @@
                                     <option value="Masa Pemeliharaan" id="opt-c-cat-maintenance">Masa Pemeliharaan</option>
                                     <option value="Lainnya" id="opt-c-cat-others">Lainnya</option>
                                 </select>
-                                <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">▼</span>
+                                <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </span>
                             </div>
                             <p id="err-c-category" class="hidden text-xs font-bold text-rose-600 mt-1">Silakan pilih kategori keluhan.</p>
                         </div>
@@ -259,7 +263,11 @@
                             <div id="c-upload-dropzone"
                                  onclick="document.getElementById('c-attachment-input').click()"
                                  class="border-2 border-dashed border-slate-200 rounded-xl p-5 text-center bg-slate-50/70 hover:bg-blue-50/40 hover:border-[#003B73] transition-all cursor-pointer group">
-                                <div class="text-2xl mb-1">📎</div>
+                                <div class="w-9 h-9 mx-auto rounded-xl bg-blue-50 text-[#003B73] group-hover:bg-[#003B73] group-hover:text-white flex items-center justify-center mb-2 transition-colors">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+                                    </svg>
+                                </div>
                                 <div id="txt-c-upload-title" class="text-xs font-bold text-slate-700 group-hover:text-[#003B73]">
                                     Klik untuk melampirkan foto / dokumen bukti pendukung
                                 </div>
@@ -270,7 +278,11 @@
 
                             <div id="c-file-preview" class="hidden items-center justify-between p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs">
                                 <div class="flex items-center gap-2.5 min-w-0">
-                                    <span class="text-base shrink-0">📄</span>
+                                    <span class="w-7 h-7 rounded-lg bg-[#003B73] text-white flex items-center justify-center shrink-0">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                    </span>
                                     <span id="c-attached-filename" class="font-bold text-slate-800 truncate">file.pdf</span>
                                 </div>
                                 <button type="button"
@@ -418,7 +430,9 @@
                     </dl>
 
                     <div class="text-xs text-slate-500 flex flex-wrap items-center gap-2">
-                        <span aria-hidden="true">📎</span>
+                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+                        </svg>
                         <span id="track-meta-lbl-attachment" class="font-semibold">Lampiran:</span>
                         <span id="track-meta-val-attachment" class="text-slate-700 font-bold break-all">-</span>
                     </div>
@@ -453,6 +467,11 @@
      aria-live="assertive"
      class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-[#002244] text-white rounded-2xl p-4 shadow-xl border border-blue-900/80 border-l-4 border-l-sky-400 transition-all">
     <div class="flex items-start gap-3">
+        <div id="complaint-toast-icon" class="w-7 h-7 rounded-lg bg-blue-900/80 text-sky-300 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </div>
         <div class="min-w-0">
             <div id="complaint-toast-title" class="text-xs font-black">Info</div>
             <div id="complaint-toast-desc" class="text-[11px] text-slate-200 mt-0.5 leading-snug"></div>

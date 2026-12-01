@@ -35,21 +35,25 @@
 
     {{-- 2. KONTEN SUB-TAB 1: DAFTAR PROYEK (lrs_projects_data) --}}
     <div id="subtab-content-projects" class="space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-                <h3 class="text-base font-extrabold text-slate-800 tracking-tight">
-                    Master Proyek Pekerjaan
-                </h3>
-                <p class="text-xs text-slate-400">
-                    Proyek yang terdaftar di sini otomatis muncul di filter Ringkasan dan Generator QR Code.
-                </p>
+        <div class="@container bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
+            <div class="grid grid-cols-1 @2xl:grid-cols-12 gap-3 items-center">
+                <div class="@2xl:col-span-8 min-w-0">
+                    <h3 class="text-base font-extrabold text-slate-800 tracking-tight">
+                        Master Proyek Pekerjaan
+                    </h3>
+                    <p class="text-xs text-slate-400">
+                        Proyek yang terdaftar di sini otomatis muncul di filter Ringkasan dan Generator QR Code.
+                    </p>
+                </div>
+                <button type="button"
+                        onclick="openProjectModal('add')"
+                        class="w-full @2xl:col-span-4 @2xl:w-auto @2xl:justify-self-end whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-bold text-sm shadow-sm shadow-[#003B73]/20 hover:shadow-md transition-all cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>Tambah Proyek Baru</span>
+                </button>
             </div>
-            <button type="button"
-                    onclick="openProjectModal('add')"
-                    class="px-4 py-2 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-bold text-xs shadow-sm shadow-[#003B73]/20 hover:shadow-md transition-all flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
-                <span>➕</span>
-                <span>Tambah Proyek Baru</span>
-            </button>
         </div>
 
         {{-- Tabel Master Proyek --}}
@@ -101,21 +105,25 @@
 
     {{-- 3. KONTEN SUB-TAB 2: PERSONEL PENDAMPING (lrs_personnel_data) --}}
     <div id="subtab-content-personnel" class="space-y-4 hidden">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-                <h3 class="text-base font-extrabold text-slate-800 tracking-tight">
-                    Direktori Personel Pendamping LRS
-                </h3>
-                <p class="text-xs text-slate-400">
-                    Personel yang bertugas mendampingi klien dan menerima notifikasi hasil survei via simulasi WhatsApp.
-                </p>
+        <div class="@container bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
+            <div class="grid grid-cols-1 @2xl:grid-cols-12 gap-3 items-center">
+                <div class="@2xl:col-span-8 min-w-0">
+                    <h3 class="text-base font-extrabold text-slate-800 tracking-tight">
+                        Direktori Personel Pendamping LRS
+                    </h3>
+                    <p class="text-xs text-slate-400">
+                        Personel yang bertugas mendampingi klien dan menerima notifikasi hasil survei via simulasi WhatsApp.
+                    </p>
+                </div>
+                <button type="button"
+                        onclick="openPersonnelModal('add')"
+                        class="w-full @2xl:col-span-4 @2xl:w-auto @2xl:justify-self-end whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-bold text-sm shadow-sm shadow-[#003B73]/20 hover:shadow-md transition-all cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>Tambah Personel Baru</span>
+                </button>
             </div>
-            <button type="button"
-                    onclick="openPersonnelModal('add')"
-                    class="px-4 py-2 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-bold text-xs shadow-sm shadow-[#003B73]/20 hover:shadow-md transition-all flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
-                <span>➕</span>
-                <span>Tambah Personel Baru</span>
-            </button>
         </div>
 
         {{-- Tabel Personel --}}

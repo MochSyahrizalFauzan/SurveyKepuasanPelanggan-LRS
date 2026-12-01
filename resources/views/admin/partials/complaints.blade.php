@@ -59,59 +59,64 @@
     </div>
 
     {{-- 2. BAR FILTER STATUS & PENCARIAN --}}
-    <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        {{-- Status Filter Buttons --}}
-        <div class="flex flex-wrap items-center gap-2">
-            <button type="button"
-                    onclick="filterComplaintsByStatus('all')"
-                    id="filter-status-all"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border bg-[#003B73] text-white border-[#003B73] shadow-xs cursor-pointer transition-all">
-                Semua (<span id="count-complaints-all">0</span>)
-            </button>
-            <button type="button"
-                    onclick="filterComplaintsByStatus('Open')"
-                    id="filter-status-open"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300 shadow-2xs cursor-pointer transition-all">
-                Baru Masuk (<span id="count-complaints-open">0</span>)
-            </button>
-            <button type="button"
-                    onclick="filterComplaintsByStatus('In Progress')"
-                    id="filter-status-progress"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300 shadow-2xs cursor-pointer transition-all">
-                Diproses (<span id="count-complaints-progress">0</span>)
-            </button>
-            <button type="button"
-                    onclick="filterComplaintsByStatus('Resolved')"
-                    id="filter-status-resolved"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300 shadow-2xs cursor-pointer transition-all">
-                Selesai (<span id="count-complaints-resolved">0</span>)
-            </button>
-        </div>
+    <div class="@container bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
+        <div class="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-12 gap-3 items-center">
+            {{-- Status Filter Buttons --}}
+            <div class="w-full min-w-0 @xl:col-span-2 @5xl:col-span-6 grid grid-cols-2 @md:grid-cols-4 gap-2">
+                <button type="button"
+                        onclick="filterComplaintsByStatus('all')"
+                        id="filter-status-all"
+                        class="w-full h-10 px-3 rounded-xl text-xs sm:text-sm font-extrabold border bg-[#003B73] text-white border-[#003B73] shadow-xs whitespace-nowrap inline-flex items-center justify-center cursor-pointer transition-all">
+                    Semua (<span id="count-complaints-all">0</span>)
+                </button>
+                <button type="button"
+                        onclick="filterComplaintsByStatus('Open')"
+                        id="filter-status-open"
+                        class="w-full h-10 px-3 rounded-xl text-xs sm:text-sm font-extrabold border bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300 shadow-2xs whitespace-nowrap inline-flex items-center justify-center cursor-pointer transition-all">
+                    Baru Masuk (<span id="count-complaints-open">0</span>)
+                </button>
+                <button type="button"
+                        onclick="filterComplaintsByStatus('In Progress')"
+                        id="filter-status-progress"
+                        class="w-full h-10 px-3 rounded-xl text-xs sm:text-sm font-extrabold border bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300 shadow-2xs whitespace-nowrap inline-flex items-center justify-center cursor-pointer transition-all">
+                    Diproses (<span id="count-complaints-progress">0</span>)
+                </button>
+                <button type="button"
+                        onclick="filterComplaintsByStatus('Resolved')"
+                        id="filter-status-resolved"
+                        class="w-full h-10 px-3 rounded-xl text-xs sm:text-sm font-extrabold border bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300 shadow-2xs whitespace-nowrap inline-flex items-center justify-center cursor-pointer transition-all">
+                    Selesai (<span id="count-complaints-resolved">0</span>)
+                </button>
+            </div>
 
-        {{-- Input Pencarian & Dropdown Kategori --}}
-        <div class="flex flex-wrap items-center gap-2">
-            <div class="relative w-full sm:w-56">
+            {{-- Input Pencarian --}}
+            <div class="relative w-full min-w-0 @xl:col-span-1 @5xl:col-span-3">
+                <label for="filter-kanban-search" class="sr-only">Cari ID tiket, proyek</label>
                 <input type="text"
                        id="filter-kanban-search"
                        oninput="onKanbanFilterChange()"
                        placeholder="Cari ID tiket, proyek..."
-                       class="w-full bg-slate-50/90 border border-slate-200/90 rounded-xl pl-8 pr-3 py-1.5 text-xs font-semibold text-slate-700 placeholder-slate-400 shadow-2xs hover:shadow-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
-                <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                       class="w-full min-w-0 bg-slate-50/90 border border-slate-200/90 rounded-xl pl-10 pr-3 h-10 text-sm font-semibold text-slate-700 placeholder-slate-400 shadow-2xs hover:shadow-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                 </svg>
             </div>
 
-            <div class="relative">
+            {{-- Dropdown Kategori --}}
+            <div class="relative w-full min-w-0 @xl:col-span-1 @5xl:col-span-3">
+                <label for="filter-kanban-category" class="sr-only">Filter Kategori Keluhan</label>
                 <select id="filter-kanban-category"
                         onchange="onKanbanFilterChange()"
-                        class="appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3 py-1.5 pr-7 text-xs font-semibold text-slate-700 shadow-2xs hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
+                        class="w-full min-w-0 truncate appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
                     <option value="all">Semua Kategori</option>
                     <option value="Teknis">Teknis & Operasional</option>
                     <option value="Layanan">Layanan & Koordinasi</option>
                     <option value="K3L">K3L & Keselamatan</option>
                     <option value="Produk">Kualitas Produk</option>
                 </select>
-                <div class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]">▼</div>
+                <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
             </div>
         </div>
     </div>

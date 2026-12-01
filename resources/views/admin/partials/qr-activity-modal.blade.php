@@ -101,9 +101,9 @@
         </div>
 
         {{-- Body Daftar Kronologis Sesi Kunjungan --}}
-        <div class="p-5 overflow-y-auto flex-1 space-y-3.5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
+        <div class="@container p-5 overflow-y-auto flex-1 space-y-3.5">
+            <div class="grid grid-cols-1 @xl:grid-cols-12 items-center gap-2.5">
+                <div class="@xl:col-span-6 min-w-0">
                     <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">
                         Riwayat Sesi Kunjungan (1 Kartu = 1 Kunjungan)
                     </h3>
@@ -113,23 +113,23 @@
                 </div>
 
                 {{-- Filter Status Sesi di Modal --}}
-                <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/80 self-start sm:self-auto" role="group" aria-label="Filter status sesi QR">
+                <div class="@xl:col-span-6 @xl:justify-self-end grid grid-cols-3 @xl:inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80 w-full @xl:w-auto" role="group" aria-label="Filter status sesi QR">
                     <button type="button"
                             id="qr-log-filter-all"
                             onclick="setQrModalLogFilter('all')"
-                            class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#003B73] text-white shadow-2xs transition-all cursor-pointer">
+                            class="h-8 px-2.5 rounded-lg text-xs font-extrabold bg-[#003B73] text-white shadow-2xs transition-all whitespace-nowrap inline-flex items-center justify-center cursor-pointer">
                         Semua
                     </button>
                     <button type="button"
                             id="qr-log-filter-submitted"
                             onclick="setQrModalLogFilter('submitted')"
-                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+                            class="h-8 px-2.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all whitespace-nowrap inline-flex items-center justify-center cursor-pointer">
                         Selesai Dikirim
                     </button>
                     <button type="button"
                             id="qr-log-filter-opened"
                             onclick="setQrModalLogFilter('opened')"
-                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+                            class="h-8 px-2.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all whitespace-nowrap inline-flex items-center justify-center cursor-pointer">
                         Belum Submit
                     </button>
                 </div>

@@ -296,8 +296,10 @@
                     <div id="survey-upload-dropzone"
                          onclick="document.getElementById('survey-attachment-input').click()"
                          class="border-2 border-dashed border-slate-200 hover:border-[#003B73] hover:bg-blue-50/40 rounded-xl p-6 text-center cursor-pointer transition-all duration-200 group">
-                        <div class="w-10 h-10 mx-auto rounded-xl bg-blue-50 group-hover:bg-[#003B73] text-[#003B73] group-hover:text-white flex items-center justify-center text-xl mb-2 transition-all">
-                            📎
+                        <div class="w-10 h-10 mx-auto rounded-xl bg-blue-50 group-hover:bg-[#003B73] text-[#003B73] group-hover:text-white flex items-center justify-center mb-2 transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+                            </svg>
                         </div>
                         <div id="upload-dropzone-text" class="text-xs md:text-sm font-bold text-slate-700 group-hover:text-[#003B73] transition-colors">
                             Klik di sini untuk memilih file lampiran
@@ -310,8 +312,10 @@
                     {{-- Preview File Terpilih (Default Hidden) --}}
                     <div id="survey-file-preview" class="hidden items-center justify-between p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 transition-all">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-8 h-8 rounded-lg bg-[#003B73] text-white flex items-center justify-center text-sm shrink-0">
-                                📄
+                            <div class="w-8 h-8 rounded-lg bg-[#003B73] text-white flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                </svg>
                             </div>
                             <div class="min-w-0">
                                 <div id="attached-filename" class="text-xs md:text-sm font-bold text-slate-800 truncate">

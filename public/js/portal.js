@@ -119,13 +119,13 @@
             btnSubmitSurvey: 'Kirim Survei',
 
             // Step 3 (Thank You)
-            successBadge: '✓ Survei Berhasil Terkirim',
+            successBadge: 'Survei Berhasil Terkirim',
             successTitle: 'Terima Kasih!',
             successMsgPrefix: 'Penilaian Anda untuk kategori',
             successMsgSuffix: 'telah berhasil disimpan dalam sistem kami.',
             refLabel: 'Nomor Referensi:',
             copyRef: 'Salin',
-            copiedRef: 'Tersalin',
+            copiedRef: 'Tersalin!',
             summaryTitle: 'Ringkasan Data Survei',
             lblRespId: 'ID RESPONDEN',
             lblProjName: 'PROYEK',
@@ -134,11 +134,13 @@
             noAttachment: 'Tidak ada lampiran',
 
             // SMAP Card
-            smapTitle: 'Komitmen Sistem Manajemen Anti Penyuapan (SMAP) ISO 37001:2016',
-            smapDesc: 'PT Len Railway Systems berkomitmen menerapkan prinsip 4 NOs (No Bribery, No Kickback, No Gift, No Luxurious Hospitality) serta menjamin seluruh proses evaluasi dan kerja sama bebas dari segala bentuk gratifikasi dan benturan kepentingan.',
+            smapTitle: 'Sistem Manajemen Anti Penyuapan (SMAP) ISO 37001',
+            smapDesc: 'PT Len Railway Systems berkomitmen menerapkan Prinsip 4 NOs (No Bribery, No Kickback, No Gift, No Luxurious Hospitality) serta menjamin seluruh proses evaluasi dan kerja sama bebas dari segala bentuk gratifikasi dan benturan kepentingan.',
             smapLinkText: 'Pelajari Kebijakan SMAP',
 
             // Success Actions
+            btnSavePdf: 'Simpan PDF',
+            btnDownloadJson: 'Unduh JSON',
             btnFillOther: 'Isi Kategori Lain',
             btnGotoComplaint: 'Sampaikan Keluhan',
             btnBackHome: 'Kembali ke Beranda',
@@ -170,12 +172,14 @@
             btnSubmitFeedback: 'Kirim Masukan Anda',
 
             // Footer
+            footerSocialDesc: 'Terhubung dengan kanal resmi kami untuk informasi inovasi dan keandalan sistem perkeretaapian nasional.',
+            footerWbsDesc: 'Saluran pengaduan independen untuk melaporkan dugaan pelanggaran integritas, etika bisnis, dan tata kelola secara aman dan rahasia.',
             footerWbsBtn: 'Laporkan Pelanggaran (Report)',
 
             // General Mode (?mode=general)
-            generalModePill: 'Survei Umum (Non-Kontrak)',
+            generalModePill: 'Survei Umum',
             generalModeTitle: 'Identitas Proyek / Instansi (Opsional)',
-            generalModeBadge: 'Akses Terbuka Tanpa Nomor Kontrak',
+            generalModeBadge: 'Akses Terbuka',
             generalModeDesc: 'Anda mengakses formulir melalui Tautan Survei Umum. Silakan isi nama proyek atau instansi Anda (opsional) agar evaluasi dapat diidentifikasi oleh tim PT Len Railway Systems.',
             lblGeneralProject: 'Nama Proyek / Pekerjaan (Opsional)',
             phGeneralProject: 'Contoh: Proyek Persinyalan Lintas Selatan',
@@ -250,13 +254,13 @@
             btnSubmitSurvey: 'Submit Survey',
 
             // Step 3 (Thank You)
-            successBadge: '✓ Survey Successfully Submitted',
+            successBadge: 'Survey Successfully Submitted',
             successTitle: 'Thank You!',
             successMsgPrefix: 'Your evaluation for category',
             successMsgSuffix: 'has been successfully recorded in our system.',
             refLabel: 'Reference Number:',
             copyRef: 'Copy',
-            copiedRef: 'Copied',
+            copiedRef: 'Copied!',
             summaryTitle: 'Survey Summary',
             lblRespId: 'RESPONDENT ID',
             lblProjName: 'PROJECT',
@@ -265,11 +269,13 @@
             noAttachment: 'No attachment',
 
             // SMAP Card
-            smapTitle: 'Anti-Bribery Management System (ABMS) ISO 37001:2016 Commitment',
-            smapDesc: 'PT Len Railway Systems is committed to upholding the 4 NOs principles (No Bribery, No Kickback, No Gift, No Luxurious Hospitality) and ensuring all evaluation and business collaboration remain free from bribery and conflict of interest.',
+            smapTitle: 'Anti-Bribery Management System (ABMS) ISO 37001',
+            smapDesc: 'PT Len Railway Systems is committed to upholding the 4 NOs Principles (No Bribery, No Kickback, No Gift, No Luxurious Hospitality) and ensuring all evaluation and business collaboration remain free from bribery and conflict of interest.',
             smapLinkText: 'Learn More About SMAP Policy',
 
             // Success Actions
+            btnSavePdf: 'Save PDF',
+            btnDownloadJson: 'Download JSON',
             btnFillOther: 'Fill Another Category',
             btnGotoComplaint: 'Submit a Complaint',
             btnBackHome: 'Back to Home',
@@ -301,10 +307,12 @@
             btnSubmitFeedback: 'Submit Your Feedback',
 
             // Footer
+            footerSocialDesc: 'Connect with our official channels for updates on national railway system innovation and reliability.',
+            footerWbsDesc: 'Independent reporting channel to report suspected violations of integrity, business ethics, and governance securely and confidentially.',
             footerWbsBtn: 'Report a Violation (WBS)',
 
             // General Mode (?mode=general)
-            generalModePill: 'General Survey (Non-Contract)',
+            generalModePill: 'General Survey',
             generalModeTitle: 'Project / Institution Identity (Optional)',
             generalModeBadge: 'Open Access Without Contract Number',
             generalModeDesc: 'You are accessing the form via the General Survey Link. Please enter your project or institution name (optional) so PT Len Railway Systems can identify your evaluation.',
@@ -573,7 +581,7 @@
         const btnSubSurvey = document.getElementById('txt-btn-submit-survey');
         if (btnSubSurvey) btnSubSurvey.textContent = t.btnSubmitSurvey;
 
-        // Layar Sukses
+        // Layar Sukses & Komponen Konfirmasi
         const succBadge = document.getElementById('txt-success-badge');
         const succTitle = document.getElementById('txt-success-title');
         const refLabel = document.getElementById('txt-ref-label');
@@ -583,29 +591,48 @@
         const lblProj = document.getElementById('lbl-proj-name');
         const lblCat = document.getElementById('lbl-cat-summary');
         const lblAttach = document.getElementById('lbl-attach-name');
+        const btnSavePdf = document.getElementById('txt-btn-save-pdf');
+        const btnDownloadJson = document.getElementById('txt-btn-download-json');
         const btnFillOther = document.getElementById('txt-btn-fill-other');
         const btnGotoComp = document.getElementById('txt-btn-goto-complaint');
         const btnBackHome = document.getElementById('txt-btn-back-home');
         if (succBadge) succBadge.textContent = t.successBadge;
         if (succTitle) succTitle.textContent = t.successTitle;
         if (refLabel) refLabel.textContent = t.refLabel;
-        if (txtCopyRef) txtCopyRef.textContent = t.copyRef;
+        if (txtCopyRef && !txtCopyRef.classList.contains('text-emerald-600')) txtCopyRef.textContent = t.copyRef;
         if (summTitle) summTitle.textContent = t.summaryTitle;
         if (lblResp) lblResp.textContent = t.lblRespId;
         if (lblProj) lblProj.textContent = t.lblProjName;
         if (lblCat) lblCat.textContent = t.lblCatSummary;
         if (lblAttach) lblAttach.textContent = t.lblAttachName;
+        if (btnSavePdf) btnSavePdf.textContent = t.btnSavePdf;
+        if (btnDownloadJson) btnDownloadJson.textContent = t.btnDownloadJson;
         if (btnFillOther) btnFillOther.textContent = t.btnFillOther;
         if (btnGotoComp) btnGotoComp.textContent = t.btnGotoComplaint;
         if (btnBackHome) btnBackHome.textContent = t.btnBackHome;
 
-        // SMAP Card
+        // SMAP Card & Marquee (kedua segmen loop)
+        document.querySelectorAll('.smap-marquee-title').forEach(el => { el.textContent = t.smapTitle; });
+        document.querySelectorAll('.smap-marquee-desc').forEach(el => { el.textContent = t.smapDesc; });
+        document.querySelectorAll('.smap-marquee-link-text').forEach(el => { el.textContent = t.smapLinkText; });
         const smapTitle = document.getElementById('smap-card-title');
         const smapDesc = document.getElementById('smap-card-desc');
         const smapLinkText = document.getElementById('smap-card-link-text');
         if (smapTitle) smapTitle.textContent = t.smapTitle;
         if (smapDesc) smapDesc.textContent = t.smapDesc;
         if (smapLinkText) smapLinkText.textContent = t.smapLinkText;
+
+        // Update progress bar label bila kategori aktif sudah dipilih
+        updateCategoryProgress();
+
+        // Update preview status berkas jika ada
+        const attachSizeEl = document.getElementById('attached-filesize');
+        if (attachSizeEl && currentAttachmentName) {
+            const parts = attachSizeEl.textContent.split('·');
+            if (parts.length > 0 && parts[0].trim()) {
+                attachSizeEl.textContent = `${parts[0].trim()} · ${t.fileReadyText}`;
+            }
+        }
 
         // Panel Keluhan
         const compBadge = document.getElementById('txt-complaint-badge');
@@ -657,8 +684,12 @@
         if (lblFbCont) lblFbCont.innerHTML = `${t.lblFeedbackContent}<span class="text-red-500 ml-1">*</span>`;
         if (btnSubFb) btnSubFb.textContent = t.btnSubmitFeedback;
 
-        // Footer WBS Button
+        // Footer Bilingual
+        const ftrSocialDesc = document.getElementById('footer-social-desc');
+        const ftrWbsDesc = document.getElementById('footer-wbs-desc');
         const ftrWbs = document.getElementById('footer-wbs-btn-text');
+        if (ftrSocialDesc) ftrSocialDesc.textContent = t.footerSocialDesc;
+        if (ftrWbsDesc) ftrWbsDesc.textContent = t.footerWbsDesc;
         if (ftrWbs) ftrWbs.textContent = t.footerWbsBtn;
 
         // Mode Survei Umum (?mode=general)
@@ -683,6 +714,8 @@
         if (inpGenInst) inpGenInst.placeholder = t.phGeneralInstitution;
         if (lblGenResp) lblGenResp.textContent = t.lblGeneralRespondent;
         if (inpGenResp) inpGenResp.placeholder = t.phGeneralRespondent;
+
+        window.dispatchEvent(new CustomEvent('lrs:lang-changed', { detail: { lang: currentLang } }));
     };
 
     /**
@@ -1190,33 +1223,48 @@
                     if (settings.enable_wa_simulation !== false) {
                         const logs = JSON.parse(localStorage.getItem('lrs_notification_logs') || '[]');
                         const nowFormatted = new Date().toISOString().slice(0, 16).replace('T', ' ');
+                        const hasLowScore = Array.isArray(answers) && answers.some(a => Number(a.kepuasan) > 0 && Number(a.kepuasan) < 4);
+                        const notifSeverity = hasLowScore ? 'warning' : 'normal';
+                        const baseTs = Date.now();
                         logs.unshift(
                             {
-                                id: 'notif-' + Date.now() + '-1',
+                                id: 'notif-' + baseTs + '-1',
                                 recipient: `Pelanggan (${respondentId})`,
                                 channel: 'WhatsApp',
                                 type: 'Tanda Terima Survei',
                                 timestamp: nowFormatted,
                                 status: 'Terkirim',
-                                reference_no: refNo
+                                reference_no: refNo,
+                                entity_type: 'survey',
+                                target_ref: refNo,
+                                is_read: false,
+                                severity: notifSeverity
                             },
                             {
-                                id: 'notif-' + Date.now() + '-2',
+                                id: 'notif-' + baseTs + '-2',
                                 recipient: `Personel Pendamping (${personnelName})`,
                                 channel: 'WhatsApp',
                                 type: 'Notifikasi Konfirmasi Klien',
                                 timestamp: nowFormatted,
                                 status: 'Terkirim',
-                                reference_no: refNo
+                                reference_no: refNo,
+                                entity_type: 'survey',
+                                target_ref: refNo,
+                                is_read: false,
+                                severity: notifSeverity
                             },
                             {
-                                id: 'notif-' + Date.now() + '-3',
+                                id: 'notif-' + baseTs + '-3',
                                 recipient: 'Administrator Sistem LRS',
                                 channel: 'Sistem Web & Email',
-                                type: 'Rekap Survei Masuk',
+                                type: hasLowScore ? 'Rekap Survei Masuk (Ada Skor < 4)' : 'Rekap Survei Masuk',
                                 timestamp: nowFormatted,
                                 status: 'Terkirim',
-                                reference_no: refNo
+                                reference_no: refNo,
+                                entity_type: 'survey',
+                                target_ref: refNo,
+                                is_read: false,
+                                severity: notifSeverity
                             }
                         );
                         localStorage.setItem('lrs_notification_logs', JSON.stringify(logs));
@@ -1241,26 +1289,12 @@
                 const averageScore = countScore > 0 ? Math.round((totalScore / countScore) * 10) / 10 : 5;
 
                 // Event-Driven: Kirim CustomEvent 'lrs:survey-submitted'
-                window.dispatchEvent(new CustomEvent('lrs:survey-submitted', {
-                    detail: {
-                        type: 'survey',
-                        title: I18N[currentLang].successTitle,
-                        referenceNumber: refNo,
-                        respondentName: respondentId,
-                        organization: projectName,
-                        serviceCategory: `${activeCategoryId}. ${categoryName}`,
-                        score: averageScore,
-                        submittedAt: surveyPayload.submitted_at,
-                        attachmentName: surveyPayload.attachment_name
-                    }
-                }));
+                showSurveySuccessView({ ...surveyPayload, score: averageScore });
 
-                showSurveySuccessView(surveyPayload);
-
-                window.showToast('🎉', (currentLang === 'en' ? 'Survey Submitted!' : 'Survei Berhasil!'), (currentLang === 'en' ? 'Survey data successfully saved to local storage.' : 'Data survei telah tersimpan di browser storage.'), '#059669');
+                window.showToast('', (currentLang === 'en' ? 'Survey Submitted!' : 'Survei Berhasil!'), (currentLang === 'en' ? 'Survey data successfully saved to local storage.' : 'Data survei telah tersimpan di browser storage.'), '#059669');
             } catch (err) {
                 console.error('Gagal menyimpan ke localStorage:', err);
-                window.showToast('❌', 'Error', 'Gagal menyimpan data ke browser storage.', '#DC2626');
+                window.showToast('', 'Error', (currentLang === 'en' ? 'Failed to save data to browser storage.' : 'Gagal menyimpan data ke browser storage.'), '#DC2626');
             }
         });
     }
@@ -1271,7 +1305,7 @@
     function showSurveySuccessView(payload) {
         if (!payload) return;
 
-        // Pastikan CustomEvent 'lrs:survey-submitted' terkirim jika dipanggil langsung
+        // Pastikan CustomEvent 'lrs:survey-submitted' terkirim
         let totalScore = 0;
         let countScore = 0;
         if (Array.isArray(payload.answers) && payload.answers.length > 0) {
@@ -1283,6 +1317,7 @@
             });
         }
         const avgScore = countScore > 0 ? Math.round((totalScore / countScore) * 10) / 10 : (payload.score || 5);
+        const indCount = Array.isArray(payload.answers) ? payload.answers.length : 0;
 
         window.dispatchEvent(new CustomEvent('lrs:survey-submitted', {
             detail: {
@@ -1291,6 +1326,8 @@
                 referenceNumber: payload.reference_no,
                 respondentName: payload.respondent_id,
                 organization: payload.project_name,
+                categoryId: payload.category_id,
+                indicatorCount: indCount,
                 serviceCategory: `${payload.category_id ? payload.category_id + '. ' : ''}${payload.category_name}`,
                 score: avgScore,
                 submittedAt: payload.submitted_at,
@@ -1304,33 +1341,6 @@
         if (step1) step1.classList.add('hidden');
         if (step2) step2.classList.add('hidden');
         if (successContainer) successContainer.classList.remove('hidden');
-
-        const elCatName = document.getElementById('success-category-name');
-        const elCatSummary = document.getElementById('success-category-summary');
-        const elRespId = document.getElementById('success-respondent-id');
-        const elProjName = document.getElementById('success-project-name');
-        const elAttach = document.getElementById('success-attachment-name');
-        const elTime = document.getElementById('success-submitted-time');
-        const elRefNo = document.getElementById('success-reference-no');
-        const txtCopy = document.getElementById('txt-copy-ref');
-
-        if (elCatName) elCatName.textContent = payload.category_name;
-        if (elCatSummary) elCatSummary.textContent = `${payload.category_id}. ${payload.category_name} (${payload.answers.length} Indikator)`;
-        if (elRespId) elRespId.textContent = payload.respondent_id;
-        if (elProjName) elProjName.textContent = payload.project_name;
-        if (elAttach) elAttach.textContent = payload.attachment_name || I18N[currentLang].noAttachment;
-        if (elRefNo) elRefNo.textContent = payload.reference_no;
-
-        if (txtCopy) {
-            txtCopy.textContent = (currentLang === 'en') ? I18N.en.copyRef : I18N.id.copyRef;
-            txtCopy.classList.remove('text-emerald-600');
-        }
-
-        if (elTime) {
-            elTime.textContent = new Date(payload.submitted_at).toLocaleTimeString((currentLang === 'en' ? 'en-US' : 'id-ID'), {
-                hour: '2-digit', minute: '2-digit'
-            }) + (currentLang === 'en' ? ' (Local)' : ' WIB');
-        }
 
         // Gulir halus ke posisi paling atas agar layar Terima Kasih tampak utuh dan tidak terpotong navbar
         window.scrollTo({ top: 0, behavior: 'smooth' });

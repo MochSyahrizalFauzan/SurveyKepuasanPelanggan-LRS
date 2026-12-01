@@ -101,28 +101,28 @@
     </div>
 
     {{-- B. TOOLBAR KONTROL & FILTER DINAMIS --}}
-    <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2.5 flex-1">
+    <div class="@container bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
+        <div class="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-12 gap-3 items-center">
             {{-- Filter Proyek --}}
-            <div class="relative w-full sm:w-56">
+            <div class="relative w-full min-w-0 @xl:col-span-1 @5xl:col-span-3">
                 <label for="csi-filter-project" class="sr-only">Filter Proyek CSI</label>
                 <select id="csi-filter-project"
                         onchange="onCsiFilterChange()"
-                        class="w-full appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 pr-8 text-xs font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
+                        class="w-full min-w-0 truncate appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
                     <option value="all">Semua Proyek</option>
                     <option value="GENERAL">Survei Umum</option>
                 </select>
-                <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
             </div>
 
             {{-- Filter Fasa / Kategori --}}
-            <div class="relative w-full sm:w-56">
+            <div class="relative w-full min-w-0 @xl:col-span-1 @5xl:col-span-3">
                 <label for="csi-filter-category" class="sr-only">Filter Fasa / Kategori</label>
                 <select id="csi-filter-category"
                         onchange="onCsiFilterChange()"
-                        class="w-full appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 pr-8 text-xs font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
+                        class="w-full min-w-0 truncate appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
                     <option value="all">Semua Fasa (21 Indikator)</option>
                     @foreach (config('survey.categories', []) as $category)
                         <option value="{{ $category['code'] }}">
@@ -130,35 +130,35 @@
                         </option>
                     @endforeach
                 </select>
-                <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
             </div>
 
             {{-- Pencarian Atribut / Indikator Real-Time --}}
-            <div class="relative w-full sm:flex-1 sm:min-w-[220px] lg:max-w-sm">
+            <div class="relative w-full min-w-0 @xl:col-span-1 @5xl:col-span-3">
                 <label for="csi-filter-search" class="sr-only">Cari Atribut atau Kode Indikator</label>
                 <input type="text"
                        id="csi-filter-search"
                        oninput="onCsiFilterChange()"
-                       placeholder="Cari kode atau atribut indikator (mis. B8, K3L)..."
-                       class="w-full bg-slate-50/90 border border-slate-200/90 rounded-xl pl-9 pr-3 py-2.5 text-xs font-semibold text-slate-700 placeholder-slate-400 shadow-2xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
+                       placeholder="Cari kode atau atribut (B8, K3L)..."
+                       class="w-full min-w-0 bg-slate-50/90 border border-slate-200/90 rounded-xl pl-10 pr-3 h-10 text-sm font-semibold text-slate-700 placeholder-slate-400 shadow-2xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
                 <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
             </div>
-        </div>
 
-        {{-- Tombol Ekspor Matriks CSI (CSV) --}}
-        <button type="button"
-                id="btn-export-csi-csv"
-                onclick="exportCsiMatrixCsv()"
-                class="w-full lg:w-auto justify-center bg-[#003B73] hover:bg-[#002B54] text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm shadow-[#003B73]/20 hover:shadow-md flex items-center gap-2 active:scale-95 focus:outline-none cursor-pointer shrink-0">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <span>Ekspor Matriks CSI (CSV)</span>
-        </button>
+            {{-- Tombol Ekspor Matriks CSI (CSV) --}}
+            <button type="button"
+                    id="btn-export-csi-csv"
+                    onclick="exportCsiMatrixCsv()"
+                    class="w-full @xl:col-span-1 @5xl:col-span-3 @5xl:w-auto @5xl:justify-self-end whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#003B73] hover:bg-[#002B54] text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#003B73]/20 hover:shadow-md active:scale-95 focus:outline-none cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span>Ekspor Matriks CSI (CSV)</span>
+            </button>
+        </div>
     </div>
 
     {{-- C. KONTAINER TABEL MATRIKS CSI + PAGINATION + EMPTY STATE --}}

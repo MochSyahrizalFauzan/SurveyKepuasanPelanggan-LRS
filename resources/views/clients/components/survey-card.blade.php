@@ -119,8 +119,10 @@
                       oninput="handleReasonInput('{{ $indicator['code'] }}', this.value)"
                       class="reason-textarea w-full rounded-xl border border-rose-300 bg-rose-50/30 p-3 text-xs md:text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-100 shadow-2xs outline-none transition-all resize-y leading-relaxed"
                       placeholder="Mohon berikan penjelasan singkat mengenai kendala yang menyebabkan penilaian rendah ini (min. 10 karakter)..."></textarea>
-            <p class="reason-err hidden text-xs font-bold text-rose-600 mt-1 flex items-center gap-1" id="reason-err-{{ $indicator['code'] }}">
-                <span>⚠️</span>
+            <p class="reason-err hidden text-xs font-bold text-rose-600 mt-1 flex items-center gap-1.5" id="reason-err-{{ $indicator['code'] }}">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"/>
+                </svg>
                 <span class="reason-err-text">Penjelasan kendala wajib diisi minimal 10 karakter untuk nilai kepuasan rendah.</span>
             </p>
         </div>

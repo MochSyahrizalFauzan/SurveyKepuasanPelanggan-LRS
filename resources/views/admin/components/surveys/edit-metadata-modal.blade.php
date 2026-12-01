@@ -84,37 +84,44 @@
                 </div>
             </div>
 
-            {{-- 2. Kategori Survei --}}
+            {{-- 2. Kategori Survei (READ-ONLY / Terkunci) --}}
             <div class="space-y-2">
-                <label for="edit-meta-category" class="block font-bold text-slate-700 uppercase tracking-wide text-[11px]">
-                    Kategori Survei <span class="text-rose-500">*</span>
+                <label class="block font-bold text-slate-700 uppercase tracking-wide text-[11px]">
+                    Kategori Survei
                 </label>
                 <div class="relative">
+                    {{-- Display read-only - shows locked category value --}}
+                    <div id="edit-meta-category-display"
+                         class="w-full bg-slate-100/90 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-500 flex items-center justify-between gap-2 select-none cursor-not-allowed">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                            </svg>
+                            <span id="edit-meta-category-label" class="truncate">Kategori B · Pelaksanaan Proyek</span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-200/80 text-slate-500 shrink-0">
+                            Terkunci
+                        </span>
+                    </div>
+                    {{-- Hidden select tetap ada agar kompatibel dengan pembacaan DOM --}}
                     <select id="edit-meta-category"
-                            required
-                            class="w-full appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 pr-8 text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#003B73] focus:ring-2 focus:ring-blue-100 outline-none transition-all cursor-pointer">
+                            disabled
+                            aria-hidden="true"
+                            class="sr-only">
                         @foreach (config('survey.categories', []) as $category)
                             <option value="{{ $category['code'] }}">
                                 Kategori {{ $category['code'] }} · {{ $category['name'] }}
                             </option>
                         @endforeach
                     </select>
-                    <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                    </svg>
                 </div>
-
-                {{-- Peringatan Halus Perubahan Kategori --}}
-                <div id="edit-meta-category-warning"
-                     role="note"
-                     class="hidden rounded-xl bg-amber-50/90 border border-amber-200 p-3 flex items-start gap-2.5 text-amber-800">
-                    <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                {{-- Helper text ISO 9001 --}}
+                <p class="text-[11px] text-slate-400 leading-relaxed flex items-start gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
-                    <p class="text-[11px] font-semibold leading-relaxed">
-                        Mengubah kategori akan memengaruhi pengelompokan data pada counter dan perhitungan CSI.
-                    </p>
-                </div>
+                    <span>Kategori terkunci secara permanen untuk menjaga integritas kode indikator jawaban dan akurasi matriks CSI (ISO 9001).</span>
+                </p>
             </div>
 
             {{-- 3. Personel Pendamping --}}
@@ -133,6 +140,34 @@
                     Personel pendamping wajib diisi.
                 </p>
             </div>
+
+            {{-- 4. Alasan Perubahan (Wajib - Audit Trail ISO 9001) --}}
+            <div class="space-y-1.5 pt-1">
+                <label for="edit-meta-change-reason" class="block font-bold text-slate-700 uppercase tracking-wide text-[11px]">
+                    Alasan Perubahan (Wajib)
+                    <span class="text-rose-500">*</span>
+                    <span class="text-slate-400 font-semibold normal-case ml-1">(Min. 5 karakter)</span>
+                </label>
+                <textarea id="edit-meta-change-reason"
+                          rows="3"
+                          maxlength="500"
+                          required
+                          placeholder="Contoh: Koreksi nama PIC dan proyek sesuai surat tugas terbaru..."
+                          class="w-full bg-slate-50/90 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#003B73] focus:ring-2 focus:ring-blue-100 outline-none transition-all resize-none leading-relaxed"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                    <p id="err-edit-meta-change-reason" class="hidden text-[11px] font-bold text-rose-600 flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"/>
+                        </svg>
+                        <span>Alasan perubahan wajib diisi minimal 5 karakter.</span>
+                    </p>
+                    <span id="edit-meta-reason-status" class="text-[11px] font-semibold text-slate-400">Minimal 5 karakter untuk menyimpan</span>
+                    <span id="edit-meta-reason-counter" class="ml-auto text-[10px] text-slate-400 font-bold tabular-nums">0 / 500</span>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Dicatat secara append-only dalam audit trail ISO 9001 &amp; SMAP.
+                </p>
+            </div>
         </form>
 
         {{-- Footer Tombol Aksi --}}
@@ -146,7 +181,8 @@
             <button type="submit"
                     form="form-edit-survey-metadata"
                     id="btn-save-edit-metadata"
-                    class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-extrabold text-white bg-[#003B73] hover:bg-[#002B54] shadow-sm shadow-[#003B73]/25 transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
+                    disabled
+                    class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-extrabold text-white bg-[#003B73] hover:bg-[#002B54] shadow-sm shadow-[#003B73]/25 transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                 </svg>

@@ -18,8 +18,12 @@
     /* Mode Fokus Konten (Sidebar Diciutkan / Collapsed) */
     #admin-sidebar.is-collapsed .sidebar-text-group,
     #admin-sidebar.is-collapsed .sidebar-nav-text,
+    #admin-sidebar.is-collapsed .sidebar-expanded-badge,
     #admin-sidebar.is-collapsed #tab-complaint-badge,
     #admin-sidebar.is-collapsed .sidebar-bottom-full {
+        display: none !important;
+    }
+    #admin-sidebar:not(.is-collapsed) .sidebar-collapsed-badge {
         display: none !important;
     }
     #admin-sidebar.is-collapsed .sidebar-bottom-icon {
@@ -124,9 +128,17 @@
                     data-tab-name="data-survei"
                     onclick="switchAdminSection('data-survei'); onSidebarNavClick();"
                     title="Rekap Data Survei Kepuasan"
-                    class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center gap-3 cursor-pointer group text-left">
-                <x-ri-survey-line class="w-5 h-5 shrink-0" />
-                <span class="sidebar-nav-text whitespace-nowrap overflow-hidden transition-all duration-200">Data Survei</span>
+                    class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center justify-between gap-3 cursor-pointer group text-left overflow-visible">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="relative inline-flex items-center justify-center shrink-0 overflow-visible">
+                        <x-ri-survey-line class="w-5 h-5 shrink-0" />
+                        <span id="tab-survey-badge-collapsed"
+                              class="sidebar-collapsed-badge hidden items-center justify-center absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 text-[9px] font-black rounded-full bg-sky-500 text-white leading-none shadow-sm ring-2 ring-white tabular-nums transition-transform duration-200">0</span>
+                    </span>
+                    <span class="sidebar-nav-text whitespace-nowrap overflow-hidden transition-all duration-200">Data Survei</span>
+                </div>
+                <span id="tab-survey-badge"
+                      class="sidebar-expanded-badge hidden px-2 py-0.5 text-[10px] font-black rounded-full bg-sky-500 text-white leading-none shadow-xs shrink-0 tabular-nums transition-transform duration-200">0</span>
             </button>
 
             {{-- Tab 3: Keluhan --}}
@@ -135,12 +147,17 @@
                     data-tab-name="keluhan"
                     onclick="switchAdminSection('keluhan'); onSidebarNavClick();"
                     title="Daftar & Progres Keluhan"
-                    class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center justify-between gap-3 cursor-pointer group text-left">
+                    class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center justify-between gap-3 cursor-pointer group text-left overflow-visible">
                 <div class="flex items-center gap-3 min-w-0">
-                    <x-ri-customer-service-2-line class="w-5 h-5 shrink-0" />
+                    <span class="relative inline-flex items-center justify-center shrink-0 overflow-visible">
+                        <x-ri-customer-service-2-line class="w-5 h-5 shrink-0" />
+                        <span id="tab-complaint-badge-collapsed"
+                              class="sidebar-collapsed-badge hidden items-center justify-center absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 text-[9px] font-black rounded-full bg-rose-500 text-white leading-none shadow-sm ring-2 ring-white tabular-nums transition-transform duration-200">0</span>
+                    </span>
                     <span class="sidebar-nav-text whitespace-nowrap overflow-hidden transition-all duration-200">Keluhan</span>
                 </div>
-                <span id="tab-complaint-badge" class="hidden px-2 py-0.5 text-[10px] font-black rounded-full bg-rose-500 text-white leading-none shadow-xs shrink-0">0</span>
+                <span id="tab-complaint-badge"
+                      class="sidebar-expanded-badge hidden px-2 py-0.5 text-[10px] font-black rounded-full bg-rose-500 text-white leading-none shadow-xs shrink-0 tabular-nums transition-transform duration-200">0</span>
             </button>
 
             {{-- Tab 4: QR & Tautan --}}
@@ -200,6 +217,7 @@
 
         {{-- Mobile Drawer Compatibility Helper Container for Tests --}}
         <div id="admin-mobile-drawer" class="hidden" aria-hidden="true">
+            <span id="mobile-survey-badge" class="hidden">0</span>
             <span id="mobile-complaint-badge" class="hidden">0</span>
         </div>
     </aside>
@@ -269,28 +287,70 @@
                             </span>
                         </button>
 
-                        {{-- Dropdown Notifikasi --}}
+                        {{-- Dropdown Notifikasi (Laci Notifikasi) --}}
                         <div id="notification-dropdown"
-                             class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200/90 shadow-[0_10px_35px_-5px_rgba(15,23,42,0.15)] z-50 overflow-hidden text-left divide-y divide-slate-100">
-                            {{-- Header Dropdown --}}
-                            <div class="p-3.5 px-4 bg-slate-50/80 flex items-center justify-between">
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xs font-black text-slate-800 tracking-tight">Notifikasi Terbaru</span>
-                                    <span id="notif-unread-count-text" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-[#003B73]">0 baru</span>
+                             class="hidden absolute right-0 mt-2 w-80 sm:w-[400px] max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl border border-slate-200/90 shadow-[0_10px_35px_-5px_rgba(15,23,42,0.15)] z-50 overflow-hidden text-left divide-y divide-slate-100">
+                            {{-- Header Dropdown & Mini Filter --}}
+                            <div class="p-3.5 px-4 bg-slate-50/80 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                                        <span class="text-xs font-black text-slate-800 tracking-tight">Notifikasi Terbaru</span>
+                                        <span id="notif-unread-count-text" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-[#003B73]">0 baru</span>
+                                    </div>
+                                    <button type="button"
+                                            id="btn-mark-all-notifications-read"
+                                            onclick="markAllNotificationsAsRead()"
+                                            class="text-[11px] font-bold text-[#003B73] hover:text-blue-800 hover:underline transition-all cursor-pointer shrink-0">
+                                        Tandai semua dibaca
+                                    </button>
                                 </div>
-                                <button type="button"
-                                        onclick="markAllNotificationsAsRead()"
-                                        class="text-[11px] font-bold text-[#003B73] hover:text-blue-800 hover:underline transition-all cursor-pointer">
-                                    Tandai semua dibaca
-                                </button>
+
+                                {{-- Tab Filter Mini Laci: Semua / Belum Dibaca --}}
+                                <div class="flex items-center gap-1.5" role="tablist" aria-label="Filter laci notifikasi">
+                                    <button type="button"
+                                            id="notif-filter-all"
+                                            role="tab"
+                                            aria-selected="true"
+                                            onclick="LrsNotificationCenter.setDrawerFilter('all')"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer bg-[#003B73] text-white shadow-2xs">
+                                        <span>Semua</span>
+                                        <span id="notif-filter-count-all" class="px-1.5 py-0.2 rounded-full text-[9px] font-black bg-white/20 text-white tabular-nums">0</span>
+                                    </button>
+                                    <button type="button"
+                                            id="notif-filter-unread"
+                                            role="tab"
+                                            aria-selected="false"
+                                            onclick="LrsNotificationCenter.setDrawerFilter('unread')"
+                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer bg-white text-slate-600 hover:text-slate-900 border border-slate-200">
+                                        <span>Belum Dibaca</span>
+                                        <span id="notif-filter-count-unread" class="px-1.5 py-0.2 rounded-full text-[9px] font-black bg-slate-100 text-slate-700 tabular-nums">0</span>
+                                    </button>
+                                </div>
                             </div>
 
                             {{-- List Item Notifikasi --}}
                             <div id="notification-list-container" class="max-h-80 overflow-y-auto divide-y divide-slate-100"></div>
 
                             {{-- Footer Dropdown --}}
-                            <div class="p-2.5 text-center bg-slate-50/50 text-[10px] font-medium text-slate-400">
-                                Notifikasi survei masuk tersinkronisasi otomatis antar-tab
+                            <div class="px-3.5 py-2.5 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <button type="button"
+                                        id="btn-clear-read-notifications"
+                                        onclick="LrsNotificationCenter.clearReadItems()"
+                                        class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer">
+                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                    <span>Bersihkan yang Dibaca</span>
+                                </button>
+                                <button type="button"
+                                        id="btn-view-all-notifications"
+                                        onclick="LrsNotificationCenter.openHistoryTab()"
+                                        class="inline-flex items-center gap-1 font-bold text-[#003B73] hover:text-blue-800 hover:underline transition-colors cursor-pointer">
+                                    <span>Lihat Semua Riwayat</span>
+                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                    </svg>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -339,8 +399,11 @@
 {{-- Modal Detail Log Aktivitas & Konversi QR Code --}}
 @include('admin.partials.qr-activity-modal')
 
+{{-- Modal Generator Unduh Laporan Resume (Tahunan & Per Proyek) --}}
+@include('admin.components.reports.download-report-modal')
+
 {{-- Kontainer Toast Popup Melayang Real-Time di Pojok Kanan Bawah --}}
-<div id="admin-toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm pointer-events-none w-full sm:w-auto px-4 sm:px-0"></div>
+<div id="admin-toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2.5 max-w-sm pointer-events-none w-full sm:w-auto px-4 sm:px-0"></div>
 
 @endsection
 
@@ -351,8 +414,17 @@
     {{-- QRCode.js CDN untuk Pembuatan QR Code Tautan Survei --}}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
  
-    {{-- Script Modular Perhitungan CSI, Editor Metadata Responden & Interaktivitas Admin --}}
+    {{-- Script ExcelJS via Vite Bundle (khusus Portal Admin) --}}
+    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @vite(['resources/js/admin-exceljs.js'])
+    @endif
+
+    {{-- Script Modular Seeder Demo, Global Audit Log, Notification Center, Perhitungan CSI, Generator Laporan, Editor Metadata & Interaktivitas Admin --}}
+    <script src="{{ asset('js/admin/demo-seeder.js') }}"></script>
+    <script src="{{ asset('js/admin/audit-log.js') }}"></script>
+    <script src="{{ asset('js/admin/notification-center.js') }}"></script>
     <script src="{{ asset('js/admin/csi-engine.js') }}"></script>
+    <script src="{{ asset('js/admin/report-generator.js') }}"></script>
     <script src="{{ asset('js/admin/survey-metadata-modal.js') }}"></script>
     <script src="{{ asset('js/admin-portal.js') }}"></script>
 @endpush

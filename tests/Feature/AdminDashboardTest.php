@@ -39,7 +39,6 @@ class AdminDashboardTest extends TestCase
         $response->assertDontSee('dari skala 5.0');
         $response->assertDontSee('★');
         $response->assertDontSee('GRC');
-        $response->assertDontSee('ISO 9001');
         $response->assertDontSee('ISO 10002');
         $response->assertDontSee('IPA Matrix');
         $response->assertDontSee('Gap Index');
@@ -364,17 +363,92 @@ class AdminDashboardTest extends TestCase
         $response->assertSee('js/admin/csi-engine.js', false);
         $response->assertSee('Budaya K3L PT Len Railway Systems', false);
 
-        // Modal Edit Metadata Responden Modular
+        // Modal Edit Metadata Responden Modular (Kategori Terkunci & Audit Trail ISO 9001)
         $response->assertSee('id="editSurveyMetadataModal"', false);
         $response->assertSee('Edit Metadata Responden');
         $response->assertSee('id="edit-meta-ref-badge"', false);
         $response->assertSee('id="edit-meta-project"', false);
         $response->assertSee('id="edit-meta-client"', false);
         $response->assertSee('id="edit-meta-category"', false);
-        $response->assertSee('id="edit-meta-category-warning"', false);
-        $response->assertSee('Mengubah kategori akan memengaruhi pengelompokan data pada counter dan perhitungan CSI.');
+        $response->assertSee('id="edit-meta-category-display"', false);
+        $response->assertSee('Kategori terkunci secara permanen untuk menjaga integritas kode indikator jawaban dan akurasi matriks CSI (ISO 9001).');
         $response->assertSee('id="edit-meta-personnel"', false);
+        $response->assertSee('id="edit-meta-change-reason"', false);
         $response->assertSee('id="btn-save-edit-metadata"', false);
+        $response->assertSee('id="modal-survey-audit-trail"', false);
+        $response->assertSee('Manajemen Data Simulasi (Demo)');
+        $response->assertSee('id="btn-reload-demo-data"', false);
+        $response->assertSee('id="btn-clear-all-data"', false);
+        $response->assertSee('js/admin/demo-seeder.js', false);
+        $response->assertSee('js/admin/audit-log.js', false);
         $response->assertSee('js/admin/survey-metadata-modal.js', false);
+
+        // Pengaturan 3 Tab Modular & Tab 2 Log Aktivitas & Audit (ISO 9001 & SMAP)
+        $response->assertSee('id="tab-btn-settings-config"', false);
+        $response->assertSee('Konfigurasi Sistem');
+        $response->assertSee('id="tab-btn-settings-audit"', false);
+        $response->assertSee('Log Aktivitas &amp; Audit', false);
+        $response->assertSee('id="tab-btn-settings-notifications"', false);
+        $response->assertSee('Riwayat Notifikasi');
+        $response->assertSee('id="panel-settings-config"', false);
+        $response->assertSee('id="panel-settings-audit"', false);
+        $response->assertSee('id="panel-settings-notifications"', false);
+        $response->assertSee('id="audit-log-root"', false);
+        $response->assertSee('id="audit-kpi-total"', false);
+        $response->assertSee('id="audit-kpi-survey"', false);
+        $response->assertSee('id="audit-kpi-complaint"', false);
+        $response->assertSee('id="audit-kpi-ops"', false);
+        $response->assertSee('id="audit-filter-search"', false);
+        $response->assertSee('id="audit-filter-module"', false);
+        $response->assertSee('id="audit-filter-sort"', false);
+        $response->assertSee('id="btn-export-audit-csv"', false);
+        $response->assertSee('id="table-audit-logs-body"', false);
+        $response->assertSee('id="mobile-audit-logs-list"', false);
+        $response->assertSee('id="audit-logs-pagination-bar"', false);
+        $response->assertSee('id="auditLogDetailModal"', false);
+
+        // Notification Center, Soft-Dismiss Laci Notifikasi & Badge Sidebar Responsif
+        $response->assertSee('js/admin/notification-center.js', false);
+        $response->assertSee('id="tab-survey-badge"', false);
+        $response->assertSee('id="tab-survey-badge-collapsed"', false);
+        $response->assertSee('id="tab-complaint-badge-collapsed"', false);
+        $response->assertSee('id="mobile-survey-badge"', false);
+        $response->assertSee('id="notif-filter-all"', false);
+        $response->assertSee('id="notif-filter-unread"', false);
+        $response->assertSee('id="notif-filter-count-all"', false);
+        $response->assertSee('id="notif-filter-count-unread"', false);
+        $response->assertSee('id="btn-clear-read-notifications"', false);
+        $response->assertSee('id="btn-view-all-notifications"', false);
+        $response->assertSee('Bersihkan yang Dibaca');
+        $response->assertSee('Lihat Semua Riwayat');
+        $response->assertSee('Ref. Target');
+        $response->assertSee('>Aksi<', false);
+
+        // Standardisasi Layout Toolbar Filter Responsif (@container + CSS Grid)
+        $response->assertSee('@container', false);
+        $response->assertSee('@xl:grid-cols-2 @5xl:grid-cols-12', false);
+        $response->assertSee('w-full min-w-0 truncate', false);
+        $response->assertSee('h-10', false);
+
+        // Generator Unduh Laporan Resume (PDF A4 & Excel .xlsx via ExcelJS)
+        $response->assertSee('admin-exceljs', false);
+        $response->assertSee('js/admin/report-generator.js', false);
+        $response->assertSee('id="downloadReportModal"', false);
+        $response->assertSee('id="btn-open-report-overview"', false);
+        $response->assertSee('id="btn-open-report-surveys"', false);
+        $response->assertSee('id="report-type-card-annual"', false);
+        $response->assertSee('id="report-type-card-project"', false);
+        $response->assertSee('id="report-annual-year"', false);
+        $response->assertSee('id="report-annual-month"', false);
+        $response->assertSee('id="report-project-select"', false);
+        $response->assertSee('id="report-project-year"', false);
+        $response->assertSee('id="report-project-month"', false);
+        $response->assertSee('id="report-preview-csi"', false);
+        $response->assertSee('id="report-preview-respondents"', false);
+        $response->assertSee('id="report-preview-low-score"', false);
+        $response->assertSee('id="report-preview-complaints"', false);
+        $response->assertSee('id="btn-download-report-excel"', false);
+        $response->assertSee('Unduh Excel (.xlsx)');
+        $response->assertSee('id="btn-download-report-pdf"', false);
     }
 }

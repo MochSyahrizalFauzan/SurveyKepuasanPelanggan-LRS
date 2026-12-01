@@ -71,16 +71,19 @@
             confirmSubtitle: 'Simpan nomor tiket di bawah ini untuk memantau perkembangan investigasi dan langkah perbaikan oleh tim PT Len Railway Systems.',
             confirmTicketLbl: 'Nomor Tiket Resmi',
             btnCopy: 'Salin',
-            btnCopied: 'Tersalin',
+            btnCopied: 'Tersalin!',
             sumReporter: 'Pelapor',
             sumProject: 'Proyek / Instansi',
             sumCategory: 'Kategori',
             sumUrgencyTime: 'Urgensi & Waktu Lapor',
-            smapTitle: 'SMAP ISO 37001:2016 PT Len Railway Systems',
+            smapTitle: 'Sistem Manajemen Anti Penyuapan (SMAP) ISO 37001',
             smapDesc: 'PT Len Railway Systems berkomitmen menerapkan Prinsip 4 NOs (No Bribery, No Kickback, No Gift, No Luxurious Hospitality) dan menjamin seluruh penanganan keluhan berlangsung secara transparan, objektif, serta bebas benturan kepentingan.',
             linkSmap: 'Pelajari Kebijakan SMAP',
             btnTrackCreated: 'Lacak Tiket Ini',
             btnCreateAnother: 'Buat Laporan Lain',
+            footerSocialDesc: 'Terhubung dengan kanal resmi kami untuk informasi inovasi dan keandalan sistem perkeretaapian nasional.',
+            footerWbsDesc: 'Saluran pengaduan independen untuk melaporkan dugaan pelanggaran integritas, etika bisnis, dan tata kelola secara aman dan rahasia.',
+            footerWbsBtn: 'Laporkan Pelanggaran (Report)',
 
             // Track Tab 2
             trackTitle: 'Lacak Progres Penanganan Keluhan',
@@ -189,16 +192,19 @@
             confirmSubtitle: 'Save the ticket number below to monitor investigation progress and corrective actions by PT Len Railway Systems.',
             confirmTicketLbl: 'Official Ticket Number',
             btnCopy: 'Copy',
-            btnCopied: 'Copied',
+            btnCopied: 'Copied!',
             sumReporter: 'Reporter',
             sumProject: 'Project / Institution',
             sumCategory: 'Category',
             sumUrgencyTime: 'Urgency & Reported At',
-            smapTitle: 'ABMS ISO 37001:2016 PT Len Railway Systems',
+            smapTitle: 'Anti-Bribery Management System (ABMS) ISO 37001',
             smapDesc: 'PT Len Railway Systems is committed to upholding the 4 NOs Principles (No Bribery, No Kickback, No Gift, No Luxurious Hospitality) and ensuring all complaint handling remains transparent, objective, and free from conflict of interest.',
             linkSmap: 'Learn More About SMAP Policy',
             btnTrackCreated: 'Track This Ticket',
             btnCreateAnother: 'Submit Another Report',
+            footerSocialDesc: 'Connect with our official channels for updates on national railway system innovation and reliability.',
+            footerWbsDesc: 'Independent reporting channel to report suspected violations of integrity, business ethics, and governance securely and confidentially.',
+            footerWbsBtn: 'Report a Violation (WBS)',
 
             // Track Tab 2
             trackTitle: 'Track Ticket Resolution Progress',
@@ -345,16 +351,23 @@
     }
 
     /**
-     * Toast Notifikasi
+     * Toast Notifikasi (Dengan Ikon SVG, Tanpa Emoji)
      */
-    function showToast(icon, title, desc) {
+    function showToast(type, title, desc) {
         const toast = document.getElementById('complaint-toast');
         const elIcon = document.getElementById('complaint-toast-icon');
         const elTitle = document.getElementById('complaint-toast-title');
         const elDesc = document.getElementById('complaint-toast-desc');
-        if (!toast || !elIcon || !elTitle || !elDesc) return;
+        if (!toast || !elTitle || !elDesc) return;
 
-        elIcon.textContent = icon;
+        if (elIcon) {
+            const svgByType = {
+                warn: '<svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"/></svg>',
+                success: '<svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>',
+                info: '<svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+            };
+            elIcon.innerHTML = svgByType[type] || svgByType.info;
+        }
         elTitle.textContent = title;
         elDesc.textContent = desc;
         toast.classList.remove('hidden');
@@ -513,6 +526,14 @@
         setText('txt-track-not-found-title', t.notFoundTitle);
         setText('txt-track-not-found-desc', t.notFoundDesc);
 
+        // SMAP Marquee (kedua segmen loop) & Footer
+        document.querySelectorAll('.smap-marquee-title').forEach(el => { el.textContent = t.smapTitle; });
+        document.querySelectorAll('.smap-marquee-desc').forEach(el => { el.textContent = t.smapDesc; });
+        document.querySelectorAll('.smap-marquee-link-text').forEach(el => { el.textContent = t.linkSmap; });
+        setText('footer-social-desc', t.footerSocialDesc);
+        setText('footer-wbs-desc', t.footerWbsDesc);
+        setText('footer-wbs-btn-text', t.footerWbsBtn);
+
         renderRecentTickets();
         if (activeTrackedTicketId) {
             renderTrackTicketResult(activeTrackedTicketId);
@@ -520,6 +541,7 @@
         if (lastCreatedTicketId) {
             refreshConfirmationSummary(lastCreatedTicketId);
         }
+        window.dispatchEvent(new CustomEvent('lrs:lang-changed', { detail: { lang: currentLang } }));
     };
 
     /**
@@ -678,7 +700,7 @@
 
             const t = I18N[currentLang];
             if (!valid) {
-                showToast('⚠️', t.toastValidationTitle, t.toastValidationDesc);
+                showToast('warn', t.toastValidationTitle, t.toastValidationDesc);
                 return;
             }
 
@@ -740,9 +762,52 @@
                 existing.push(payload);
                 localStorage.setItem('lrs_complaint_data', JSON.stringify(existing));
 
+                try {
+                    const settings = JSON.parse(localStorage.getItem('lrs_admin_settings') || '{}');
+                    const logs = JSON.parse(localStorage.getItem('lrs_notification_logs') || '[]');
+                    const nowFormatted = new Date().toISOString().slice(0, 16).replace('T', ' ');
+                    const notifSeverity = (urgencyVal === 'Kritis' || urgencyVal === 'Tinggi') ? 'critical' : 'normal';
+                    const ticketRef = `#${ticketId}`;
+                    const baseTs = Date.now();
+
+                    logs.unshift({
+                        id: 'notif-' + baseTs + '-cmp-admin',
+                        recipient: 'Administrator & Tim Quality Control LRS',
+                        channel: 'Sistem Web & Email',
+                        type: `Keluhan Baru (${urgencyVal}): ${titleVal}`,
+                        timestamp: nowFormatted,
+                        status: 'Terkirim',
+                        reference_no: ticketRef,
+                        entity_type: 'complaint',
+                        target_ref: ticketRef,
+                        is_read: false,
+                        severity: notifSeverity
+                    });
+
+                    if (settings.enable_wa_simulation !== false) {
+                        logs.unshift({
+                            id: 'notif-' + baseTs + '-cmp-wa',
+                            recipient: `Pelapor (${reporterName})`,
+                            channel: 'WhatsApp',
+                            type: `Tanda Terima Keluhan ${ticketRef}`,
+                            timestamp: nowFormatted,
+                            status: 'Terkirim',
+                            reference_no: ticketRef,
+                            entity_type: 'complaint',
+                            target_ref: ticketRef,
+                            is_read: false,
+                            severity: notifSeverity
+                        });
+                    }
+
+                    localStorage.setItem('lrs_notification_logs', JSON.stringify(logs));
+                } catch (errNotif) {
+                    console.error('Gagal mencatat log notifikasi keluhan:', errNotif);
+                }
+
                 lastCreatedTicketId = ticketId;
                 showConfirmationScreen(payload);
-                showToast('🎫', t.toastSubmittedTitle, `${t.toastSubmittedDesc} #${ticketId}`);
+                showToast('success', t.toastSubmittedTitle, `${t.toastSubmittedDesc} #${ticketId}`);
             } catch (err) {
                 console.error('Gagal menyimpan keluhan ke localStorage:', err);
             }
@@ -832,7 +897,7 @@
                     btnTxt.textContent = I18N[currentLang].btnCopy;
                 }, 2000);
             }
-            showToast('📋', t.toastCopiedTitle, t.toastCopiedDesc);
+            showToast('success', t.toastCopiedTitle, t.toastCopiedDesc);
         };
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -925,7 +990,7 @@
         const t = I18N[currentLang];
 
         if (!query) {
-            showToast('⚠️', t.toastEmptySearchTitle, t.toastEmptySearchDesc);
+            showToast('warn', t.toastEmptySearchTitle, t.toastEmptySearchDesc);
             return;
         }
 
@@ -1127,7 +1192,10 @@
                 ? `
                     <div class="p-4 sm:p-5 rounded-2xl bg-blue-50/70 border border-blue-200/90 space-y-3">
                         <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003B73]">
-                            <span aria-hidden="true">🛠️</span>
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
                             <span>${escapeHtml(t.followupHeader)}</span>
                         </div>
                         ${picName ? `
@@ -1152,7 +1220,9 @@
                 `
                 : `
                     <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-500 flex items-center gap-2.5">
-                        <span aria-hidden="true">⏳</span>
+                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
                         <span>${escapeHtml(t.pendingFollowup)}</span>
                     </div>
                 `;
@@ -1171,7 +1241,7 @@
                 const updated = renderTrackTicketResult(activeTrackedTicketId);
                 if (updated) {
                     const t = I18N[currentLang];
-                    showToast('🔄', t.toastTicketUpdatedTitle, t.toastTicketUpdatedDesc);
+                    showToast('info', t.toastTicketUpdatedTitle, t.toastTicketUpdatedDesc);
                 }
             }
         } else if (e.key === 'lrs_client_lang' && e.newValue) {

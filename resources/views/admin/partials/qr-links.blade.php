@@ -499,77 +499,80 @@
         </div>
 
         {{-- Toolbar Pencarian, Filter Status & Urutan Riwayat QR --}}
-        <div id="qr-history-toolbar" class="bg-slate-50/70 rounded-xl border border-slate-200/80 p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-            <div class="flex flex-wrap items-center gap-2.5 flex-1">
+        <div id="qr-history-toolbar" class="@container bg-slate-50/70 rounded-xl border border-slate-200/80 p-3.5">
+            <div class="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-12 gap-3 items-center">
                 {{-- Pencarian --}}
-                <div class="relative w-full sm:w-64 lg:w-72">
+                <div class="relative w-full min-w-0 @xl:col-span-1 @5xl:col-span-4">
                     <label for="filter-qr-search" class="sr-only">Cari kode QR, proyek, kontrak, atau personel</label>
                     <input type="text"
                            id="filter-qr-search"
                            oninput="onQrHistoryFilterChange()"
                            placeholder="Cari kode QR, proyek, personel..."
-                           class="w-full bg-white border border-slate-200/90 rounded-xl pl-8 pr-3 py-2 text-xs font-semibold text-slate-700 placeholder-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#003B73] transition-all">
-                    <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                           class="w-full min-w-0 bg-white border border-slate-200/90 rounded-xl pl-10 pr-3 h-10 text-sm font-semibold text-slate-700 placeholder-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#003B73] transition-all">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                     </svg>
                 </div>
 
                 {{-- Filter Status Pelacakan --}}
-                <div class="relative w-full sm:w-auto">
+                <div class="relative w-full min-w-0 @xl:col-span-1 @5xl:col-span-3">
                     <label for="filter-qr-status" class="sr-only">Filter Status Pelacakan QR</label>
                     <select id="filter-qr-status"
                             onchange="onQrHistoryFilterChange()"
-                            class="w-full sm:w-auto appearance-none bg-white border border-slate-200/90 rounded-xl px-3 py-2 pr-8 text-xs font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
+                            class="w-full min-w-0 truncate appearance-none bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
                         <option value="all">Semua Status</option>
                         <option value="submitted">Sudah Diisi</option>
                         <option value="opened">Sudah Dibuka (Belum Submit)</option>
                         <option value="unopened">Belum Dibuka</option>
                     </select>
-                    <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
                 </div>
 
                 {{-- Filter Perangkat Terakhir --}}
-                <div class="relative w-full sm:w-auto">
+                <div class="relative w-full min-w-0 @xl:col-span-1 @5xl:col-span-2">
                     <label for="filter-qr-device" class="sr-only">Filter Perangkat Terakhir</label>
                     <select id="filter-qr-device"
                             onchange="onQrHistoryFilterChange()"
-                            class="w-full sm:w-auto appearance-none bg-white border border-slate-200/90 rounded-xl px-3 py-2 pr-8 text-xs font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
+                            class="w-full min-w-0 truncate appearance-none bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
                         <option value="all">Semua Perangkat</option>
                         <option value="Smartphone">Smartphone</option>
                         <option value="Tablet">Tablet</option>
                         <option value="Desktop">Desktop</option>
                     </select>
-                    <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
                 </div>
-            </div>
 
-            <div class="flex flex-wrap items-center gap-2">
                 {{-- Urutan --}}
-                <div class="relative flex-1 sm:flex-initial">
+                <div class="relative w-full min-w-0 @xl:col-span-1 @5xl:col-span-3">
                     <label for="filter-qr-sort" class="sr-only">Urutkan Riwayat QR</label>
                     <select id="filter-qr-sort"
                             onchange="onQrHistoryFilterChange()"
-                            class="w-full sm:w-auto appearance-none bg-white border border-slate-200/90 rounded-xl px-3 py-2 pr-8 text-xs font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
+                            class="w-full min-w-0 truncate appearance-none bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
                         <option value="recent_activity">Urutkan: Aktivitas Terbaru</option>
                         <option value="conversion_desc">Urutkan: Konversi Tertinggi</option>
                         <option value="opened_desc">Urutkan: Terbanyak Dibuka</option>
                         <option value="newest_created">Urutkan: Terbaru Dibuat</option>
                     </select>
-                    <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
                 </div>
+            </div>
 
-                {{-- Reset Filter --}}
+            {{-- Reset Filter (ditampilkan saat ada filter aktif) --}}
+            <div class="flex justify-end">
                 <button type="button"
                         id="btn-reset-qr-filter"
                         onclick="resetQrHistoryFilters()"
-                        class="hidden px-3 py-2 rounded-xl text-xs font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer">
-                    Reset Filter
+                        class="hidden [&:not(.hidden)]:inline-flex mt-3 w-full @xl:w-auto whitespace-nowrap items-center justify-center gap-1.5 h-10 px-4 rounded-xl text-sm font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    <span>Reset Filter</span>
                 </button>
             </div>
         </div>

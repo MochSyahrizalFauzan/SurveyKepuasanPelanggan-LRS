@@ -3,58 +3,69 @@
      ========================================================================= --}}
 <div id="section-overview" class="admin-section space-y-6">
 
-    {{-- 1. HEADER KONTROL INLINE --}}
-    <div class="bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl md:text-2xl font-extrabold text-slate-800 tracking-tight">
-                Ringkasan Kepuasan & Layanan
-            </h1>
-            <p class="text-xs md:text-sm text-slate-500 mt-0.5">
-                Pantauan kepuasan klien dan progres penanganan keluhan
-            </p>
-        </div>
-
-        {{-- Kontrol Filter & Ekspor --}}
-        <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-            {{-- Filter Proyek --}}
-            <div class="relative w-full sm:w-auto">
-                <select id="filter-overview-project"
-                        onchange="onFilterChange()"
-                        class="w-full sm:w-auto appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 pr-8 text-xs font-semibold text-slate-700 shadow-2xs hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
-                    <option value="all">Semua Proyek</option>
-                    <option value="GENERAL">Survei Umum (Non-Kontrak)</option>
-                    <option value="LRT Jakarta Fase 1B">LRT Jakarta Fase 1B</option>
-                    <option value="Kereta Cepat Jakarta-Bandung">Kereta Cepat Jakarta-Bandung (Whoosh)</option>
-                    <option value="Gardu Traksi Manggarai">Gardu Traksi Manggarai</option>
-                    <option value="MRT Jakarta CP106">MRT Jakarta CP106</option>
-                    <option value="Elektrifikasi Solo-Yogyakarta">Elektrifikasi Solo-Yogyakarta</option>
-                </select>
-                <div class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">▼</div>
+    {{-- 1. HEADER KONTROL INLINE (DINAMIS & RESPONSIF DI SEMUA UKURAN LAYAR / FOCUS MODE) --}}
+    <div class="@container bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
+        <div class="grid grid-cols-1 @5xl:grid-cols-12 items-center gap-4 @5xl:gap-6">
+            <div class="@5xl:col-span-5 min-w-0">
+                <h1 class="text-xl md:text-2xl font-extrabold text-slate-800 tracking-tight">
+                    Ringkasan Kepuasan & Layanan
+                </h1>
+                <p class="text-xs md:text-sm text-slate-500 mt-0.5">
+                    Pantauan kepuasan klien dan progres penanganan keluhan
+                </p>
             </div>
 
-            {{-- Filter Periode --}}
-            <div class="relative w-full sm:w-auto">
-                <select id="filter-overview-period"
-                        onchange="onFilterChange()"
-                        class="w-full sm:w-auto appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 pr-8 text-xs font-semibold text-slate-700 shadow-2xs hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
-                    <option value="all">Semua Periode</option>
-                    <option value="2026-Q1">Kuartal 1 (Q1 2026)</option>
-                    <option value="2026-Q2">Kuartal 2 (Q2 2026)</option>
-                    <option value="2026-YTD" selected>Tahun Berjalan 2026 (YTD)</option>
-                    <option value="2025">Tahun 2025</option>
-                </select>
-                <div class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">▼</div>
-            </div>
+            {{-- Kontrol Filter & Ekspor (Nested @container agar adaptif terhadap lebar area kontrol aktual) --}}
+            <div class="@container w-full min-w-0 @5xl:col-span-7">
+                <div class="grid grid-cols-1 @sm:grid-cols-2 @lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] gap-3 items-center">
+                    {{-- Filter Proyek --}}
+                    <div class="relative w-full min-w-0 @sm:col-span-2 @lg:col-span-1">
+                        <label for="filter-overview-project" class="sr-only">Filter Proyek Ringkasan</label>
+                        <select id="filter-overview-project"
+                                onchange="onFilterChange()"
+                                class="w-full min-w-0 truncate appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
+                            <option value="all">Semua Proyek</option>
+                            <option value="GENERAL">Survei Umum (Non-Kontrak)</option>
+                            <option value="LRT Jakarta Fase 1B">LRT Jakarta Fase 1B</option>
+                            <option value="Kereta Cepat Jakarta-Bandung">Kereta Cepat Jakarta-Bandung (Whoosh)</option>
+                            <option value="Gardu Traksi Manggarai">Gardu Traksi Manggarai</option>
+                            <option value="MRT Jakarta CP106">MRT Jakarta CP106</option>
+                            <option value="Elektrifikasi Solo-Yogyakarta">Elektrifikasi Solo-Yogyakarta</option>
+                        </select>
+                        <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
 
-            {{-- Tombol Unduh Laporan --}}
-            <button type="button"
-                    onclick="exportIsoReport()"
-                    class="w-full sm:w-auto justify-center bg-[#003B73] hover:bg-[#002B54] text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm shadow-[#003B73]/20 hover:shadow-md hover:shadow-[#003B73]/30 flex items-center gap-2 active:scale-95 focus:outline-none cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                </svg>
-                <span>Unduh Laporan</span>
-            </button>
+                    {{-- Filter Periode --}}
+                    <div class="relative w-full min-w-0 @sm:col-span-1">
+                        <label for="filter-overview-period" class="sr-only">Filter Periode Ringkasan</label>
+                        <select id="filter-overview-period"
+                                onchange="onFilterChange()"
+                                class="w-full min-w-0 truncate appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
+                            <option value="all">Semua Periode</option>
+                            <option value="2026-Q1">Kuartal 1 (Q1 2026)</option>
+                            <option value="2026-Q2">Kuartal 2 (Q2 2026)</option>
+                            <option value="2026-YTD" selected>Tahun Berjalan 2026 (YTD)</option>
+                            <option value="2025">Tahun 2025</option>
+                        </select>
+                        <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+
+                    {{-- Tombol Unduh Laporan --}}
+                    <button type="button"
+                            id="btn-open-report-overview"
+                            onclick="LrsReportGenerator.openModal({ source: 'overview' })"
+                            class="w-full @sm:col-span-1 @lg:w-auto whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#003B73] hover:bg-[#002B54] text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#003B73]/20 hover:shadow-md hover:shadow-[#003B73]/30 active:scale-95 focus:outline-none cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <span>Unduh Laporan</span>
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 

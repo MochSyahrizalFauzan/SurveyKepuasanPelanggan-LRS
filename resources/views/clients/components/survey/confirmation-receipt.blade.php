@@ -13,7 +13,7 @@
     {{-- Header Receipt: Identitas & Waktu Submit --}}
     <div class="font-extrabold text-[#1a336e] uppercase tracking-wider text-[11px] pb-2.5 border-b border-slate-200/80 flex items-center justify-between gap-2">
         <span id="{{ $isComplaint ? 'txt-confirm-summary-title' : 'txt-summary-title' }}" class="flex items-center gap-1.5">
-            {{ $isComplaint ? 'Ringkasan Laporan Keluhan' : '' }}
+            {{ $isComplaint ? 'Ringkasan Laporan Keluhan' : 'Ringkasan Data Survei' }}
         </span>
         <span class="text-slate-400 font-semibold text-[11px]" id="{{ $isComplaint ? 'confirm-submitted-time' : 'success-submitted-time' }}">-</span>
     </div>
@@ -162,7 +162,15 @@
         URL.revokeObjectURL(url);
 
         if (window.showToast) {
-            window.showToast('📥', 'Unduh Berhasil', `File JSON tanda terima ${refNo} telah diunduh.`);
+            let isEn = false;
+            try {
+                isEn = localStorage.getItem('lrs_client_lang') === 'en';
+            } catch (e) {}
+            window.showToast(
+                '',
+                isEn ? 'Download Complete' : 'Unduh Berhasil',
+                isEn ? `JSON receipt file ${refNo} has been downloaded.` : `File JSON tanda terima ${refNo} telah diunduh.`
+            );
         }
     };
 })();

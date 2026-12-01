@@ -1,217 +1,95 @@
 {{-- =========================================================================
-     SECTION 6: PENGATURAN & PREFERENSI SISTEM
+     SECTION 6: PENGATURAN & PREFERENSI SISTEM (MODULAR 3-TAB NAVIGATION)
      ========================================================================= --}}
 <div id="section-settings" class="admin-section space-y-6 hidden">
 
-    {{-- 1. HEADER --}}
-    <div class="bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
-        <div class="flex items-center gap-2">
-            <h1 class="text-xl md:text-2xl font-extrabold text-slate-800 tracking-tight">
-                Pengaturan & Preferensi Sistem
-            </h1>
-        </div>
-        <p class="text-xs md:text-sm text-slate-500 mt-1 max-w-3xl leading-relaxed">
-            Atur target mutu kepuasan perusahaan, preferensi audio konfirmasi, simulasi pesan WhatsApp, serta kelola log pengiriman notifikasi antar-pihak.
-        </p>
-    </div>
-
-    {{-- 2. GRID 2 KOLOM PENGATURAN PARAMETER & NOTIFIKASI --}}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-
-        {{-- KARTU 1: Target Skor Kepuasan Perusahaan --}}
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-4">
-            <div class="border-b border-slate-100 pb-3">
-                <div class="flex items-center gap-2">
-                    <h3 class="text-sm font-extrabold text-slate-800">
-                        Target Kepuasan Pelanggan Perusahaan
-                    </h3>
-                </div>
-                <p class="text-xs text-slate-400 mt-0.5">
-                    Skor minimal pencapaian indeks kepuasan (CSI) PT Len Railway Systems.
-                </p>
+    {{-- 1. HEADER SECTION & SEGMENTED TAB SWITCHER --}}
+    <div class="bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <h1 class="text-xl md:text-2xl font-extrabold text-slate-800 tracking-tight">
+                    Pengaturan & Preferensi Sistem
+                </h1>
             </div>
-
-            <form onsubmit="saveAdminTargetSetting(event)" class="space-y-4 text-xs">
-                <div>
-                    <label for="setting-target-score" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
-                        Target Mutu (%) <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="flex items-center gap-2">
-                        <div class="relative w-44">
-                            <input type="number"
-                                   id="setting-target-score"
-                                   required
-                                   min="50.0"
-                                   max="100.0"
-                                   step="0.1"
-                                   value="80.0"
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-black text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
-                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">%</span>
-                        </div>
-                        <button type="submit"
-                                class="px-4 py-2 rounded-xl text-xs font-bold bg-[#003B73] hover:bg-[#002B54] text-white shadow-sm transition-all cursor-pointer">
-                            Simpan Target
-                        </button>
-                    </div>
-                    <span class="block text-[11px] text-slate-400 mt-1">
-                        Standar acuan perusahaan: 80.0%. Skor di bawah angka ini akan otomatis ditandai status "Di Bawah Target".
-                    </span>
-                </div>
-            </form>
+            <p class="text-xs md:text-sm text-slate-500 mt-1 max-w-3xl leading-relaxed">
+                Atur target mutu kepuasan perusahaan, pantau jejak audit terpusat (ISO 9001 &amp; SMAP), serta kelola riwayat pengiriman notifikasi antar-pihak.
+            </p>
         </div>
 
-        {{-- KARTU 2: Kontrol Notifikasi & Audio (Web Audio API Chime) --}}
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-4">
-            <div class="border-b border-slate-100 pb-3">
-                <div class="flex items-center gap-2">
-                    <x-ri-volume-up-line class="w-4 h-4 text-[#003B73] shrink-0" />
-                    <h3 class="text-sm font-extrabold text-slate-800">
-                        Kontrol Notifikasi & Audio
-                    </h3>
-                </div>
-                <p class="text-xs text-slate-400 mt-0.5">
-                    Pengaturan nada lonceng (Web Audio API) dan simulasi notifikasi otomatis saat data klien masuk.
-                </p>
-            </div>
-
-            <div class="space-y-3.5 text-xs">
-                {{-- Toggle 1: Efek Suara Notifikasi & Tombol Uji Suara --}}
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="pr-2">
-                            <span class="font-extrabold text-slate-800 block text-xs">Aktifkan Efek Suara Notifikasi</span>
-                            <span class="text-[11px] text-slate-500 block mt-0.5 leading-relaxed">
-                                Bunyikan nada lembut saat survei atau keluhan baru masuk dari Portal Klien.
-                            </span>
-                        </div>
-                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                            <input type="checkbox" id="setting-toggle-sound" onchange="saveNotificationToggles()" class="sr-only peer" checked>
-                            <div class="w-10 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#003B73]"></div>
-                        </label>
-                    </div>
-
-                    {{-- Tombol Uji Suara Sekunder --}}
-                    <div class="pt-2.5 border-t border-slate-200/60 flex items-center justify-between gap-2">
-                        <span class="text-[11px] text-slate-400">
-                            Synthesizer Web Audio API murni (tanpa file eksternal)
-                        </span>
-                        <button type="button"
-                                id="btn-test-sound"
-                                onclick="testNotificationChime()"
-                                title="Uji Suara Nada Lembut"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 hover:text-[#003B73] hover:border-blue-200 text-slate-700 text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95">
-                            <x-ri-volume-up-line class="w-3.5 h-3.5 text-[#003B73]" />
-                            <span>Uji Suara</span>
-                        </button>
-                    </div>
-                </div>
-
-                {{-- Toggle 2: Simulasi Notifikasi WhatsApp ke Personel --}}
-                <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 gap-3">
-                    <div class="pr-2">
-                        <span class="font-extrabold text-slate-800 block text-xs">Simulasi WhatsApp Personel</span>
-                        <span class="text-[11px] text-slate-500 block mt-0.5 leading-relaxed">
-                            Kirim log simulasi notifikasi otomatis ke nomor WhatsApp Personel Pendamping yang bertugas.
-                        </span>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                        <input type="checkbox" id="setting-toggle-whatsapp" onchange="saveNotificationToggles()" class="sr-only peer" checked>
-                        <div class="w-10 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#003B73]"></div>
-                    </label>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    {{-- 3. RIWAYAT PENGIRIMAN NOTIFIKASI (SIMULASI 3 PIHAK) --}}
-    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-[0_2px_12px_rgba(15,23,42,0.04)] overflow-hidden p-5 md:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-                <div class="flex items-center gap-2">
-                    <h3 class="text-sm font-extrabold text-slate-800">
-                        Riwayat Pengiriman Notifikasi
-                    </h3>
-                </div>
-                <p class="text-xs text-slate-400 mt-0.5">
-                    Log konfirmasi pesan otomatis ke Pelanggan, Personel Pendamping Lapangan, dan Administrator Layanan.
-                </p>
-            </div>
+        {{-- Segmented Tab Switcher (Seragam dengan #section-surveys) --}}
+        <div role="tablist"
+             aria-label="Navigasi Sub-Menu Pengaturan"
+             class="inline-flex flex-wrap items-center p-1 rounded-2xl bg-slate-100/90 border border-slate-200/80 shadow-2xs self-start xl:self-auto shrink-0 gap-1">
             <button type="button"
-                    onclick="renderNotificationLogs()"
-                    class="text-xs font-bold text-[#003B73] hover:underline self-start sm:self-auto cursor-pointer">
-                ↻ Muat Ulang Log
+                    role="tab"
+                    id="tab-btn-settings-config"
+                    aria-selected="true"
+                    aria-controls="panel-settings-config"
+                    onclick="switchSettingsSubTab('config')"
+                    class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-extrabold transition-all duration-200 flex items-center gap-2 bg-[#003B73] text-white shadow-xs cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span>Konfigurasi Sistem</span>
+            </button>
+
+            <button type="button"
+                    role="tab"
+                    id="tab-btn-settings-audit"
+                    aria-selected="false"
+                    aria-controls="panel-settings-audit"
+                    onclick="switchSettingsSubTab('audit')"
+                    class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/80 cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+                </svg>
+                <span>Log Aktivitas &amp; Audit</span>
+            </button>
+
+            <button type="button"
+                    role="tab"
+                    id="tab-btn-settings-notifications"
+                    aria-selected="false"
+                    aria-controls="panel-settings-notifications"
+                    onclick="switchSettingsSubTab('notifications')"
+                    class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/80 cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
+                <span>Riwayat Notifikasi</span>
             </button>
         </div>
-
-        <div class="rounded-xl border border-slate-200/80 overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs">
-                    <thead>
-                        <tr class="bg-slate-50 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200/80">
-                            <th class="py-2.5 px-3">Waktu</th>
-                            <th class="py-2.5 px-3">Penerima</th>
-                            <th class="py-2.5 px-3">Saluran</th>
-                            <th class="py-2.5 px-3">Ref. Survei</th>
-                            <th class="py-2.5 px-3">Ringkasan Pesan</th>
-                            <th class="py-2.5 px-3 text-center">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody id="table-notif-logs-body" class="divide-y divide-slate-100 text-slate-700">
-                        {{-- Diisi secara dinamis --}}
-                    </tbody>
-                </table>
-            </div>
-
-            <div id="table-notif-logs-empty" class="hidden py-8 text-center text-slate-400 text-xs">
-                Belum ada riwayat pengiriman notifikasi tercatat.
-            </div>
-
-            {{-- Footer Pagination Log Notifikasi --}}
-            <div id="notif-logs-pagination-bar" class="px-4 py-3 bg-slate-50/80 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <div class="flex flex-wrap items-center gap-3">
-                    <span id="notif-logs-pagination-info" class="font-semibold text-slate-600 tabular-nums">
-                        Menampilkan 0–0 dari 0 log
-                    </span>
-                    <div class="flex items-center gap-1.5">
-                        <label for="notif-logs-per-page" class="text-slate-500 font-medium">Tampilkan:</label>
-                        <select id="notif-logs-per-page"
-                                onchange="onNotifLogsPerPageChange()"
-                                class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
-                            <option value="5" selected>5</option>
-                            <option value="10">10</option>
-                            <option value="25">25</option>
-                        </select>
-                    </div>
-                </div>
-                <nav id="notif-logs-pagination-controls" aria-label="Navigasi halaman tabel log notifikasi" class="flex items-center gap-1.5 flex-wrap"></nav>
-            </div>
-        </div>
     </div>
 
-    {{-- 4. BLOK UTILITAS DEMO: RESET KE DATA CONTOH AWAL --}}
-    <!-- <div class="bg-rose-50/60 rounded-2xl border border-rose-200/80 p-5 md:p-6 shadow-2xs space-y-3">
-        <div class="flex items-start gap-3">
-            <span class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 font-bold flex items-center justify-center text-lg shrink-0">
-                🔄
-            </span>
-            <div class="flex-1">
-                <h3 class="text-sm font-extrabold text-rose-900">
-                    Utilitas Demo: Reset Data Contoh (Seed Awal)
-                </h3>
-                <p class="text-xs text-rose-700/80 mt-0.5 leading-relaxed">
-                    Gunakan tombol ini saat ingin mengembalikan data prototipe ke kondisi awal saat sesi presentasi kepada Manajemen PT Len Railway Systems. Seluruh data survei, keluhan, proyek, personel, dan riwayat akan di-refresh ke konfigurasi dummy standar.
-                </p>
-                <div class="mt-3">
-                    <button type="button"
-                            onclick="resetToSeedDemoData()"
-                            class="px-4 py-2 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/30 transition-all flex items-center gap-1.5 cursor-pointer">
-                        <span>⚠️</span>
-                        <span>Reset ke Data Contoh Awal</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div> -->
+    {{-- =====================================================================
+         TAB 1 PANEL: KONFIGURASI SISTEM
+         ===================================================================== --}}
+    <div id="panel-settings-config"
+         role="tabpanel"
+         aria-labelledby="tab-btn-settings-config"
+         class="transition-opacity duration-200">
+        <x-admin::settings.system-config />
+    </div>
+
+    {{-- =====================================================================
+         TAB 2 PANEL: LOG AKTIVITAS & AUDIT (ISO 9001 & SMAP)
+         ===================================================================== --}}
+    <div id="panel-settings-audit"
+         role="tabpanel"
+         aria-labelledby="tab-btn-settings-audit"
+         class="hidden opacity-0 transition-opacity duration-200">
+        <x-admin::settings.audit-log />
+    </div>
+
+    {{-- =====================================================================
+         TAB 3 PANEL: RIWAYAT NOTIFIKASI
+         ===================================================================== --}}
+    <div id="panel-settings-notifications"
+         role="tabpanel"
+         aria-labelledby="tab-btn-settings-notifications"
+         class="hidden opacity-0 transition-opacity duration-200">
+        <x-admin::settings.notification-history />
+    </div>
 
 </div>
