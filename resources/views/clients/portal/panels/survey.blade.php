@@ -24,6 +24,17 @@
             };
         @endphp
 
+        <div id="qr-category-lock-banner"
+             class="hidden items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 shadow-xs"
+             role="status"
+             aria-live="polite">
+            <svg class="mt-0.5 h-5 w-5 shrink-0 text-amber-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <rect width="14" height="11" x="5" y="10" rx="2" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10V7a4 4 0 118 0v3m-4 4v3" />
+            </svg>
+            <p id="qr-category-lock-message" class="min-w-0 text-xs font-bold leading-relaxed"></p>
+        </div>
+
         {{-- =====================================================================
              IDENTITAS MANDIRI MODE SURVEI UMUM (?mode=general / NON-KONTRAK)
              ===================================================================== --}}
@@ -119,6 +130,13 @@
 
                         {{-- LAPISAN 2 — GRADIENT OVERLAY (KONTRAST TAJAM & MELEMBUT KE TENGAH) --}}
                         <div class="absolute inset-0 bg-gradient-to-t from-[#001A38]/95 via-[#002E63]/70 via-45% to-transparent transition-opacity duration-500 pointer-events-none"></div>
+                            <span class="category-lock-indicator absolute right-4 top-4 z-20 hidden items-center gap-1.5 rounded-full border border-white/30 bg-slate-950/60 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
+                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect width="14" height="11" x="5" y="10" rx="2" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 10V7a4 4 0 118 0v3" />
+                                </svg>
+                                <span class="category-lock-label">Terkunci</span>
+                            </span>
 
                         {{-- LAPISAN 3 — KONTEN CARD (relative z-10) --}}
                         {{-- Bagian Tengah & Bawah: Informasi Kategori & Tombol Aksi --}}
@@ -339,6 +357,17 @@
                      TOMBOL SUBMIT SURVEI
                      ===================================================================== --}}
                 <div class="bg-white rounded-2xl border border-slate-200/90 p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.05)] space-y-4">
+                    <div id="survey-rate-limit-alert"
+                         role="alert"
+                         class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-start gap-2.5">
+                        <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"/>
+                        </svg>
+                        <div class="min-w-0 space-y-0.5">
+                            <div id="survey-rate-limit-title" class="font-extrabold">Batas Pengiriman Sementara Tercapai</div>
+                            <p id="survey-rate-limit-msg" class="leading-relaxed"></p>
+                        </div>
+                    </div>
                     <button type="submit"
                             id="btn-submit-survey"
                             class="w-full py-4 px-6 rounded-xl bg-[#003B73] hover:bg-[#002D59] text-white font-black text-sm md:text-base shadow-md shadow-[#003B73]/25 hover:shadow-lg hover:shadow-[#003B73]/35 flex items-center justify-center gap-2.5 transition-all duration-200 active:scale-[0.99] focus:outline-none">

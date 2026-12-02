@@ -57,6 +57,7 @@
                     <option value="Pengaturan">Pengaturan</option>
                     <option value="QR & Tautan">QR &amp; Tautan</option>
                     <option value="Ekspor">Ekspor</option>
+                    <option value="Keamanan">Keamanan</option>
                 </select>
                 <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>

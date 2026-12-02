@@ -295,6 +295,19 @@
                         </div>
                     </div>
 
+                    {{-- Peringatan Rate Limit IP --}}
+                    <div id="complaint-rate-limit-alert"
+                         role="alert"
+                         class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-start gap-2.5">
+                        <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"/>
+                        </svg>
+                        <div class="min-w-0 space-y-0.5">
+                            <div id="complaint-rate-limit-title" class="font-extrabold">Batas Pengiriman Sementara Tercapai</div>
+                            <p id="complaint-rate-limit-msg" class="leading-relaxed"></p>
+                        </div>
+                    </div>
+
                     {{-- Submit Button --}}
                     <div class="pt-2">
                         <button type="submit"
@@ -481,5 +494,6 @@
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/rate-limiter.js') }}"></script>
     <script src="{{ asset('js/client-complaint.js') }}"></script>
 @endpush

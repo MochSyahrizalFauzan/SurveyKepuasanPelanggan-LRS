@@ -170,7 +170,398 @@
         item.last_opened_at = item.last_opened_at || null;
         item.last_submitted_at = item.last_submitted_at || null;
         item.last_device = item.last_device || null;
+        item.expires_at = item.expires_at ? String(item.expires_at) : null;
+        const parsedExpiryMs = item.expires_at ? new Date(item.expires_at).getTime() : Number.NaN;
+        const storedExpiryMs = item.expires_at_ms !== null && item.expires_at_ms !== undefined
+            ? Number(item.expires_at_ms)
+            : Number.NaN;
+        if (Number.isFinite(parsedExpiryMs)) {
+            item.expires_at_ms = parsedExpiryMs;
+        } else if (Number.isFinite(storedExpiryMs)) {
+            const storedExpiryDate = new Date(storedExpiryMs);
+            if (Number.isFinite(storedExpiryDate.getTime())) {
+                item.expires_at_ms = storedExpiryMs;
+                item.expires_at = storedExpiryDate.toISOString();
+            } else {
+                item.expires_at_ms = null;
+                item.expires_at = null;
+            }
+        } else {
+            item.expires_at_ms = null;
+            item.expires_at = null;
+        }
+        item.expiry_preset = item.expiry_preset || (item.expires_at ? 'custom' : 'never');
+        item.is_revoked = Boolean(item.is_revoked);
+        item.revoked_reason = item.revoked_reason ? String(item.revoked_reason) : null;
+        item.qr_type = item.qr_type || (item.qr_id === 'QR-GENERAL' ? 'general' : 'project');
+        item.project_name = item.project_name || item.project || '';
+        item.project_code = item.project_code || item.contract_number || '';
+        item.contract_number = item.contract_number || item.project_code || '';
+        item.client_name = item.client_name || '';
+        item.pic_name = item.pic_name || item.personnel_name || item.personnel || '';
+        item.category_id = item.category_id || item.category || 'all';
+        item.category = item.category || item.category_id;
         return item;
+    }
+
+    function generateUniqueShortCode(history) {
+        const usedCodes = new Set((Array.isArray(history) ? history : [])
+            .map(item => String(item?.short_code || '').toLowerCase())
+            .filter(Boolean));
+        const alphabet = '23456789abcdefghjkmnpqrstuvwxyz';
+
+        for (let attempt = 0; attempt < 100; attempt += 1) {
+            const bytes = new Uint8Array(8);
+            if (window.crypto?.getRandomValues) {
+                window.crypto.getRandomValues(bytes);
+            } else {
+                bytes.forEach((_, index) => {
+                    bytes[index] = Math.floor(Math.random() * 256);
+                });
+            }
+            const code = Array.from(bytes, byte => alphabet[byte % alphabet.length]).join('');
+            if (!usedCodes.has(code)) return code;
+        }
+
+        throw new Error('Unable to generate a unique short QR code.');
+    }
+
+    function buildShortUrl(code) {
+        return new URL(`/q/${encodeURIComponent(String(code || ''))}`, window.location.origin).toString();
+    }
+
+    function ensureQrShortLinks(history) {
+        if (!Array.isArray(history)) return [];
+
+        const usedCodes = new Set();
+        history.forEach(item => {
+            if (!item || typeof item !== 'object') return;
+
+            ensureQrTrackingFields(item);
+            let code = String(item.short_code || '').trim();
+            if (!/^[A-Za-z0-9_-]{4,64}$/.test(code) || usedCodes.has(code.toLowerCase())) {
+                code = generateUniqueShortCode(history);
+                while (usedCodes.has(code.toLowerCase())) {
+                    code = generateUniqueShortCode(history);
+                }
+                item.short_code = code;
+            }
+            usedCodes.add(code.toLowerCase());
+            item.short_url = buildShortUrl(code);
+            item.url = item.short_url;
+            item.type = item.qr_type;
+            item.project = item.project_name;
+            item.personnel = item.pic_name || item.personnel_name || '';
+            item.category = item.category_id;
+            item.exp = item.expires_at_ms;
+        });
+
+        return history;
+    }
+
+    const EXPIRY_PRESET_MS = {
+        '15m': 15 * 60 * 1000,
+        '1h': 60 * 60 * 1000,
+        '24h': 24 * 60 * 60 * 1000,
+        '7d': 7 * 24 * 60 * 60 * 1000,
+        '30d': 30 * 24 * 60 * 60 * 1000
+    };
+
+    const EXPIRY_PRESET_LABELS = {
+        '15m': '15 Menit',
+        '1h': '1 Jam',
+        '24h': '24 Jam',
+        '7d': '7 Hari',
+        '30d': '30 Hari',
+        'custom': 'Tanggal & Jam Kustom',
+        'never': 'Permanen'
+    };
+
+    function computeExpiryIso(preset, customDateInput, baseMs) {
+        const key = String(preset || 'never').trim();
+        if (key === 'never') {
+            return { expiry_preset: 'never', expires_at: null, expires_at_ms: null };
+        }
+        if (key === 'custom') {
+            if (!customDateInput) {
+                return { expiry_preset: 'never', expires_at: null, expires_at_ms: null };
+            }
+            const localDateTime = String(customDateInput).trim();
+            const dateTimeLocalMatch = localDateTime.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(\d{2}))?$/);
+            const parsed = new Date(dateTimeLocalMatch
+                ? `${dateTimeLocalMatch[1]}:${dateTimeLocalMatch[2] || '00'}+07:00`
+                : localDateTime);
+            const expiresAtMs = parsed.getTime();
+            if (!Number.isFinite(expiresAtMs)) {
+                return { expiry_preset: 'never', expires_at: null, expires_at_ms: null };
+            }
+            return {
+                expiry_preset: 'custom',
+                expires_at: parsed.toISOString(),
+                expires_at_ms: expiresAtMs
+            };
+        }
+        const delta = EXPIRY_PRESET_MS[key];
+        if (!delta) {
+            return { expiry_preset: 'never', expires_at: null, expires_at_ms: null };
+        }
+        const originMs = Number.isFinite(Number(baseMs)) ? Number(baseMs) : Date.now();
+        const expiresAtMs = originMs + delta;
+        return {
+            expiry_preset: key,
+            expires_at: new Date(expiresAtMs).toISOString(),
+            expires_at_ms: expiresAtMs
+        };
+    }
+
+    function formatRemainingDuration(ms, lang) {
+        if (ms === null || ms === undefined) {
+            return lang === 'en' ? 'Permanent' : 'Permanen';
+        }
+        const safeMs = Math.max(0, Number(ms) || 0);
+        const totalSec = Math.ceil(safeMs / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+
+        if (lang === 'en') {
+            if (days > 0) return `${days}d ${hours}h left`;
+            if (hours > 0) return `${hours}h ${mins}m left`;
+            if (mins > 0) return `${mins}m ${secs}s left`;
+            return `${secs}s left`;
+        }
+        if (days > 0) return `${days} hari ${hours} jam lagi`;
+        if (hours > 0) return `${hours} jam ${mins} menit lagi`;
+        if (mins > 0) return `${mins} menit ${secs} detik lagi`;
+        return `${secs} detik lagi`;
+    }
+
+    function findQrRecord(qrId) {
+        const cleanId = String(qrId || '').trim().toUpperCase();
+        if (!cleanId) return null;
+        const history = readQrHistory().map(ensureQrTrackingFields);
+        return history.find(item =>
+            String(item.qr_id || '').trim().toUpperCase() === cleanId
+            || String(item.id || '').trim().toUpperCase() === cleanId
+        ) || null;
+    }
+
+    function findQrRecordByShortCode(code) {
+        const cleanCode = String(code || '').trim().toLowerCase();
+        if (!cleanCode) return null;
+        const history = readQrHistory().map(ensureQrTrackingFields);
+        return history.find(item => String(item.short_code || '').trim().toLowerCase() === cleanCode)
+            || history.find(item => String(item.qr_id || '').trim().toLowerCase() === cleanCode)
+            || null;
+    }
+
+    function getQrUrlFallback(qrId, explicitExpiry) {
+        let params;
+        try {
+            params = new URLSearchParams(window.location.search);
+        } catch (e) {
+            params = new URLSearchParams();
+        }
+
+        const urlQrId = params.get('qr_id') || params.get('qr');
+        const matchesUrlQr = urlQrId && String(urlQrId).trim().toUpperCase() === String(qrId || '').trim().toUpperCase();
+        const rawExpiry = explicitExpiry !== undefined && explicitExpiry !== null
+            ? explicitExpiry
+            : (matchesUrlQr ? params.get('exp') || params.get('expires_at') : null);
+        let expiresAtMs = Number.NaN;
+        if (rawExpiry !== null && rawExpiry !== undefined && String(rawExpiry).trim() !== '') {
+            const numericExpiry = Number(rawExpiry);
+            if (Number.isFinite(numericExpiry)) {
+                expiresAtMs = numericExpiry < 100000000000 ? numericExpiry * 1000 : numericExpiry;
+            } else {
+                expiresAtMs = new Date(String(rawExpiry)).getTime();
+            }
+        }
+
+        const record = findQrRecord(qrId);
+        const projectName = record?.project_name || (matchesUrlQr ? params.get('prj') || params.get('proyek') : '') || '';
+        const contractNumber = record?.contract_number || record?.project_code || (matchesUrlQr ? params.get('ctr') : '') || '';
+        const clientName = record?.client_name || (matchesUrlQr ? params.get('cln') : '') || '';
+        const picName = record?.pic_name || record?.personnel_name || (matchesUrlQr ? params.get('pic') || params.get('personel') : '') || '';
+        const category = record?.category_id || record?.category || (matchesUrlQr ? params.get('category') || params.get('kategori') : '') || '';
+        const mode = record?.mode || (matchesUrlQr ? params.get('mode') : '') || '';
+        const expiryDate = Number.isFinite(expiresAtMs) ? new Date(expiresAtMs) : null;
+        const hasValidExpiry = expiryDate && Number.isFinite(expiryDate.getTime());
+
+        return {
+            expires_at_ms: hasValidExpiry ? expiresAtMs : null,
+            expires_at: hasValidExpiry ? expiryDate.toISOString() : null,
+            project_name: projectName,
+            contract_number: contractNumber,
+            client_name: clientName,
+            pic_name: picName,
+            category_id: category,
+            category,
+            locked_category: record?.locked_category || (['A', 'B', 'C'].includes(String(category).toUpperCase()) ? String(category).toUpperCase() : null),
+            mode,
+            short_code: record?.short_code || '',
+            short_url: record?.short_url || '',
+            qr_type: record?.qr_type || (matchesUrlQr
+                ? params.get('type') || (String(qrId || '').toUpperCase() === 'QR-GENERAL' ? 'general' : 'project')
+                : '')
+        };
+    }
+
+    function evaluateQrAccess(qrId, explicitExpiry) {
+        const cleanId = String(qrId || getActiveQrId() || '').trim();
+        if (!cleanId) {
+            return {
+                hasQr: false,
+                exists: false,
+                valid: true,
+                reason: 'none',
+                qr_id: null,
+                item: null,
+                expires_at: null,
+                revoked_reason: null,
+                remainingMs: null
+            };
+        }
+
+        const item = findQrRecord(cleanId);
+        const urlFallback = getQrUrlFallback(cleanId, explicitExpiry);
+        if (!item) {
+            if (cleanId.toUpperCase() === 'QR-GENERAL') {
+                const generalItem = buildGeneralQrRecord();
+                if (urlFallback.expires_at_ms !== null && urlFallback.expires_at_ms <= Date.now()) {
+                    return {
+                        hasQr: true,
+                        exists: true,
+                        valid: false,
+                        reason: 'expired',
+                        qr_id: generalItem.qr_id,
+                        item: generalItem,
+                        expires_at: urlFallback.expires_at,
+                        expires_at_ms: urlFallback.expires_at_ms,
+                        revoked_reason: null,
+                        remainingMs: 0,
+                        ...urlFallback
+                    };
+                }
+                return {
+                    hasQr: true,
+                    exists: true,
+                    valid: true,
+                    reason: 'active',
+                    qr_id: generalItem.qr_id,
+                    item: generalItem,
+                    ...urlFallback,
+                    revoked_reason: null,
+                    remainingMs: urlFallback.expires_at_ms === null ? null : urlFallback.expires_at_ms - Date.now()
+                };
+            }
+            if (urlFallback.expires_at_ms !== null && urlFallback.expires_at_ms <= Date.now()) {
+                return {
+                    hasQr: true,
+                    exists: false,
+                    valid: false,
+                    reason: 'expired',
+                    qr_id: cleanId,
+                    item: null,
+                    ...urlFallback,
+                    revoked_reason: null,
+                    remainingMs: 0
+                };
+            }
+            return {
+                hasQr: true,
+                exists: false,
+                valid: true,
+                reason: 'unregistered',
+                qr_id: cleanId,
+                item: null,
+                ...urlFallback,
+                revoked_reason: null,
+                remainingMs: urlFallback.expires_at_ms === null ? null : urlFallback.expires_at_ms - Date.now()
+            };
+        }
+
+        if (item.is_revoked) {
+            return {
+                hasQr: true,
+                exists: true,
+                valid: false,
+                reason: 'revoked',
+                qr_id: item.qr_id,
+                item,
+                expires_at: item.expires_at || null,
+                expires_at_ms: item.expires_at_ms,
+                project_name: item.project_name || '',
+                contract_number: item.contract_number || item.project_code || '',
+                client_name: item.client_name || '',
+                pic_name: item.pic_name || item.personnel_name || '',
+                qr_type: item.qr_type || 'project',
+                revoked_reason: item.revoked_reason || null,
+                remainingMs: 0
+            };
+        }
+
+        if (item.expires_at_ms !== null && item.expires_at_ms !== undefined) {
+            const expMs = Number(item.expires_at_ms);
+            const nowMs = Date.now();
+            if (!Number.isNaN(expMs) && expMs <= nowMs) {
+                return {
+                    hasQr: true,
+                    exists: true,
+                    valid: false,
+                    reason: 'expired',
+                    qr_id: item.qr_id,
+                    item,
+                    expires_at: item.expires_at,
+                    expires_at_ms: expMs,
+                    project_name: item.project_name || '',
+                    contract_number: item.contract_number || item.project_code || '',
+                    client_name: item.client_name || '',
+                    pic_name: item.pic_name || item.personnel_name || '',
+                    qr_type: item.qr_type || 'project',
+                    revoked_reason: null,
+                    remainingMs: 0
+                };
+            }
+            if (!Number.isNaN(expMs)) {
+                return {
+                    hasQr: true,
+                    exists: true,
+                    valid: true,
+                    reason: 'active',
+                    qr_id: item.qr_id,
+                    item,
+                    expires_at: item.expires_at,
+                    expires_at_ms: expMs,
+                    project_name: item.project_name || '',
+                    contract_number: item.contract_number || item.project_code || '',
+                    client_name: item.client_name || '',
+                    pic_name: item.pic_name || item.personnel_name || '',
+                    qr_type: item.qr_type || 'project',
+                    revoked_reason: null,
+                    remainingMs: Math.max(0, expMs - nowMs)
+                };
+            }
+        }
+
+        return {
+            hasQr: true,
+            exists: true,
+            valid: true,
+            reason: 'active',
+            qr_id: item.qr_id,
+            item,
+            expires_at: null,
+            expires_at_ms: null,
+            project_name: item.project_name || '',
+            contract_number: item.contract_number || item.project_code || '',
+            client_name: item.client_name || '',
+            pic_name: item.pic_name || item.personnel_name || '',
+            qr_type: item.qr_type || 'project',
+            revoked_reason: null,
+            remainingMs: null
+        };
     }
 
     function buildGeneralQrRecord() {
@@ -183,9 +574,17 @@
             project_code: 'GENERAL',
             personnel_name: 'Layanan Umum LRS',
             category_id: 'all',
+            category: 'all',
             category_name: 'Semua Lingkup',
             url: `${origin}/form?mode=general&qr_id=QR-GENERAL`,
+            type: 'general',
             created_at: new Date().toISOString(),
+            expires_at: null,
+            expires_at_ms: null,
+            expiry_preset: 'never',
+            qr_type: 'general',
+            is_revoked: false,
+            revoked_reason: null,
             open_count: 0,
             submit_count: 0,
             last_opened_at: null,
@@ -256,13 +655,86 @@
         return null;
     }
 
+    function clearActiveQrSession(qrId) {
+        const cleanId = String(qrId || getActiveQrId() || '').trim();
+        try {
+            sessionStorage.removeItem(ACTIVE_QR_SESSION_KEY);
+            sessionStorage.removeItem(SESSION_STORAGE_KEY);
+            if (cleanId) {
+                sessionStorage.removeItem(`lrs_qr_visit_${cleanId}`);
+                sessionStorage.removeItem(`lrs_qr_opened_${cleanId}`);
+            }
+        } catch (e) {}
+        try {
+            localStorage.removeItem(SESSION_STORAGE_KEY);
+        } catch (e) {}
+    }
+
+    function hydrateProjectSession(qrId, metadata) {
+        const cleanId = String(qrId || getActiveQrId() || '').trim();
+        const record = findQrRecord(cleanId);
+        const project = {
+            ...getQrUrlFallback(cleanId, null),
+            ...(record || {}),
+            ...(metadata && typeof metadata === 'object' ? metadata : {})
+        };
+        let session = {};
+        try {
+            session = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || '{}');
+            if (!session || typeof session !== 'object' || Array.isArray(session)) session = {};
+        } catch (e) {
+            session = {};
+        }
+
+        if (session.qr_id && cleanId && String(session.qr_id).toUpperCase() !== cleanId.toUpperCase()) {
+            session = {};
+        }
+        session.qr_id = cleanId || session.qr_id || null;
+        if (project.project_name) session.project_name = project.project_name;
+        if (project.contract_number) {
+            session.contract_number = project.contract_number;
+            session.project_code = project.contract_number;
+        }
+        if (project.client_name) {
+            session.client_name = project.client_name;
+            session.client_institution = project.client_name;
+        }
+        if (project.pic_name) {
+            session.pic_name = project.pic_name;
+            session.personnel_name = project.pic_name;
+            session.accompanying_personnel = project.pic_name;
+        }
+        const category = String(project.locked_category || project.category_id || project.category || '').trim().toUpperCase();
+        const isGeneral = project.qr_type === 'general'
+            || project.mode === 'general'
+            || String(cleanId || '').toUpperCase() === 'QR-GENERAL';
+        const lockedCategory = !isGeneral && ['A', 'B', 'C'].includes(category) ? category : null;
+        if (category) {
+            session.category = category;
+            session.category_id = category.toLowerCase() === 'all' ? 'all' : category;
+        }
+        session.locked_category = lockedCategory;
+        session.mode = isGeneral ? 'general' : (project.mode || 'project');
+        if (project.short_code) session.short_code = project.short_code;
+        if (project.qr_type) {
+            session.qr_type = project.qr_type;
+            session.survey_source = project.qr_type === 'general' ? 'general' : 'contract';
+        }
+
+        try {
+            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+        } catch (e) {}
+        if (cleanId) persistActiveQrId(cleanId, getActiveVisitId(cleanId));
+        return session;
+    }
+
     /**
      * Ambil qr_id aktif dari URL query, sessionStorage, atau lrs_active_session.
      */
     function getActiveQrId() {
         try {
             const params = new URLSearchParams(window.location.search);
-            const urlQrId = params.get('qr_id');
+            const urlQrId = params.get('qr_id') || params.get('qr');
             if (urlQrId && urlQrId.trim()) {
                 return urlQrId.trim();
             }
@@ -291,6 +763,11 @@
     function trackQrOpened(qrId) {
         const cleanId = String(qrId || '').trim();
         if (!cleanId) return false;
+
+        const accessCheck = evaluateQrAccess(cleanId);
+        if (!accessCheck.valid) {
+            return false;
+        }
 
         const visitKey = `lrs_qr_visit_${cleanId}`;
         let existingVisitId = null;
@@ -346,6 +823,11 @@
     function trackQrSubmitted(qrId, respondentId, submissionDetail) {
         const cleanId = String(qrId || getActiveQrId() || '').trim();
         if (!cleanId) return false;
+
+        const accessCheck = evaluateQrAccess(cleanId);
+        if (!accessCheck.valid) {
+            return false;
+        }
 
         const nowIso = (submissionDetail && submissionDetail.submitted_at) || new Date().toISOString();
         const device = detectDeviceType();
@@ -419,11 +901,23 @@
     }
 
     window.LrsQrTracker = {
+        EXPIRY_PRESET_LABELS,
         detectDeviceType,
+        generateUniqueShortCode,
+        buildShortUrl,
+        ensureQrShortLinks,
         persistActiveQrId,
         getActiveQrId,
         getActiveVisitId,
+        clearActiveQrSession,
+        hydrateProjectSession,
         normalizeVisitLogs,
+        ensureQrTrackingFields,
+        computeExpiryIso,
+        formatRemainingDuration,
+        findQrRecord,
+        findQrRecordByShortCode,
+        evaluateQrAccess,
         trackQrOpened,
         trackQrSubmitted
     };

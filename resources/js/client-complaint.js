@@ -15,6 +15,49 @@
     let lastCreatedTicketId = null;
     let activeTrackedTicketId = null;
     let toastTimer = null;
+    let activeComplaintRateLimit = null;
+    let complaintRateLimitTimer = null;
+
+    function showComplaintRateLimitBanner(rlResult) {
+        activeComplaintRateLimit = rlResult;
+        const alertBox = document.getElementById('complaint-rate-limit-alert');
+        const titleEl = document.getElementById('complaint-rate-limit-title');
+        const msgEl = document.getElementById('complaint-rate-limit-msg');
+        if (!alertBox || !rlResult) return;
+
+        alertBox.classList.remove('hidden');
+
+        const updateText = () => {
+            const isEn = currentLang === 'en';
+            const remSec = rlResult.blockedUntilMs
+                ? Math.max(0, Math.ceil((rlResult.blockedUntilMs - Date.now()) / 1000))
+                : 0;
+            if (remSec <= 0) {
+                if (complaintRateLimitTimer) {
+                    clearInterval(complaintRateLimitTimer);
+                    complaintRateLimitTimer = null;
+                }
+                alertBox.classList.add('hidden');
+                activeComplaintRateLimit = null;
+                return;
+            }
+            if (titleEl) {
+                titleEl.textContent = isEn ? 'Temporary Submission Limit Reached' : 'Batas Pengiriman Sementara Tercapai';
+            }
+            if (msgEl) {
+                const waitFmt = (window.LRSRateLimiter && typeof window.LRSRateLimiter.formatRemaining === 'function')
+                    ? window.LRSRateLimiter.formatRemaining(remSec, isEn ? 'en' : 'id')
+                    : `${remSec}s`;
+                msgEl.textContent = isEn
+                    ? `Too many complaint submissions from IP ${rlResult.ip}. Please wait ${waitFmt} before trying again.`
+                    : `Terlalu banyak pengiriman keluhan dari IP ${rlResult.ip}. Silakan tunggu ${waitFmt} sebelum mencoba kembali.`;
+            }
+        };
+
+        updateText();
+        if (complaintRateLimitTimer) clearInterval(complaintRateLimitTimer);
+        complaintRateLimitTimer = setInterval(updateText, 1000);
+    }
 
     const I18N = {
         id: {
@@ -541,6 +584,9 @@
         if (lastCreatedTicketId) {
             refreshConfirmationSummary(lastCreatedTicketId);
         }
+        if (activeComplaintRateLimit && activeComplaintRateLimit.blockedUntilMs > Date.now()) {
+            showComplaintRateLimitBanner(activeComplaintRateLimit);
+        }
         window.dispatchEvent(new CustomEvent('lrs:lang-changed', { detail: { lang: currentLang } }));
     };
 
@@ -702,6 +748,19 @@
             if (!valid) {
                 showToast('warn', t.toastValidationTitle, t.toastValidationDesc);
                 return;
+            }
+
+            if (window.LRSRateLimiter && typeof window.LRSRateLimiter.consume === 'function') {
+                const rlRes = window.LRSRateLimiter.consume('complaint_submit', null, { detail: categoryVal });
+                if (!rlRes.allowed) {
+                    showComplaintRateLimitBanner(rlRes);
+                    showToast(
+                        'warn',
+                        (currentLang === 'en' ? 'Rate Limit Active' : 'Batas Pengiriman IP'),
+                        (currentLang === 'en' ? rlRes.messageEn : rlRes.messageId)
+                    );
+                    return;
+                }
             }
 
             let sessionMeta = {};

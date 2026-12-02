@@ -46,7 +46,10 @@
                     </p>
                 </div>
                 <button type="button"
+                        id="btn-add-project"
                         onclick="openProjectModal('add')"
+                        data-permission="projects.manage"
+                        data-permission-mode="hide"
                         class="w-full @2xl:col-span-4 @2xl:w-auto @2xl:justify-self-end whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-bold text-sm shadow-sm shadow-[#003B73]/20 hover:shadow-md transition-all cursor-pointer">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -67,6 +70,7 @@
                             <th class="py-3 px-4">Instansi Klien</th>
                             <th class="py-3 px-4 text-center">Target Responden</th>
                             <th class="py-3 px-4 text-center">Partisipasi Masuk</th>
+                            <th class="py-3 px-4 text-center">Realisasi Survei &amp; QR Aktif</th>
                             <th class="py-3 px-4 text-center">Status</th>
                             <th class="py-3 px-4 text-center">Aksi</th>
                         </tr>
@@ -116,7 +120,10 @@
                     </p>
                 </div>
                 <button type="button"
+                        id="btn-add-personnel"
                         onclick="openPersonnelModal('add')"
+                        data-permission="projects.manage"
+                        data-permission-mode="hide"
                         class="w-full @2xl:col-span-4 @2xl:w-auto @2xl:justify-self-end whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-bold text-sm shadow-sm shadow-[#003B73]/20 hover:shadow-md transition-all cursor-pointer">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />

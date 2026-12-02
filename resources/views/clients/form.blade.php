@@ -57,6 +57,50 @@
 
         <div class="max-w-6xl mx-auto space-y-6 sm:space-y-8">
 
+            {{-- Pemberitahuan Blokir Tautan QR Kedaluwarsa / Dicabut (Bilingual ID/EN) --}}
+            <section id="qr-access-blocked-panel"
+                     role="alert"
+                     class="hidden bg-white rounded-3xl border border-rose-200 shadow-[0_10px_35px_-10px_rgba(190,18,60,0.16)] p-6 sm:p-10 max-w-2xl mx-auto text-center space-y-5">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shadow-xs">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"/>
+                    </svg>
+                </div>
+                <div class="space-y-2">
+                    <span id="qr-blocked-badge" class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
+                        Akses Tautan Dibatasi
+                    </span>
+                    <h2 id="qr-blocked-title" class="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
+                        Tautan Survei Tidak Berlaku
+                    </h2>
+                    <p id="qr-blocked-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl mx-auto">
+                        Tautan atau QR Code survei ini telah kedaluwarsa atau dicabut oleh administrator PT Len Railway Systems.
+                    </p>
+                    <p id="qr-blocked-meta" class="text-[11px] font-mono font-bold text-slate-500 hidden"></p>
+                    <p id="qr-blocked-standard-note" class="text-xs text-slate-500 leading-relaxed">
+                        Pembatasan akses ini mendukung pengendalian dokumen dan integritas proses sesuai ISO 9001 dan SMAP ISO 37001.
+                    </p>
+                </div>
+                <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <a href="{{ route('client.complaint') }}"
+                       id="qr-blocked-complaint-btn"
+                       class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-extrabold text-xs sm:text-sm shadow-sm transition-all">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                        </svg>
+                        <span id="qr-blocked-complaint-txt">Sampaikan via Pusat Keluhan (/keluhan)</span>
+                    </a>
+                    <a href="/verify"
+                       id="qr-blocked-verify-btn"
+                       class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-extrabold text-xs sm:text-sm transition-all">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m0 0l-6-6m6 6l-6 6"/>
+                        </svg>
+                        <span id="qr-blocked-verify-txt">Kembali ke Verifikasi</span>
+                    </a>
+                </div>
+            </section>
+
             {{-- Header Perusahaan dengan Hiasan Ilustrasi Pusat Kendali OCC PT Len Railway Systems --}}
             @include('clients.portal.partials.header')
 
@@ -78,7 +122,8 @@
 @endsection
 
 @push('scripts')
-    {{-- Script Pelacakan QR & Utama Prototipe Klien --}}
+    {{-- Script Rate Limiting, Pelacakan QR & Utama Prototipe Klien --}}
+    <script src="{{ asset('js/rate-limiter.js') }}"></script>
     <script src="{{ asset('js/qr-tracker.js') }}"></script>
     <script src="{{ asset('js/portal.js') }}"></script>
 

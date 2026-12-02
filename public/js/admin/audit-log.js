@@ -14,7 +14,8 @@
         'Proyek & Personel',
         'Pengaturan',
         'QR & Tautan',
-        'Ekspor'
+        'Ekspor',
+        'Keamanan'
     ];
 
     const MODULE_BADGES = {
@@ -23,7 +24,8 @@
         'Proyek & Personel': 'bg-indigo-50 text-indigo-700 border-indigo-200',
         'Pengaturan': 'bg-slate-100 text-slate-700 border-slate-300',
         'QR & Tautan': 'bg-cyan-50 text-cyan-800 border-cyan-200',
-        'Ekspor': 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        'Ekspor': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Keamanan': 'bg-rose-50 text-rose-700 border-rose-200'
     };
 
     const state = {
@@ -133,6 +135,26 @@
         }
     }
 
+    function nowWibIso(dateInput) {
+        const d = dateInput ? new Date(dateInput) : new Date();
+        const safeMs = Number.isNaN(d.getTime()) ? Date.now() : d.getTime();
+        const wib = new Date(safeMs + 7 * 3600000);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${wib.getUTCFullYear()}-${pad(wib.getUTCMonth() + 1)}-${pad(wib.getUTCDate())}T${pad(wib.getUTCHours())}:${pad(wib.getUTCMinutes())}:${pad(wib.getUTCSeconds())}+07:00`;
+    }
+
+    function resolveCurrentActorName() {
+        try {
+            if (window.LrsAuth && typeof window.LrsAuth.getCurrentUser === 'function') {
+                const user = window.LrsAuth.getCurrentUser();
+                if (user && user.name) {
+                    return user.role_label ? `${user.name} (${user.role_label})` : String(user.name);
+                }
+            }
+        } catch (_) {}
+        return 'Admin Portal';
+    }
+
     /**
      * Rekam satu aktivitas audit baru secara append-only ke lrs_admin_audit_logs.
      */
@@ -140,10 +162,12 @@
         if (!payload || typeof payload !== 'object') return null;
 
         const mod = ALLOWED_MODULES.includes(payload.module) ? payload.module : 'Pengaturan';
+        const rawActor = String(payload.actor || '').trim();
+        const resolvedActor = rawActor || resolveCurrentActorName();
         const entry = {
             id: `AUD-${Date.now()}-${generateRandom4()}`,
-            timestamp: payload.timestamp || new Date().toISOString(),
-            actor: String(payload.actor || 'Admin Portal').trim() || 'Admin Portal',
+            timestamp: payload.timestamp || nowWibIso(),
+            actor: resolvedActor,
             module: mod,
             action: String(payload.action || 'Perubahan Data').trim(),
             target_ref: String(payload.target_ref || 'SYSTEM').trim() || 'SYSTEM',
@@ -557,7 +581,16 @@
     }
 
     function switchTab(tabKey) {
-        const normalized = (tabKey === 'audit' || tabKey === 'notifications') ? tabKey : 'config';
+        const hasSettings = window.LrsAuth && typeof window.LrsAuth.can === 'function'
+            ? window.LrsAuth.can('settings.manage')
+            : true;
+        const hasAudit = window.LrsAuth && typeof window.LrsAuth.can === 'function'
+            ? window.LrsAuth.can('audit.view')
+            : true;
+        let normalized = (tabKey === 'audit' || tabKey === 'notifications') ? tabKey : 'config';
+        if (normalized === 'config' && !hasSettings && hasAudit) normalized = 'audit';
+        if (normalized === 'audit' && !hasAudit) normalized = hasSettings ? 'config' : 'notifications';
+        if (normalized === 'notifications' && !hasSettings) normalized = hasAudit ? 'audit' : 'config';
         state.activeTab = normalized;
 
         const tabConfig = [

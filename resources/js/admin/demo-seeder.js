@@ -26,6 +26,10 @@
         return new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
     }
 
+    function daysFromNowIso(days) {
+        return new Date(Date.now() + days * 24 * 3600 * 1000).toISOString();
+    }
+
     function buildDemoProjects() {
         return [
             {
@@ -644,6 +648,10 @@
                 category_name: 'Semua Lingkup',
                 url: `${origin}/form?mode=general&qr_id=QR-GENERAL`,
                 created_at: daysAgoIso(20),
+                expires_at: null,
+                expiry_preset: 'never',
+                is_revoked: false,
+                revoked_reason: null,
                 open_count: 3,
                 submit_count: 2,
                 last_opened_at: daysAgoIso(4),
@@ -693,6 +701,10 @@
                 category_name: 'Semua Lingkup',
                 url: `${origin}/?proyek=${encodeURIComponent(projects[0].code)}&personel=${encodeURIComponent(personnel[0].name)}&kategori=all&qr_id=QR-2026-001`,
                 created_at: daysAgoIso(19),
+                expires_at: daysFromNowIso(30),
+                expiry_preset: '30d',
+                is_revoked: false,
+                revoked_reason: null,
                 open_count: 3,
                 submit_count: 2,
                 last_opened_at: daysAgoIso(10),
@@ -742,6 +754,10 @@
                 category_name: 'Masa Pemeliharaan',
                 url: `${origin}/?proyek=${encodeURIComponent(projects[2].code)}&personel=${encodeURIComponent(personnel[1].name)}&kategori=C&qr_id=QR-2026-002`,
                 created_at: daysAgoIso(9),
+                expires_at: daysFromNowIso(7),
+                expiry_preset: '7d',
+                is_revoked: false,
+                revoked_reason: null,
                 open_count: 2,
                 submit_count: 1,
                 last_opened_at: daysAgoIso(3),
@@ -781,6 +797,10 @@
                 category_name: 'Masa Pemeliharaan',
                 url: `${origin}/?proyek=${encodeURIComponent(projects[3].code)}&personel=${encodeURIComponent(personnel[3].name)}&kategori=C&qr_id=QR-2026-003`,
                 created_at: daysAgoIso(5),
+                expires_at: daysAgoIso(1),
+                expiry_preset: '24h',
+                is_revoked: false,
+                revoked_reason: null,
                 open_count: 2,
                 submit_count: 1,
                 last_opened_at: daysAgoIso(2),

@@ -21,6 +21,8 @@
     let activeQrInstance = null;
     let generalQrInstance = null;
     let pendingQrId = null;
+    let pendingQrCode = null;
+    let pendingQrSaved = false;
     let activeQrActivityId = null;
     let activeQrModalUrl = '';
     let qrHistoryPage = 1;
@@ -569,7 +571,8 @@
                     visit_logs: []
                 }
             ];
-            localStorage.setItem('lrs_qr_history', JSON.stringify(defaultQr));
+            const seededQrHistory = window.LrsQrTracker?.ensureQrShortLinks(defaultQr) || defaultQr;
+            localStorage.setItem('lrs_qr_history', JSON.stringify(seededQrHistory));
         } else {
             // Normalisasi data QR lama (termasuk migrasi aman activity_logs -> visit_logs)
             try {
@@ -626,6 +629,12 @@
                             qrUpdated = true;
                         }
                     });
+
+                    const needsShortLinkMigration = parsedQr.some(q => !q.short_code || !q.short_url || q.url !== q.short_url);
+                    if (window.LrsQrTracker?.ensureQrShortLinks) {
+                        window.LrsQrTracker.ensureQrShortLinks(parsedQr);
+                        if (needsShortLinkMigration) qrUpdated = true;
+                    }
 
                     if (qrUpdated) {
                         localStorage.setItem('lrs_qr_history', JSON.stringify(parsedQr));
@@ -899,6 +908,9 @@
             renderNotificationLogs();
             if (window.LrsAuditLog && typeof window.LrsAuditLog.refresh === 'function') {
                 window.LrsAuditLog.refresh();
+            }
+            if (window.LrsAuth && typeof window.LrsAuth.can === 'function' && !window.LrsAuth.can('settings.manage') && window.LrsAuth.can('audit.view')) {
+                window.switchSettingsSubTab('audit');
             }
         }
     };
@@ -2400,6 +2412,8 @@
                     <td class="px-4 py-3.5">
                         <select data-ticket-id="${safeId}"
                                 onchange="changeComplaintStatus(this.dataset.ticketId, this.value)"
+                                data-permission="complaints.manage"
+                                data-permission-mode="disable"
                                 class="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-bold ${getStatusColorClass(c.status)} focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer shadow-2xs">
                             <option value="Open" ${c.status === 'Open' ? 'selected' : ''}>Masuk (Open)</option>
                             <option value="In Progress" ${c.status === 'In Progress' ? 'selected' : ''}>Dalam Proses</option>
@@ -2422,6 +2436,9 @@
         });
 
         tbody.innerHTML = html;
+        if (window.LrsAuth && typeof window.LrsAuth.applyPermissions === 'function') {
+            window.LrsAuth.applyPermissions(tbody);
+        }
     }
 
     function getStatusColorClass(status) {
@@ -2450,6 +2467,7 @@
     }
 
     window.changeComplaintStatus = function (ticketId, newStatus) {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('complaints.manage')) return;
         try {
             const complaints = JSON.parse(localStorage.getItem('lrs_complaint_data') || '[]');
             const complaint = complaints.find(c => c.ticket_id === ticketId);
@@ -2548,7 +2566,8 @@
 
         complaints.forEach(c => {
             const st = (c.status || '').toLowerCase();
-            const cardHtml = createKanbanCardHtml(c);
+            const canManageComplaints = !window.LrsAuth || window.LrsAuth.can('complaints.manage');
+            const cardHtml = createKanbanCardHtml(c, canManageComplaints);
 
             if (st === 'open') {
                 cardsOpen += cardHtml;
@@ -2571,13 +2590,13 @@
         if (countResolved) countResolved.textContent = nResolved;
     }
 
-    function createKanbanCardHtml(c) {
+    function createKanbanCardHtml(c, canManageComplaints) {
         const safeId = escapeHtml(c.ticket_id);
         return `
-            <div class="bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all cursor-grab"
-                 draggable="true"
+            <div class="bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all ${canManageComplaints ? 'cursor-grab' : 'cursor-default'}"
+                 draggable="${canManageComplaints ? 'true' : 'false'}"
                  data-ticket-id="${safeId}"
-                 ondragstart="handleDragStart(event, this.dataset.ticketId)">
+                 ondragstart="${canManageComplaints ? 'handleDragStart(event, this.dataset.ticketId)' : ''}">
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                     <span class="text-[10px] font-black text-[#003B73]">${safeId}</span>
                     <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-slate-100 text-slate-700">
@@ -2600,10 +2619,15 @@
     }
 
     window.handleDragStart = function (e, ticketId) {
+        if (window.LrsAuth && !window.LrsAuth.can('complaints.manage')) {
+            e.preventDefault();
+            return;
+        }
         e.dataTransfer.setData('text/plain', ticketId);
     };
 
     window.handleDragOver = function (e, status) {
+        if (window.LrsAuth && !window.LrsAuth.can('complaints.manage')) return;
         e.preventDefault();
         const col = e.currentTarget;
         if (col) col.classList.add('bg-blue-50/50');
@@ -2615,6 +2639,7 @@
     };
 
     window.handleDrop = function (e, targetStatus) {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('complaints.manage')) return;
         e.preventDefault();
         const col = e.currentTarget;
         if (col) col.classList.remove('bg-blue-50/50');
@@ -2700,6 +2725,7 @@
 
     window.saveTicketDetails = function (e) {
         if (e) e.preventDefault();
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('complaints.manage')) return;
         if (!activeTicketId) return;
 
         try {
@@ -2785,7 +2811,8 @@
      * =========================================================================
      */
     function getGeneralSurveyUrl() {
-        return window.location.origin + '/form?mode=general&qr_id=QR-GENERAL';
+        const generalQr = window.LrsQrTracker?.findQrRecord('QR-GENERAL');
+        return generalQr?.short_url || `${window.location.origin}/form?mode=general&qr_id=QR-GENERAL`;
     }
 
     function getNextQrId() {
@@ -2809,12 +2836,34 @@
         return pendingQrId;
     }
 
+    function ensurePendingQrCode() {
+        if (!pendingQrCode) {
+            const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+            pendingQrCode = window.LrsQrTracker?.generateUniqueShortCode(history);
+            if (!pendingQrCode) {
+                throw new Error('QR short-code generator is unavailable.');
+            }
+        }
+        return pendingQrCode;
+    }
+
+    function migrateQrHistoryShortLinks() {
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        if (!Array.isArray(history) || !window.LrsQrTracker?.ensureQrShortLinks) return;
+        if (history.some(item => !item.short_code || !item.short_url || item.url !== item.short_url)) {
+            window.LrsQrTracker.ensureQrShortLinks(history);
+            localStorage.setItem('lrs_qr_history', JSON.stringify(history));
+        }
+    }
+
     function initGeneralSurveyLinkCard() {
         const url = getGeneralSurveyUrl();
         const urlInput = document.getElementById('general-survey-url');
         const openLink = document.getElementById('btn-open-general-url');
+        const previewUrl = document.getElementById('general-card-preview-url');
         if (urlInput) urlInput.value = url;
         if (openLink) openLink.setAttribute('href', url);
+        if (previewUrl) previewUrl.textContent = url;
         renderGeneralQrCodeCanvas();
     }
 
@@ -2890,32 +2939,55 @@
     };
 
     function populateQrDropdowns() {
-        const projSelect = document.getElementById('qr-input-project') || document.getElementById('qr-select-project');
-        const persSelect = document.getElementById('qr-input-personnel') || document.getElementById('qr-select-personnel');
+        const projectSuggestions = document.getElementById('qr-project-suggestions');
+        const personnelSuggestions = document.getElementById('qr-personnel-suggestions');
+        const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
+        const personnel = JSON.parse(localStorage.getItem('lrs_personnel_data') || '[]');
 
-        if (projSelect) {
-            const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
-            let pOpts = '';
-            projects.forEach(p => {
-                pOpts += `<option value="${escapeHtml(p.code)}" data-name="${escapeHtml(p.name)}">${escapeHtml(p.code)} — ${escapeHtml(p.name)}</option>`;
-            });
-            projSelect.innerHTML = pOpts;
+        if (projectSuggestions) {
+            projectSuggestions.innerHTML = projects
+                .filter(project => project && project.name)
+                .map(project => `<option value="${escapeHtml(project.name)}" label="${escapeHtml(project.code || '')}"></option>`)
+                .join('');
         }
-
-        if (persSelect) {
-            const personnel = JSON.parse(localStorage.getItem('lrs_personnel_data') || '[]');
-            let persOpts = '<option value="">-- Tanpa Personel Khusus --</option>';
-            personnel.forEach(pe => {
-                persOpts += `<option value="${escapeHtml(pe.name)}">${escapeHtml(pe.name)} (${escapeHtml(pe.division)})</option>`;
-            });
-            persSelect.innerHTML = persOpts;
+        if (personnelSuggestions) {
+            personnelSuggestions.innerHTML = personnel
+                .filter(person => person && person.name)
+                .map(person => `<option value="${escapeHtml(person.name)}" label="${escapeHtml(person.division || '')}"></option>`)
+                .join('');
         }
     }
 
+    window.onQrExpiryPresetChange = function () {
+        const presetEl = document.getElementById('qr-input-expiry-preset');
+        const customWrap = document.getElementById('qr-custom-expiry-wrapper');
+        const customInput = document.getElementById('qr-input-expiry-custom');
+        const preset = presetEl?.value || '7d';
+        if (customWrap) {
+            customWrap.classList.toggle('hidden', preset !== 'custom');
+        }
+        if (preset === 'custom' && customInput && !customInput.value) {
+            const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+            const wib = new Date(tomorrow.getTime() + 7 * 3600 * 1000);
+            const pad = (n) => String(n).padStart(2, '0');
+            customInput.value = `${wib.getUTCFullYear()}-${pad(wib.getUTCMonth() + 1)}-${pad(wib.getUTCDate())}T${pad(wib.getUTCHours())}:${pad(wib.getUTCMinutes())}`;
+        }
+        window.onQrParameterChange();
+    };
+
     window.onQrParameterChange = function () {
+        if (pendingQrSaved) {
+            pendingQrId = null;
+            pendingQrCode = null;
+            pendingQrSaved = false;
+        }
         const projSelect = document.getElementById('qr-input-project') || document.getElementById('qr-select-project');
         const persSelect = document.getElementById('qr-input-personnel') || document.getElementById('qr-select-personnel');
         const urlInput = document.getElementById('qr-output-url') || document.getElementById('qr-generated-url');
+        const contractInput = document.getElementById('qr-input-contract');
+        const clientInput = document.getElementById('qr-input-client');
+        const expiryPreset = document.getElementById('qr-input-expiry-preset')?.value || '7d';
+        const customExpiry = document.getElementById('qr-input-expiry-custom')?.value || '';
 
         let catVal = 'all';
         const checkedRadio = document.querySelector('input[name="qr_category"]:checked');
@@ -2926,33 +2998,50 @@
             if (catSelect) catVal = catSelect.value || 'all';
         }
 
-        const projCode = projSelect?.value || 'CTR-LRS-2025-001';
-        const projName = projSelect?.selectedOptions[0]?.getAttribute('data-name') || 'Kereta Cepat Jakarta-Bandung';
+        const projName = projSelect?.value.trim() || '';
+        const projectMasterMatch = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]')
+            .find(project => String(project.name || '').trim().toLowerCase() === projName.toLowerCase());
+        if (projectMasterMatch) {
+            if (contractInput && !contractInput.value.trim()) contractInput.value = projectMasterMatch.code || '';
+            if (clientInput && !clientInput.value.trim()) clientInput.value = projectMasterMatch.client || '';
+        }
+        const projCode = contractInput?.value.trim() || '';
+        const clientName = clientInput?.value.trim() || '';
         const persName = persSelect?.value || '';
         const qrId = ensurePendingQrId();
-
-        // URL Survei dengan Query Parameter + qr_id Pelacakan
-        let targetUrl = `${window.location.origin}/?proyek=${encodeURIComponent(projCode)}`;
-        if (persName) {
-            targetUrl += `&personel=${encodeURIComponent(persName)}`;
-        }
-        if (catVal && catVal !== 'all') {
-            targetUrl += `&kategori=${encodeURIComponent(catVal)}`;
-        }
-        targetUrl += `&qr_id=${encodeURIComponent(qrId)}`;
+        const computedExpiry = window.LrsQrTracker?.computeExpiryIso
+            ? window.LrsQrTracker.computeExpiryIso(expiryPreset, customExpiry)
+            : { expires_at: null, expires_at_ms: null };
+        const shortCode = ensurePendingQrCode();
+        const targetUrl = window.LrsQrTracker.buildShortUrl(shortCode);
 
         if (urlInput) urlInput.value = targetUrl;
 
         // Update Info Kartu Cetak Preview
         const cardProj = document.getElementById('card-preview-project') || document.getElementById('qr-card-project-name');
         const cardContract = document.getElementById('card-preview-contract');
+        const cardClient = document.getElementById('card-preview-client');
         const cardPers = document.getElementById('card-preview-personnel') || document.getElementById('qr-card-personnel-name');
         const cardCat = document.getElementById('card-preview-category') || document.getElementById('qr-card-category-name');
+        const cardExpiry = document.getElementById('card-preview-expiry');
+        const cardUrl = document.getElementById('card-preview-url');
+        const cardQrId = document.getElementById('card-preview-qr-id');
 
-        if (cardProj) cardProj.textContent = projName;
-        if (cardContract) cardContract.textContent = projCode;
+        if (cardProj) cardProj.textContent = projName || 'Nama Proyek';
+        if (cardContract) cardContract.textContent = projCode || 'Nomor Kontrak / SPK';
+        if (cardClient) cardClient.textContent = clientName ? `Klien: ${clientName}` : '';
         if (cardPers) cardPers.textContent = persName || 'Personel Layanan LRS';
         if (cardCat) cardCat.textContent = catVal === 'all' ? 'Semua Kategori Layanan' : (CATEGORY_NAMES[catVal] || catVal);
+        if (cardUrl) cardUrl.textContent = targetUrl;
+        if (cardQrId) cardQrId.textContent = qrId;
+        if (cardExpiry) {
+            const labelMap = (window.LrsQrTracker && window.LrsQrTracker.EXPIRY_PRESET_LABELS) || {};
+            if (expiryPreset === 'custom' && customExpiry && computedExpiry.expires_at) {
+                cardExpiry.textContent = `Berlaku s/d: ${new Date(computedExpiry.expires_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB`;
+            } else {
+                cardExpiry.textContent = `Berlaku: ${labelMap[expiryPreset] || '7 Hari'}`;
+            }
+        }
 
         // Render QR Code di Container
         generateQrCodeElement(targetUrl);
@@ -2987,48 +3076,134 @@
     window.copyQrSurveyUrl = function () {
         const urlInput = document.getElementById('qr-output-url') || document.getElementById('qr-generated-url');
         if (!urlInput) return;
-
-        navigator.clipboard.writeText(urlInput.value).then(() => {
+        const copied = () => {
             showAdminToast('Tautan survei berhasil disalin ke clipboard!');
-        }).catch(err => {
-            console.error('Gagal menyalin tautan:', err);
-        });
+        };
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(urlInput.value).then(copied).catch(() => {
+                fallbackCopyText(urlInput.value, copied);
+            });
+        } else {
+            fallbackCopyText(urlInput.value, copied);
+        }
     };
 
     window.saveQrToHistory = function () {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('qr.create')) return;
+        if (pendingQrSaved) {
+            pendingQrId = null;
+            pendingQrCode = null;
+            pendingQrSaved = false;
+            window.onQrParameterChange();
+        }
+
         const projSelect = document.getElementById('qr-input-project') || document.getElementById('qr-select-project');
         const persSelect = document.getElementById('qr-input-personnel') || document.getElementById('qr-select-personnel');
         const urlInput = document.getElementById('qr-output-url') || document.getElementById('qr-generated-url');
+        const contractInput = document.getElementById('qr-input-contract');
+        const clientInput = document.getElementById('qr-input-client');
+        const saveMaster = document.getElementById('qr-save-project-master')?.checked || false;
+        const presetEl = document.getElementById('qr-input-expiry-preset');
+        const customEl = document.getElementById('qr-input-expiry-custom');
+
+        const expiryPreset = presetEl?.value || '7d';
+        const customDt = customEl?.value || '';
+        const computedExpiry = (window.LrsQrTracker && typeof window.LrsQrTracker.computeExpiryIso === 'function')
+            ? window.LrsQrTracker.computeExpiryIso(expiryPreset, customDt)
+            : { expiry_preset: expiryPreset, expires_at: null, expires_at_ms: null };
+        if (expiryPreset === 'custom' && (!computedExpiry.expires_at_ms || computedExpiry.expires_at_ms <= Date.now())) {
+            showAdminToast('Mohon tentukan tanggal dan jam kedaluwarsa yang valid.');
+            return;
+        }
 
         let catVal = 'all';
         const checkedRadio = document.querySelector('input[name="qr_category"]:checked');
         if (checkedRadio) catVal = checkedRadio.value;
 
-        const projCode = projSelect?.value || 'CTR-LRS';
-        const projName = projSelect?.selectedOptions[0]?.getAttribute('data-name') || 'Proyek LRS';
-        const persName = persSelect?.value || 'Personel LRS';
+        const projName = projSelect?.value.trim() || '';
+        const projCode = contractInput?.value.trim() || '';
+        const clientName = clientInput?.value.trim() || '';
+        const persName = persSelect?.value.trim() || '';
+        if (!projName || !projCode) {
+            showAdminToast('Nama proyek dan nomor kontrak/SPK wajib diisi.');
+            (projName ? contractInput : projSelect)?.focus();
+            return;
+        }
+        if (saveMaster && window.LrsAuth && !window.LrsAuth.assertPermission('projects.manage')) return;
+
         const catName = catVal === 'all' ? 'Semua Lingkup' : (CATEGORY_NAMES[catVal] || catVal);
         const qrId = ensurePendingQrId();
-        let url = urlInput?.value || `${window.location.origin}/?proyek=${encodeURIComponent(projCode)}&qr_id=${encodeURIComponent(qrId)}`;
-        if (!url.includes('qr_id=')) {
-            url += (url.includes('?') ? '&' : '?') + `qr_id=${encodeURIComponent(qrId)}`;
-        }
+        const shortCode = ensurePendingQrCode();
+        const shortUrl = window.LrsQrTracker.buildShortUrl(shortCode);
+        const url = shortUrl;
+        if (urlInput) urlInput.value = url;
 
         const qrTitle = prompt('Beri judul/keterangan singkat untuk QR ini:', `Survei ${projName}`);
         if (!qrTitle) return;
 
         const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        const createdAt = new Date().toISOString();
+        if (saveMaster) {
+            const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
+            const matchingIndex = projects.findIndex(project => String(project.code || '').trim().toLowerCase() === projCode.toLowerCase());
+            const existingProject = matchingIndex >= 0 ? projects[matchingIndex] : null;
+            const nextClientName = clientName || existingProject?.client || '';
+            const projectMasterEntry = {
+                ...(existingProject || {}),
+                code: projCode,
+                name: projName,
+                client: nextClientName,
+                target_pic: existingProject?.target_pic || 10,
+                status: existingProject?.status || 'Aktif'
+            };
+            const masterChanges = [];
+            if (!existingProject || existingProject.name !== projName) {
+                masterChanges.push({ field: 'Nama Proyek', old_value: existingProject?.name || '-', new_value: projName });
+            }
+            if (!existingProject || (existingProject.client || '') !== nextClientName) {
+                masterChanges.push({ field: 'Klien', old_value: existingProject?.client || '-', new_value: nextClientName || '-' });
+            }
+            if (matchingIndex >= 0) projects[matchingIndex] = projectMasterEntry;
+            else projects.push(projectMasterEntry);
+            localStorage.setItem('lrs_projects_data', JSON.stringify(projects));
+            if (masterChanges.length) {
+                recordAdminAudit({
+                    module: 'Proyek & Personel',
+                    action: existingProject ? 'Perbarui Master Proyek melalui QR' : 'Simpan Master Proyek melalui QR',
+                    target_ref: projCode,
+                    reason: `Data proyek ${projName} disimpan dari generator QR.`,
+                    changes: masterChanges
+                });
+            }
+        }
+
         history.unshift({
             id: 'qr-' + Date.now(),
             qr_id: qrId,
             title: qrTitle,
             project_name: projName,
             project_code: projCode,
+            contract_number: projCode,
+            client_name: clientName || null,
+            pic_name: persName || null,
             personnel_name: persName,
+            qr_type: 'project',
+            type: 'project',
+            project: projName,
+            personnel: persName,
+            category: catVal,
+            exp: computedExpiry.expires_at_ms,
             category_id: catVal,
             category_name: catName,
+            short_code: shortCode,
+            short_url: shortUrl,
             url: url,
-            created_at: new Date().toISOString(),
+            created_at: createdAt,
+            expires_at: computedExpiry.expires_at,
+            expires_at_ms: computedExpiry.expires_at_ms,
+            expiry_preset: computedExpiry.expiry_preset,
+            is_revoked: false,
+            revoked_reason: null,
             open_count: 0,
             submit_count: 0,
             last_opened_at: null,
@@ -3038,6 +3213,7 @@
         });
 
         localStorage.setItem('lrs_qr_history', JSON.stringify(history));
+        const presetLabelMap = (window.LrsQrTracker && window.LrsQrTracker.EXPIRY_PRESET_LABELS) || {};
         recordAdminAudit({
             module: 'QR & Tautan',
             action: 'Buat Tautan QR Proyek',
@@ -3046,13 +3222,14 @@
             changes: [
                 { field: 'Proyek', old_value: '-', new_value: projName },
                 { field: 'Personel', old_value: '-', new_value: persName },
-                { field: 'Lingkup', old_value: '-', new_value: catName }
+                { field: 'Lingkup', old_value: '-', new_value: catName },
+                { field: 'Masa Berlaku', old_value: '-', new_value: computedExpiry.expires_at ? `${presetLabelMap[computedExpiry.expiry_preset] || computedExpiry.expiry_preset} (${formatQrDateTimeWib(computedExpiry.expires_at)})` : 'Permanen' }
             ]
         });
-        pendingQrId = null;
+        pendingQrSaved = true;
         qrHistoryPage = 1;
-        onQrParameterChange();
         renderQrHistoryTable();
+        renderProjectsTable();
         showAdminToast(`Tautan & QR Code ${qrId} berhasil disimpan ke riwayat.`);
     };
 
@@ -3084,6 +3261,49 @@
         if (current) lines.push(current);
 
         return lines.slice(0, maxLines || 2);
+    }
+
+    function computeWrappedCanvasLinesByCharacter(ctx, text, maxWidth) {
+        const lines = [];
+        let current = '';
+        Array.from(String(text || '')).forEach(character => {
+            const candidate = current + character;
+            if (ctx.measureText(candidate).width > maxWidth && current) {
+                lines.push(current);
+                current = character;
+            } else {
+                current = candidate;
+            }
+        });
+        if (current) lines.push(current);
+        return lines;
+    }
+
+    function computeWrappedUrlCanvasLines(ctx, text, maxWidth) {
+        const parts = String(text || '').split('/');
+        const lines = [];
+        let current = '';
+
+        parts.forEach((part, index) => {
+            const segment = `${part}${index < parts.length - 1 ? '/' : ''}`;
+            const candidate = current + segment;
+            if (ctx.measureText(candidate).width > maxWidth && current) {
+                lines.push(current);
+                current = segment;
+            } else {
+                current = candidate;
+            }
+        });
+
+        if (current) {
+            if (ctx.measureText(current).width <= maxWidth) {
+                lines.push(current);
+            } else {
+                lines.push(...computeWrappedCanvasLinesByCharacter(ctx, current, maxWidth));
+            }
+        }
+
+        return lines;
     }
 
     function drawWrappedCanvasText(ctx, text, centerX, startY, maxWidth, lineHeight, maxLines) {
@@ -3172,16 +3392,23 @@
     function exportQrCardPng(config) {
         const variant = config && config.variant === 'general' ? 'general' : 'project';
         const isGeneral = variant === 'general';
+        const qrItem = config && config.item ? config.item : null;
 
         const containerId = isGeneral ? 'general-qr-canvas' : 'qrcode-canvas-container';
-        const container = document.getElementById(containerId) || (!isGeneral ? document.getElementById('qr-preview-container') : null);
+        const container = (config && config.container)
+            || document.getElementById(containerId)
+            || (!isGeneral ? document.getElementById('qr-preview-container') : null);
+        const cleanup = () => {
+            if (config && config.cleanupContainer) config.cleanupContainer.remove();
+        };
 
-        if (isGeneral && container && !container.querySelector('canvas') && !container.querySelector('img')) {
+        if (isGeneral && !qrItem && container && !container.querySelector('canvas') && !container.querySelector('img')) {
             renderGeneralQrCodeCanvas();
         }
 
         resolveQrCodeSource(container, function (qrSource) {
             if (!qrSource) {
+                cleanup();
                 showAdminToast('QR Code belum selesai digenerate.');
                 return;
             }
@@ -3195,19 +3422,43 @@
                 const boxX = 56;
                 const boxW = W - boxX * 2;
 
-                const projTitle = isGeneral
+                const projTitle = qrItem
+                    ? (qrItem.project_name || qrItem.project || 'Proyek PT Len Railway Systems')
+                    : isGeneral
                     ? 'Survei Kepuasan Umum'
                     : (document.getElementById('card-preview-project')?.textContent || 'Proyek PT Len Railway Systems').trim();
-                const projSub = isGeneral
+                const projSub = qrItem
+                    ? (qrItem.contract_number || qrItem.project_code || '')
+                    : isGeneral
                     ? ''
                     : (document.getElementById('card-preview-contract')?.textContent || 'CTR-LRS').trim();
                 const hasSubtitle = Boolean(projSub);
+                const urlInput = document.getElementById('qr-output-url') || document.getElementById('qr-generated-url');
+                const cardUrl = qrItem
+                    ? (qrItem.short_url || qrItem.url || '')
+                    : isGeneral ? getGeneralSurveyUrl() : (urlInput?.value || window.location.href);
+                const qrId = qrItem
+                    ? (qrItem.qr_id || qrItem.id || 'QR-CUSTOM')
+                    : isGeneral
+                    ? 'QR-GENERAL'
+                    : (document.getElementById('card-preview-qr-id')?.textContent || ensurePendingQrId()).trim();
+                const expiryText = qrItem
+                    ? (qrItem.expires_at
+                        ? `Berlaku s/d: ${formatQrDateTimeWib(qrItem.expires_at)}`
+                        : 'Masa berlaku: Permanen')
+                    : isGeneral
+                    ? 'Masa berlaku: Permanen'
+                    : (document.getElementById('card-preview-expiry')?.textContent || 'Masa berlaku: Permanen')
+                        .replace(/^Berlaku:\s*/i, 'Masa berlaku: ')
+                        .replace(/^Berlaku s\/d:\s*/i, 'Berlaku s/d: ');
 
                 // Ukur terlebih dahulu tinggi dinamis setiap blok agar margin atas & bawah 100% seimbang
                 const measureCanvas = document.createElement('canvas');
                 const measureCtx = measureCanvas.getContext('2d');
                 measureCtx.font = '700 22px Arial, sans-serif';
                 const titleLines = computeWrappedCanvasLines(measureCtx, projTitle, boxW - 48, 2);
+                measureCtx.font = '500 13px monospace';
+                const urlLines = computeWrappedUrlCanvasLines(measureCtx, cardUrl, boxW - 32);
 
                 const topAccentH = 14;
                 const logoTopY = topAccentH + 34;
@@ -3232,9 +3483,13 @@
                 const pillH = 38;
                 const subtextY = pillY + pillH + 22;
                 const footerLineY = subtextY + 34;
-                const guidanceY = footerLineY + 26;
-                const attributionY = guidanceY + 28;
-                const H = attributionY + 42;
+                const qrMetaY = footerLineY + 20;
+                const expiryY = qrMetaY + 22;
+                const urlHeaderY = expiryY + 28;
+                const urlStartY = urlHeaderY + 22;
+                const urlLineHeight = 18;
+                const attributionY = urlStartY + (urlLines.length * urlLineHeight) + 22;
+                const H = attributionY + 38;
 
                 const canvas = document.createElement('canvas');
                 canvas.width = W;
@@ -3348,8 +3603,8 @@
                     ctx.font = '700 18px Arial, sans-serif';
                     ctx.fillText('Pengisian Mandiri', cx, subtextY);
                 } else {
-                    const catName = (document.getElementById('card-preview-category')?.textContent || 'Semua Kategori Layanan').trim();
-                    const persName = (document.getElementById('card-preview-personnel')?.textContent || 'Personel LRS').trim();
+                    const catName = (qrItem?.category_name || document.getElementById('card-preview-category')?.textContent || 'Semua Kategori Layanan').trim();
+                    const persName = (qrItem?.personnel_name || qrItem?.pic_name || document.getElementById('card-preview-personnel')?.textContent || 'Personel LRS').trim();
                     drawPillOnCanvas(ctx, catName, cx, pillY, {
                         bg: '#eff6ff',
                         border: '#bfdbfe',
@@ -3363,7 +3618,7 @@
                     ctx.fillText(`Pendamping: ${persName}`, cx, subtextY);
                 }
 
-                // Garis pemisah & Petunjuk Pindai Bawah
+                // Identitas QR dan tautan lengkap
                 ctx.strokeStyle = '#e2e8f0';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
@@ -3371,10 +3626,25 @@
                 ctx.lineTo(W - boxX, footerLineY);
                 ctx.stroke();
 
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#334155';
+                ctx.font = '700 15px Arial, sans-serif';
+                ctx.fillText(`ID QR: ${qrId}`, cx, qrMetaY);
                 ctx.fillStyle = '#64748b';
-                ctx.font = '600 15px Arial, sans-serif';
-                ctx.fillText('Arahkan kamera smartphone ke QR Code ini untuk membuka formulir evaluasi kepuasan secara instan.', cx, guidanceY);
+                ctx.font = '600 14px Arial, sans-serif';
+                ctx.fillText(expiryText, cx, expiryY);
 
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#334155';
+                ctx.font = '700 14px Arial, sans-serif';
+                ctx.fillText('URL TAUTAN LENGKAP', boxX + 16, urlHeaderY);
+                ctx.fillStyle = '#475569';
+                ctx.font = '500 13px monospace';
+                urlLines.forEach((line, index) => {
+                    ctx.fillText(line, boxX + 16, urlStartY + (index * urlLineHeight));
+                });
+
+                ctx.textAlign = 'center';
                 ctx.fillStyle = '#94a3b8';
                 ctx.font = '500 14px Arial, sans-serif';
                 ctx.fillText('PT Len Railway Systems — Divisi Jaminan Mutu & Layanan Klien', cx, attributionY);
@@ -3386,6 +3656,7 @@
                     : `Kartu-QR-${safeContractSlug}.png`;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
+                cleanup();
 
                 showAdminToast(isGeneral
                     ? 'Kartu QR Umum (PNG) siap cetak berhasil diunduh.'
@@ -3396,6 +3667,58 @@
 
     window.downloadQrCardPng = function () {
         exportQrCardPng({ variant: 'project' });
+    };
+
+    window.downloadQrHistoryCard = function (qrId) {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('qr.view')) return;
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        const item = history.find(entry => String(entry.qr_id || entry.id || '').toUpperCase() === String(qrId || '').toUpperCase());
+        if (!item) {
+            showAdminToast('Data QR tidak ditemukan untuk diunduh.');
+            return;
+        }
+        if (typeof QRCode === 'undefined') {
+            showAdminToast('QRCode.js belum dimuat. Kartu QR tidak dapat dibuat.');
+            return;
+        }
+
+        const url = item.short_url || item.url;
+        if (!url) {
+            showAdminToast('Tautan QR tidak tersedia untuk dibuatkan kartu.');
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.setAttribute('aria-hidden', 'true');
+        container.style.position = 'fixed';
+        container.style.left = '-10000px';
+        container.style.top = '0';
+        document.body.appendChild(container);
+
+        try {
+            new QRCode(container, {
+                text: url,
+                width: 512,
+                height: 512,
+                colorDark: '#002B54',
+                colorLight: '#FFFFFF',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        } catch (error) {
+            container.remove();
+            console.error('Gagal membuat QR untuk kartu unduhan:', error);
+            showAdminToast('Kartu QR gagal dibuat. Silakan coba kembali.');
+            return;
+        }
+
+        window.setTimeout(function () {
+            exportQrCardPng({
+                variant: item.qr_type === 'general' || item.type === 'general' ? 'general' : 'project',
+                item,
+                container,
+                cleanupContainer: container
+            });
+        }, 100);
     };
 
     window.downloadGeneralQrCardPng = function () {
@@ -3550,6 +3873,50 @@
         }
     }
 
+    function getQrLifecycleMeta(item) {
+        if (item && item.is_revoked) {
+            return {
+                key: 'revoked_link',
+                label: 'Dicabut',
+                subLabel: item.revoked_reason ? String(item.revoked_reason) : 'Tautan dicabut oleh admin',
+                badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+                dotClass: 'bg-rose-500'
+            };
+        }
+        if (item && item.expires_at) {
+            const expMs = new Date(item.expires_at).getTime();
+            const nowMs = Date.now();
+            if (!Number.isNaN(expMs)) {
+                if (expMs <= nowMs) {
+                    return {
+                        key: 'expired_link',
+                        label: 'Kedaluwarsa',
+                        subLabel: `Berakhir ${formatQrDateTimeWib(item.expires_at)}`,
+                        badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+                        dotClass: 'bg-amber-500'
+                    };
+                }
+                const remText = (window.LrsQrTracker && typeof window.LrsQrTracker.formatRemainingDuration === 'function')
+                    ? window.LrsQrTracker.formatRemainingDuration(expMs - nowMs, 'id')
+                    : '';
+                return {
+                    key: 'active_link',
+                    label: 'Aktif',
+                    subLabel: `${remText} (${formatQrDateTimeWib(item.expires_at)})`,
+                    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    dotClass: 'bg-emerald-500'
+                };
+            }
+        }
+        return {
+            key: 'active_link',
+            label: 'Aktif (Permanen)',
+            subLabel: 'Tanpa batas kedaluwarsa',
+            badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            dotClass: 'bg-emerald-500'
+        };
+    }
+
     function getQrStatusKey(item) {
         const openCount = Number(item.open_count) || 0;
         const submitCount = Number(item.submit_count) || 0;
@@ -3623,70 +3990,63 @@
 
         let totalOpen = 0;
         let totalSubmit = 0;
+        let activeLinkCount = 0;
         history.forEach(item => {
             totalOpen += Number(item.open_count) || 0;
             totalSubmit += Number(item.submit_count) || 0;
+            if (getQrLifecycleMeta(item).key === 'active_link') {
+                activeLinkCount += 1;
+            }
         });
 
         const ratePct = totalOpen > 0 ? ((totalSubmit / totalOpen) * 100) : 0;
 
-        if (elLinks) elLinks.textContent = String(history.length);
+        if (elLinks) elLinks.textContent = String(activeLinkCount);
         if (elOpened) elOpened.textContent = `${totalOpen}x`;
         if (elSubmitted) elSubmitted.textContent = `${totalSubmit}x`;
         if (elRate) elRate.textContent = `${ratePct.toFixed(1)}%`;
     }
 
     window.switchQrSubTab = function (tabKey) {
-        const activeTab = tabKey === 'history' ? 'history' : 'generator';
-
-        const btnGen = document.getElementById('tab-btn-qr-generator');
-        const btnHist = document.getElementById('tab-btn-qr-history');
-        const panelGen = document.getElementById('panel-qr-generator');
-        const panelHist = document.getElementById('panel-qr-history');
+        const tabs = [
+            { key: 'generator', buttonId: 'tab-btn-qr-generator', panelId: 'panel-qr-generator' },
+            { key: 'history', buttonId: 'tab-btn-qr-history', panelId: 'panel-qr-history' },
+            { key: 'monitoring', buttonId: 'tab-btn-qr-monitoring', panelId: 'panel-qr-monitoring' }
+        ];
+        const activeTab = tabs.some(tab => tab.key === tabKey) ? tabKey : 'generator';
         const tabCountBadge = document.getElementById('qr-tab-count-badge');
 
         const activeCls = 'px-4 py-2 rounded-xl text-xs font-extrabold transition-all duration-200 flex items-center gap-2 bg-[#003B73] text-white shadow-xs cursor-pointer';
         const inactiveCls = 'px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/80 cursor-pointer';
 
+        tabs.forEach(tab => {
+            const isActive = tab.key === activeTab;
+            const button = document.getElementById(tab.buttonId);
+            const panel = document.getElementById(tab.panelId);
+
+            if (button) {
+                button.className = isActive ? activeCls : inactiveCls;
+                button.setAttribute('aria-selected', String(isActive));
+            }
+            if (panel) {
+                panel.classList.toggle('hidden', !isActive);
+                panel.classList.toggle('opacity-0', !isActive);
+                if (isActive) {
+                    requestAnimationFrame(() => panel.classList.remove('opacity-0'));
+                }
+            }
+        });
+
+        if (tabCountBadge) {
+            tabCountBadge.className = activeTab === 'history'
+                ? 'px-1.5 py-0.5 rounded-full text-[10px] font-black bg-white/20 text-white tabular-nums'
+                : 'px-1.5 py-0.5 rounded-full text-[10px] font-black bg-slate-200/80 text-slate-700 tabular-nums';
+        }
+
         if (activeTab === 'history') {
-            if (btnHist) {
-                btnHist.className = activeCls;
-                btnHist.setAttribute('aria-selected', 'true');
-            }
-            if (btnGen) {
-                btnGen.className = inactiveCls;
-                btnGen.setAttribute('aria-selected', 'false');
-            }
-            if (tabCountBadge) {
-                tabCountBadge.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-black bg-white/20 text-white tabular-nums';
-            }
-            if (panelGen) {
-                panelGen.classList.add('hidden', 'opacity-0');
-            }
-            if (panelHist) {
-                panelHist.classList.remove('hidden');
-                requestAnimationFrame(() => panelHist.classList.remove('opacity-0'));
-            }
             renderQrHistoryTable();
-        } else {
-            if (btnGen) {
-                btnGen.className = activeCls;
-                btnGen.setAttribute('aria-selected', 'true');
-            }
-            if (btnHist) {
-                btnHist.className = inactiveCls;
-                btnHist.setAttribute('aria-selected', 'false');
-            }
-            if (tabCountBadge) {
-                tabCountBadge.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-black bg-slate-200/80 text-slate-700 tabular-nums';
-            }
-            if (panelHist) {
-                panelHist.classList.add('hidden', 'opacity-0');
-            }
-            if (panelGen) {
-                panelGen.classList.remove('hidden');
-                requestAnimationFrame(() => panelGen.classList.remove('opacity-0'));
-            }
+        } else if (activeTab === 'monitoring') {
+            renderQrRunningMonitoring();
         }
     };
 
@@ -3776,6 +4136,227 @@
         return html;
     }
 
+    function getQrProjectMatch(qrItem, projects) {
+        const code = String(qrItem.contract_number || qrItem.project_code || '').trim().toLowerCase();
+        const name = String(qrItem.project_name || qrItem.project || '').trim().toLowerCase();
+        return projects.find(project => {
+            const projectCode = String(project.code || '').trim().toLowerCase();
+            const projectName = String(project.name || '').trim().toLowerCase();
+            return (code && projectCode === code) || (name && projectName === name);
+        }) || null;
+    }
+
+    function getProjectSurveyRows(project, qrItem, surveys) {
+        const code = String(project?.code || qrItem.contract_number || qrItem.project_code || '').trim().toLowerCase();
+        const name = String(project?.name || qrItem.project_name || qrItem.project || '').trim().toLowerCase();
+        return surveys.filter(survey => {
+            const surveyCode = String(survey.project_code || survey.contract_number || '').trim().toLowerCase();
+            const surveyName = String(survey.project_name || '').trim().toLowerCase();
+            return (code && surveyCode === code) || (name && surveyName === name);
+        });
+    }
+
+    function getQrCategoryCode(qrItem) {
+        const category = String(qrItem.category_id || qrItem.category || 'all').trim().toUpperCase();
+        return ['A', 'B', 'C'].includes(category) ? category : 'all';
+    }
+
+    function getQrCategoryLabel(category) {
+        return category === 'all'
+            ? 'Semua Kategori (Umum)'
+            : `Kategori ${category}${CATEGORY_NAMES[category] ? ` · ${CATEGORY_NAMES[category]}` : ''}`;
+    }
+
+    function getQrMonitoringData() {
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
+        const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
+        return history
+            .filter(item => item && (item.qr_id || item.id)
+                && String(item.qr_id || '').toUpperCase() !== 'QR-GENERAL'
+                && item.qr_type !== 'general')
+            .map(item => {
+                const project = getQrProjectMatch(item, projects);
+                const projectSurveys = getProjectSurveyRows(project, item, surveys);
+                const category = getQrCategoryCode(item);
+                const categorySurveys = category === 'all'
+                    ? projectSurveys
+                    : projectSurveys.filter(survey => String(survey.category_id || '').toUpperCase() === category);
+                const qrId = item.qr_id || String(item.id || 'QR-CUSTOM');
+                const qrSurveys = surveys.filter(survey => String(survey.qr_id || '').toUpperCase() === String(qrId).toUpperCase());
+                const lifecycle = getQrLifecycleMeta(item);
+                return {
+                    item,
+                    project,
+                    projectSurveys,
+                    categorySurveys,
+                    qrId,
+                    category,
+                    lifecycle,
+                    qrSubmittedCount: qrSurveys.length || Number(item.submit_count) || 0,
+                    openCount: Number(item.open_count) || 0
+                };
+            })
+            .sort((a, b) => new Date(b.item.created_at || 0).getTime() - new Date(a.item.created_at || 0).getTime());
+    }
+
+    function getQrRespondentRows(qrId) {
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
+        const item = history.find(entry => String(entry.qr_id || '').toUpperCase() === String(qrId || '').toUpperCase());
+        if (!item) return [];
+
+        const matchingProject = getQrProjectMatch(item, JSON.parse(localStorage.getItem('lrs_projects_data') || '[]'));
+        const exactRows = surveys.filter(survey => String(survey.qr_id || '').toUpperCase() === String(qrId || '').toUpperCase());
+        if (exactRows.length) return exactRows;
+
+        const category = getQrCategoryCode(item);
+        return getProjectSurveyRows(matchingProject, item, surveys).filter(survey =>
+            category === 'all' || String(survey.category_id || '').toUpperCase() === category
+        );
+    }
+
+    function renderQrRunningMonitoring() {
+        const tableBody = document.getElementById('qr-running-table-body');
+        const mobileList = document.getElementById('qr-running-mobile-list');
+        if (!tableBody && !mobileList) return;
+
+        const filter = document.getElementById('qr-running-filter')?.value || 'active';
+        const data = getQrMonitoringData().filter(entry => {
+            if (filter === 'active') return entry.lifecycle.key === 'active_link';
+            if (filter === 'expired') return entry.lifecycle.key === 'expired_link';
+            return true;
+        });
+        const count = document.getElementById('qr-running-count');
+        const empty = document.getElementById('qr-running-empty');
+        if (count) count.textContent = `${data.length} Kartu`;
+        if (empty) empty.classList.toggle('hidden', data.length > 0);
+
+        let desktopHtml = '';
+        let mobileHtml = '';
+        data.forEach(entry => {
+            const { item, project, projectSurveys, categorySurveys, qrId, category, lifecycle, qrSubmittedCount, openCount } = entry;
+            const shortUrl = item.short_url || item.url || '';
+            const safeUrl = escapeHtml(sanitizeUrl(shortUrl));
+            const safeQrId = escapeHtml(qrId);
+            const projectName = project?.name || item.project_name || item.project || 'Proyek belum terdaftar';
+            const contract = project?.code || item.contract_number || item.project_code || '—';
+            const pic = item.pic_name || item.personnel_name || item.personnel || project?.target_pic_name || '—';
+            const lifecycleLabel = lifecycle.key === 'active_link' ? 'Berjalan' : lifecycle.key === 'revoked_link' ? 'Dicabut' : 'Kedaluwarsa';
+            const remaining = lifecycle.key === 'active_link'
+                ? (item.expires_at_ms ? window.LrsQrTracker?.formatRemainingDuration(item.expires_at_ms - Date.now(), 'id') : 'Permanen')
+                : lifecycle.subLabel;
+            const quotaCount = categorySurveys.length;
+            const quotaLabel = quotaCount >= 3
+                ? `${quotaCount} / 3 Terpenuhi`
+                : `${quotaCount} / 3 Responden (Kurang ${3 - quotaCount})`;
+            const categoryLabel = getQrCategoryLabel(category);
+
+            desktopHtml += `
+                <tr class="align-top text-xs">
+                    <td class="min-w-[220px] px-3 py-3">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="rounded-md bg-blue-50 px-2 py-1 font-mono text-[10px] font-black text-[#003B73]">${safeQrId}</span>
+                            <span class="rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${lifecycle.badgeClass}">${escapeHtml(lifecycleLabel)}</span>
+                        </div>
+                        <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="mt-1 block break-words font-mono text-[10px] text-blue-700 hover:underline">${safeUrl}</a>
+                        <div class="mt-1 text-[10px] text-slate-500">${escapeHtml(remaining || '')}</div>
+                        <button type="button" data-url="${safeUrl}" onclick="copySpecificUrl(this.dataset.url)" class="mt-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-700 hover:bg-slate-50">Salin Short URL</button>
+                    </td>
+                    <td class="min-w-[190px] px-3 py-3">
+                        <div class="font-bold text-slate-800">${escapeHtml(projectName)}</div>
+                        <div class="mt-1 font-mono text-[10px] text-slate-500">${escapeHtml(contract)}</div>
+                        <div class="mt-1 text-[10px] text-slate-500">PIC: ${escapeHtml(pic)}</div>
+                        ${project ? '' : '<span class="mt-1 inline-block rounded bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">Belum terhubung ke Master Proyek</span>'}
+                    </td>
+                    <td class="min-w-[155px] px-3 py-3">
+                        <span class="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[10px] font-extrabold text-[#003B73]">${escapeHtml(categoryLabel)}</span>
+                    </td>
+                    <td class="min-w-[220px] px-3 py-3">
+                        <div class="font-bold text-slate-800">Open / Scan: ${openCount} · Submitted: ${qrSubmittedCount}</div>
+                        <div class="mt-1 text-[10px] text-slate-500">${escapeHtml(categoryLabel)} untuk proyek: ${projectSurveys.length}</div>
+                        <div class="mt-2 rounded-lg bg-slate-50 px-2.5 py-2 font-extrabold text-[#003B73]">${escapeHtml(quotaLabel)}</div>
+                    </td>
+                    <td class="whitespace-nowrap px-3 py-3 text-center">
+                        <div class="flex flex-wrap justify-center gap-1.5">
+                            <button type="button" data-qrid="${safeQrId}" onclick="openQrActivityModal(this.dataset.qrid)" data-permission="qr.view" data-permission-mode="hide" class="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-2 text-[10px] font-bold text-[#003B73] hover:bg-blue-100">Rincian Log</button>
+                            <button type="button" data-qrid="${safeQrId}" onclick="openQrProjectRespondents(this.dataset.qrid)" data-permission="qr.view" data-permission-mode="hide" class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[10px] font-bold text-slate-700 hover:bg-slate-50">Daftar Responden (${qrSubmittedCount})</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+
+            mobileHtml += `
+                <article class="min-w-0 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="rounded-md bg-blue-50 px-2 py-1 font-mono text-[10px] font-black text-[#003B73]">${safeQrId}</span>
+                        <span class="rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${lifecycle.badgeClass}">${escapeHtml(lifecycleLabel)}</span>
+                    </div>
+                    <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="mt-2 block break-words font-mono text-[10px] text-blue-700">${safeUrl}</a>
+                    <div class="mt-2 font-bold text-slate-800">${escapeHtml(projectName)}</div>
+                    <div class="mt-1 text-[10px] text-slate-500">${escapeHtml(contract)} · PIC: ${escapeHtml(pic)}</div>
+                    ${project ? '' : '<div class="mt-1 text-[10px] font-semibold text-amber-700">Belum terhubung ke Master Proyek</div>'}
+                    <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                        <span class="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[10px] font-extrabold text-[#003B73]">${escapeHtml(categoryLabel)}</span>
+                        <span class="text-[10px] text-slate-500">${escapeHtml(remaining || '')}</span>
+                    </div>
+                    <div class="mt-3 rounded-lg bg-slate-50 p-2.5 text-[10px]">
+                        <div class="font-bold text-slate-800">Open / Scan ${openCount} · Submitted ${qrSubmittedCount}</div>
+                        <div class="mt-1 text-slate-500">${escapeHtml(categoryLabel)} untuk proyek: ${projectSurveys.length}</div>
+                        <div class="mt-1 font-extrabold text-[#003B73]">${escapeHtml(quotaLabel)}</div>
+                    </div>
+                    <div class="mt-3 grid grid-cols-2 gap-2">
+                        <button type="button" data-qrid="${safeQrId}" onclick="openQrActivityModal(this.dataset.qrid)" data-permission="qr.view" data-permission-mode="hide" class="rounded-lg border border-blue-200 bg-blue-50 px-2 py-2 text-[10px] font-bold text-[#003B73]">Rincian Log</button>
+                        <button type="button" data-qrid="${safeQrId}" onclick="openQrProjectRespondents(this.dataset.qrid)" data-permission="qr.view" data-permission-mode="hide" class="rounded-lg border border-slate-200 bg-white px-2 py-2 text-[10px] font-bold text-slate-700">Responden (${qrSubmittedCount})</button>
+                        <button type="button" data-url="${safeUrl}" onclick="copySpecificUrl(this.dataset.url)" class="col-span-2 rounded-lg bg-slate-100 px-2 py-2 text-[10px] font-bold text-slate-700">Salin Short URL</button>
+                    </div>
+                </article>
+            `;
+        });
+        if (tableBody) tableBody.innerHTML = desktopHtml;
+        if (mobileList) mobileList.innerHTML = mobileHtml;
+        if (window.LrsAuth && typeof window.LrsAuth.applyPermissions === 'function') {
+            window.LrsAuth.applyPermissions(document.getElementById('panel-qr-monitoring'));
+        }
+    }
+
+    window.onQrRunningFilterChange = function () {
+        renderQrRunningMonitoring();
+    };
+
+    window.openQrProjectRespondents = function (qrId) {
+        const modal = document.getElementById('qr-respondents-modal');
+        const list = document.getElementById('qr-respondents-list');
+        const subtitle = document.getElementById('qr-respondents-subtitle');
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        const item = history.find(entry => String(entry.qr_id || '').toUpperCase() === String(qrId || '').toUpperCase());
+        if (!modal || !list || !item) return;
+
+        const rows = getQrRespondentRows(qrId).slice().sort((a, b) =>
+            new Date(b.submitted_at || 0).getTime() - new Date(a.submitted_at || 0).getTime()
+        );
+        if (subtitle) subtitle.textContent = `${item.project_name || item.project || 'Proyek'} · ${item.qr_id || qrId}`;
+        list.innerHTML = rows.length
+            ? `<div class="space-y-2">${rows.map(survey => `
+                <article class="grid grid-cols-1 gap-1 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-3">
+                    <div class="min-w-0"><span class="block text-[10px] font-bold uppercase text-slate-400">Responden</span><span class="block break-words text-xs font-bold text-slate-800">${escapeHtml(survey.client_name || survey.respondent_id || 'Responden')}</span></div>
+                    <div class="min-w-0"><span class="block text-[10px] font-bold uppercase text-slate-400">Kategori</span><span class="block text-xs text-slate-700">${escapeHtml(survey.category_name || `Kategori ${survey.category_id || '—'}`)}</span></div>
+                    <div class="min-w-0"><span class="block text-[10px] font-bold uppercase text-slate-400">Waktu Submit</span><span class="block text-xs text-slate-700">${escapeHtml(formatQrDateTimeWib(survey.submitted_at))}</span></div>
+                </article>
+            `).join('')}</div>`
+            : '<div class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">Belum ada data responden yang dapat ditampilkan untuk kartu QR ini.</div>';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    };
+
+    window.closeQrProjectRespondents = function () {
+        const modal = document.getElementById('qr-respondents-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    };
+
     /**
      * Helper Pagination Terpadu untuk Seluruh Tabel Admin (UI/UX Konsisten).
      */
@@ -3839,6 +4420,7 @@
 
         const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
         updateQrTrackingKpiBar(history);
+        renderQrRunningMonitoring();
 
         const searchVal = (document.getElementById('filter-qr-search')?.value || '').toLowerCase().trim();
         const statusFilter = document.getElementById('filter-qr-status')?.value || 'all';
@@ -3854,7 +4436,10 @@
             .filter(item => {
                 const qrId = item.qr_id || (item.id === 'qr-general' ? 'QR-GENERAL' : String(item.id || 'QR-CUSTOM'));
                 const statusKey = getQrStatusKey(item);
-                const matchStatus = statusFilter === 'all' || statusKey === statusFilter;
+                const lifecycleKey = getQrLifecycleMeta(item).key;
+                const matchStatus = statusFilter === 'all'
+                    || statusKey === statusFilter
+                    || lifecycleKey === statusFilter;
                 const matchDevice = deviceFilter === 'all' || (item.last_device || '') === deviceFilter;
                 const targetText = `${qrId} ${item.title || ''} ${item.project_name || ''} ${item.project_code || ''} ${item.personnel_name || ''} ${item.category_name || ''}`.toLowerCase();
                 const matchSearch = !searchVal || targetText.includes(searchVal);
@@ -3943,106 +4528,126 @@
             const convRate = openCount > 0 ? ((submitCount / openCount) * 100) : 0;
             const barWidth = Math.min(100, Math.max(0, convRate));
             const statusMeta = getQrStatusMeta(item);
+            const lifecycleMeta = getQrLifecycleMeta(item);
             const lastTime = formatQrDateTimeWib(item.last_opened_at);
             const relativeLastTime = formatQrRelativeTime(item.last_opened_at);
 
-            const safeUrl = escapeHtml(sanitizeUrl(item.url));
-            const safeId = escapeHtml(item.id);
+            const safeUrl = escapeHtml(sanitizeUrl(item.short_url || item.url));
             const safeQrId = escapeHtml(qrId);
             const isGeneral = qrId === 'QR-GENERAL';
-            const normalizedVisits = normalizeQrVisitLogs(item);
-            const logCount = normalizedVisits.length > 0 ? normalizedVisits.length : openCount;
             const rateColor = convRate >= 50 ? 'text-emerald-700' : (openCount > 0 ? 'text-amber-700' : 'text-slate-500');
 
             desktopHtml += `
                 <tr class="hover:bg-blue-50/30 transition-colors border-b border-slate-100 text-xs">
-                    <td class="px-4 py-3.5 min-w-[235px]">
+                    <td class="min-w-0 px-3 py-3.5">
                         <div class="flex items-start gap-2.5">
                             <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">${rowNo}</span>
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-black font-mono ${isGeneral ? 'bg-[#003B73] text-white' : 'bg-blue-50 text-[#003B73] border border-blue-200/80'}">
+                                    <span class="max-w-full truncate px-2 py-0.5 rounded-md text-[10px] font-black font-mono ${isGeneral ? 'bg-[#003B73] text-white' : 'bg-blue-50 text-[#003B73] border border-blue-200/80'}">
                                         ${safeQrId}
                                     </span>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
+                                    <span class="max-w-full truncate px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
                                         ${escapeHtml(item.category_name || 'Semua Lingkup')}
                                     </span>
                                 </div>
-                                <div class="font-bold text-slate-800 leading-snug">${escapeHtml(item.project_name || '-')}</div>
-                                <div class="text-[11px] text-slate-500 mt-0.5">
+                                <div class="break-words font-bold text-slate-800 leading-snug">${escapeHtml(item.project_name || '-')}</div>
+                                <div class="mt-0.5 break-words text-[11px] text-slate-500">
                                     ${escapeHtml(item.personnel_name || '-')} · <span class="font-mono text-[10px] text-slate-400">${escapeHtml(item.project_code || '')}</span>
                                 </div>
+                                <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="mt-1 block break-all font-mono text-[10px] text-blue-700 hover:underline">${safeUrl}</a>
                             </div>
                         </div>
                     </td>
-                    <td class="px-4 py-3.5 whitespace-nowrap">
+                    <td class="min-w-0 px-3 py-3.5">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${lifecycleMeta.badgeClass}">
+                            <span class="w-1.5 h-1.5 rounded-full ${lifecycleMeta.dotClass}"></span>
+                            <span>${escapeHtml(lifecycleMeta.label)}</span>
+                        </span>
+                        <span class="mt-1 block break-words text-[10px] text-slate-500" title="${escapeHtml(lifecycleMeta.subLabel)}">
+                            ${escapeHtml(lifecycleMeta.subLabel)}
+                        </span>
+                    </td>
+                    <td class="min-w-0 px-3 py-3.5">
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${statusMeta.badgeClass}">
                             <span class="w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}"></span>
                             <span>${escapeHtml(statusMeta.label)}</span>
                         </span>
                         ${statusMeta.subLabel ? `<span class="block text-[10px] font-bold text-amber-600 mt-1 pl-1">${escapeHtml(statusMeta.subLabel)}</span>` : ''}
                     </td>
-                    <td class="px-4 py-3.5 min-w-[195px]">
-                        <div class="flex items-center justify-between gap-2 max-w-[190px]">
-                            <span class="font-bold text-slate-800 tabular-nums">
+                    <td class="min-w-0 px-3 py-3.5">
+                        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                            <span class="break-words font-bold text-slate-800 tabular-nums">
                                 Dibuka ${openCount}x • Terisi ${submitCount}x
                             </span>
                             <span class="text-[11px] font-black ${rateColor} tabular-nums">${convRate.toFixed(1)}%</span>
                         </div>
-                        <div class="w-full max-w-[190px] h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60 mt-1.5">
+                        <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full border border-slate-200/60 bg-slate-100">
                             <div class="h-full ${statusMeta.barClass} rounded-full transition-all duration-300" style="width: ${barWidth.toFixed(1)}%;"></div>
                         </div>
-                        <span class="block text-[10px] text-slate-400 mt-1">
+                        <span class="mt-1 block break-words text-[10px] text-slate-400">
                             ${openCount === 0 ? 'Menunggu pemindaian pertama' : `${submitCount} dari ${openCount} kunjungan selesai`}
                         </span>
                     </td>
-                    <td class="px-4 py-3.5 whitespace-nowrap">
-                        <div class="font-semibold text-slate-700 text-[11px]">${escapeHtml(lastTime)}</div>
+                    <td class="min-w-0 px-3 py-3.5">
+                        <div class="break-words font-semibold text-slate-700 text-[11px]">${escapeHtml(lastTime)}</div>
                         ${relativeLastTime ? `<div class="text-[10px] text-slate-400">${escapeHtml(relativeLastTime)}</div>` : ''}
                         <div>${getQrDeviceBadgeHtml(item.last_device)}</div>
                     </td>
-                    <td class="px-4 py-3.5 text-center whitespace-nowrap">
-                        <div class="inline-flex items-center gap-1.5">
+                    <td class="min-w-0 px-2 py-3.5">
+                        <div class="grid grid-cols-2 justify-items-stretch gap-1">
                             <button type="button"
                                     data-qrid="${safeQrId}"
-                                    onclick="openQrActivityModal(this.dataset.qrid)"
-                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-blue-50 hover:bg-[#003B73] text-[#003B73] hover:text-white border border-blue-200/70 transition-colors cursor-pointer">
-                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                    onclick="downloadQrHistoryCard(this.dataset.qrid)"
+                                    data-permission="qr.view"
+                                    data-permission-mode="hide"
+                                    aria-label="Unduh kartu QR ${safeQrId}"
+                                    title="Unduh Kartu QR"
+                                    class="inline-flex min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-blue-200/70 bg-blue-50 px-1 py-1 text-[#003B73] transition-colors hover:bg-[#003B73] hover:text-white cursor-pointer">
+                                <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l4-4m-4 4l-4-4m-5 7v2a2 2 0 002 2h14a2 2 0 002-2v-2" />
                                 </svg>
-                                <span>Detail Log${logCount > 0 ? ` (${logCount})` : ''}</span>
+                                <span class="text-[9px] leading-tight">Unduh</span>
                             </button>
+                            <button type="button"
+                                    data-qrid="${safeQrId}"
+                                    onclick="openQrLifecycleModal(this.dataset.qrid, 'extend')"
+                                    data-permission="qr.create"
+                                    data-permission-mode="disable"
+                                    aria-label="Perpanjang masa berlaku QR ${safeQrId}"
+                                    title="Perpanjang Masa Berlaku Tautan"
+                                    class="inline-flex min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-200/80 bg-amber-50 px-1 py-1 text-amber-800 transition-colors hover:bg-amber-100 cursor-pointer">
+                                <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span class="text-[9px] leading-tight">Perpanjang</span>
+                            </button>
+                            ${!item.is_revoked ? `
+                                <button type="button"
+                                        data-qrid="${safeQrId}"
+                                        onclick="openQrLifecycleModal(this.dataset.qrid, 'revoke')"
+                                        data-permission="qr.revoke"
+                                        data-permission-mode="disable"
+                                        aria-label="Cabut tautan QR ${safeQrId}"
+                                        title="Cabut Tautan Secara Permanen"
+                                        class="inline-flex min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-rose-200/80 bg-rose-50 px-1 py-1 text-rose-700 transition-colors hover:bg-rose-100 cursor-pointer">
+                                    <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                                    </svg>
+                                    <span class="text-[9px] leading-tight">Cabut</span>
+                                </button>
+                            ` : ''}
                             <button type="button"
                                     data-url="${safeUrl}"
                                     onclick="copySpecificUrl(this.dataset.url)"
+                                    aria-label="Salin tautan QR ${safeQrId}"
                                     title="Salin Tautan Survei"
-                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer">
-                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    class="inline-flex min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg bg-slate-100 px-1 py-1 text-slate-700 transition-colors hover:bg-slate-200 cursor-pointer">
+                                <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                                 </svg>
-                                <span>Salin</span>
+                                <span class="text-[9px] leading-tight">Salin</span>
                             </button>
-                            <a href="${safeUrl}"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               title="Buka Tautan di Tab Baru"
-                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors">
-                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                </svg>
-                                <span>Uji</span>
-                            </a>
-                            ${!isGeneral ? `
-                                <button type="button"
-                                        data-id="${safeId}"
-                                        onclick="deleteQrHistory(this.dataset.id)"
-                                        title="Hapus Riwayat QR"
-                                        class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                    </svg>
-                                </button>
-                            ` : ''}
                         </div>
                     </td>
                 </tr>
@@ -4059,9 +4664,15 @@
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
                                     ${escapeHtml(item.category_name || 'Semua Lingkup')}
                                 </span>
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${lifecycleMeta.badgeClass}">
+                                    <span class="w-1.5 h-1.5 rounded-full ${lifecycleMeta.dotClass}"></span>
+                                    <span>${escapeHtml(lifecycleMeta.label)}</span>
+                                </span>
                             </div>
                             <h4 class="text-xs font-extrabold text-slate-800 leading-snug">${escapeHtml(item.project_name || '-')}</h4>
                             <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.personnel_name || '-')} · <span class="font-mono text-[10px]">${escapeHtml(item.project_code || '')}</span></p>
+                            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="mt-1 block break-words font-mono text-[10px] text-blue-700">${safeUrl}</a>
+                            <p class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(lifecycleMeta.subLabel)}</p>
                         </div>
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${statusMeta.badgeClass}">
                             <span class="w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}"></span>
@@ -4083,33 +4694,51 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                    <div class="grid grid-cols-2 gap-2 pt-1">
                         <button type="button"
                                 data-qrid="${safeQrId}"
-                                onclick="openQrActivityModal(this.dataset.qrid)"
-                                class="flex-1 px-3 py-2 rounded-lg text-[11px] font-extrabold bg-blue-50 text-[#003B73] border border-blue-200/80 text-center cursor-pointer">
-                            Detail Log${logCount > 0 ? ` (${logCount})` : ''}
+                                onclick="downloadQrHistoryCard(this.dataset.qrid)"
+                                data-permission="qr.view"
+                                data-permission-mode="hide"
+                                class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-blue-200/80 bg-blue-50 px-2.5 py-2 text-[11px] font-extrabold text-[#003B73] cursor-pointer">
+                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l4-4m-4 4l-4-4m-5 7v2a2 2 0 002 2h14a2 2 0 002-2v-2" />
+                            </svg>
+                            <span class="truncate">Unduh Kartu</span>
                         </button>
+                        <button type="button"
+                                data-qrid="${safeQrId}"
+                                onclick="openQrLifecycleModal(this.dataset.qrid, 'extend')"
+                                data-permission="qr.create"
+                                data-permission-mode="disable"
+                                class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-amber-200/80 bg-amber-50 px-2.5 py-2 text-[11px] font-bold text-amber-800 cursor-pointer">
+                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span class="truncate">Perpanjang</span>
+                        </button>
+                        ${!item.is_revoked ? `
+                            <button type="button"
+                                    data-qrid="${safeQrId}"
+                                    onclick="openQrLifecycleModal(this.dataset.qrid, 'revoke')"
+                                    data-permission="qr.revoke"
+                                    data-permission-mode="disable"
+                                    class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-rose-200/80 bg-rose-50 px-2.5 py-2 text-[11px] font-bold text-rose-700 cursor-pointer">
+                                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                                </svg>
+                                <span class="truncate">Cabut</span>
+                            </button>
+                        ` : ''}
                         <button type="button"
                                 data-url="${safeUrl}"
                                 onclick="copySpecificUrl(this.dataset.url)"
-                                class="px-3 py-2 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 cursor-pointer">
-                            Salin
+                                class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-2 text-[11px] font-bold text-slate-700 cursor-pointer">
+                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            <span class="truncate">Salin</span>
                         </button>
-                        <a href="${safeUrl}"
-                           target="_blank"
-                           rel="noopener noreferrer"
-                           class="px-3 py-2 rounded-lg text-[11px] font-bold bg-white text-slate-700 border border-slate-200">
-                            Uji
-                        </a>
-                        ${!isGeneral ? `
-                            <button type="button"
-                                    data-id="${safeId}"
-                                    onclick="deleteQrHistory(this.dataset.id)"
-                                    class="px-2.5 py-2 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-50/70 border border-rose-200/70 cursor-pointer">
-                                Hapus
-                            </button>
-                        ` : ''}
                     </div>
                 </div>
             `;
@@ -4117,6 +4746,9 @@
 
         if (tbody) tbody.innerHTML = desktopHtml;
         if (mobileList) mobileList.innerHTML = mobileHtml;
+        if (window.LrsAuth && typeof window.LrsAuth.applyPermissions === 'function') {
+            window.LrsAuth.applyPermissions(document.getElementById('panel-qr-history'));
+        }
 
         if (pagInfo) {
             pagInfo.textContent = `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalFiltered} tautan QR`;
@@ -4157,13 +4789,18 @@
         const barWidth = Math.min(100, Math.max(0, convRate));
         const unsubmittedCount = Math.max(0, openCount - submitCount);
         const statusMeta = getQrStatusMeta(item);
+        const lifecycleMeta = getQrLifecycleMeta(item);
 
-        activeQrModalUrl = sanitizeUrl(item.url || '');
+        activeQrModalUrl = sanitizeUrl(item.short_url || item.url || '');
 
         const elBadge = document.getElementById('qr-modal-id-badge');
         const elCatBadge = document.getElementById('qr-modal-category-badge');
         const elTitle = document.getElementById('qr-modal-title');
         const elSub = document.getElementById('qr-modal-project-subtitle');
+        const elShortUrl = document.getElementById('qr-modal-short-url');
+        const elLifecycleBadge = document.getElementById('qr-modal-lifecycle-badge');
+        const elLifecycleDetail = document.getElementById('qr-modal-lifecycle-detail');
+        const elRevokeBtn = document.getElementById('qr-modal-revoke-btn');
         const elOpen = document.getElementById('qr-modal-open-count');
         const elLastOpenAt = document.getElementById('qr-modal-last-opened-at');
         const elSubmit = document.getElementById('qr-modal-submit-count');
@@ -4184,6 +4821,10 @@
         if (elCatBadge) elCatBadge.textContent = item.category_name || 'Semua Lingkup';
         if (elTitle) elTitle.textContent = item.project_name || 'Log Aktivitas & Konversi QR';
         if (elSub) elSub.textContent = `Pendamping: ${item.personnel_name || 'Personel LRS'} • Dibuat: ${formatQrDateTimeWib(item.created_at)}`;
+        if (elShortUrl) {
+            elShortUrl.textContent = activeQrModalUrl;
+            elShortUrl.setAttribute('href', activeQrModalUrl);
+        }
         if (elOpen) elOpen.textContent = `${openCount}x`;
         if (elLastOpenAt) elLastOpenAt.textContent = item.last_opened_at ? `Terakhir: ${formatQrRelativeTime(item.last_opened_at) || formatQrDateTimeWib(item.last_opened_at)}` : 'Belum dibuka';
         if (elSubmit) elSubmit.textContent = `${submitCount}x`;
@@ -4199,6 +4840,17 @@
         if (elStatus) {
             elStatus.textContent = statusMeta.label;
             elStatus.className = `px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${statusMeta.badgeClass}`;
+        }
+        if (elLifecycleBadge) {
+            elLifecycleBadge.textContent = lifecycleMeta.label;
+            elLifecycleBadge.className = `px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${lifecycleMeta.badgeClass}`;
+        }
+        if (elLifecycleDetail) {
+            elLifecycleDetail.textContent = `Masa Berlaku: ${lifecycleMeta.subLabel}`;
+            elLifecycleDetail.classList.remove('hidden');
+        }
+        if (elRevokeBtn) {
+            elRevokeBtn.classList.toggle('hidden', Boolean(item.is_revoked));
         }
         if (elFunnelLabel) elFunnelLabel.textContent = `${submitCount} selesai dari ${openCount} dibuka (${convRate.toFixed(1)}%)`;
         if (elFunnelBar) {
@@ -4377,12 +5029,193 @@
     };
 
     window.deleteQrHistory = function (id) {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('qr.delete')) return;
         if (!confirm('Hapus riwayat tautan & QR ini?')) return;
         const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        const targetItem = history.find(h => h.id === id);
         const updated = history.filter(h => h.id !== id);
         localStorage.setItem('lrs_qr_history', JSON.stringify(updated));
+        recordAdminAudit({
+            module: 'QR & Tautan',
+            action: 'Hapus Riwayat QR',
+            target_ref: targetItem?.qr_id || id,
+            reason: `Menghapus entri riwayat tautan QR "${targetItem?.project_name || id}"`
+        });
         renderQrHistoryTable();
+        renderProjectsTable();
         showAdminToast('Riwayat QR Code berhasil dihapus.');
+    };
+
+    window.openQrLifecycleModal = function (qrId, mode) {
+        const cleanMode = mode === 'revoke' ? 'revoke' : 'extend';
+        const requiredPerm = cleanMode === 'revoke' ? 'qr.revoke' : 'qr.create';
+        if (window.LrsAuth && !window.LrsAuth.assertPermission(requiredPerm)) return;
+
+        const modal = document.getElementById('qrLifecycleModal');
+        if (!modal || !qrId) return;
+
+        document.getElementById('qr-lifecycle-target-id').value = qrId;
+        document.getElementById('qr-lifecycle-mode').value = cleanMode;
+        document.getElementById('qr-lifecycle-modal-id').textContent = qrId;
+        document.getElementById('qr-lifecycle-modal-title').textContent = cleanMode === 'revoke'
+            ? 'Cabut Tautan & QR Code'
+            : 'Perpanjang Masa Berlaku Tautan';
+
+        const extendFields = document.getElementById('qr-lifecycle-extend-fields');
+        const revokeFields = document.getElementById('qr-lifecycle-revoke-fields');
+        const submitBtn = document.getElementById('btn-qr-lifecycle-submit');
+        const reasonInput = document.getElementById('qr-lifecycle-revoke-reason');
+
+        if (extendFields) extendFields.classList.toggle('hidden', cleanMode === 'revoke');
+        if (revokeFields) revokeFields.classList.toggle('hidden', cleanMode !== 'revoke');
+        if (reasonInput) reasonInput.value = '';
+        if (submitBtn) {
+            submitBtn.textContent = cleanMode === 'revoke' ? 'Cabut Tautan Sekarang' : 'Simpan Perpanjangan';
+            submitBtn.className = cleanMode === 'revoke'
+                ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-all cursor-pointer'
+                : 'px-4 py-2 rounded-xl text-xs font-extrabold bg-[#003B73] hover:bg-[#002B54] text-white shadow-sm transition-all cursor-pointer';
+        }
+        onQrLifecyclePresetChange();
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    };
+
+    window.closeQrLifecycleModal = function () {
+        const modal = document.getElementById('qrLifecycleModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    };
+
+    window.onQrLifecyclePresetChange = function () {
+        const preset = document.getElementById('qr-lifecycle-preset')?.value || '7d';
+        const customWrap = document.getElementById('qr-lifecycle-custom-wrap');
+        const customDt = document.getElementById('qr-lifecycle-custom-dt');
+        if (customWrap) customWrap.classList.toggle('hidden', preset !== 'custom');
+        if (preset === 'custom' && customDt && !customDt.value) {
+            const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+            const wib = new Date(tomorrow.getTime() + 7 * 3600 * 1000);
+            const pad = (n) => String(n).padStart(2, '0');
+            customDt.value = `${wib.getUTCFullYear()}-${pad(wib.getUTCMonth() + 1)}-${pad(wib.getUTCDate())}T${pad(wib.getUTCHours())}:${pad(wib.getUTCMinutes())}`;
+        }
+    };
+
+    window.openActiveModalQrLifecycle = function (mode) {
+        if (!activeQrActivityId) return;
+        window.openQrLifecycleModal(activeQrActivityId, mode);
+    };
+
+    window.submitQrLifecycleForm = function (e) {
+        if (e) e.preventDefault();
+        const qrId = document.getElementById('qr-lifecycle-target-id')?.value || '';
+        const mode = document.getElementById('qr-lifecycle-mode')?.value || 'extend';
+        if (!qrId) return;
+
+        if (mode === 'revoke') {
+            const reason = document.getElementById('qr-lifecycle-revoke-reason')?.value.trim() || '';
+            if (!reason) {
+                showAdminToast('Mohon isi alasan pencabutan tautan untuk jejak audit.');
+                return;
+            }
+            window.revokeQrLink(qrId, reason);
+            window.closeQrLifecycleModal();
+            return;
+        }
+
+        const preset = document.getElementById('qr-lifecycle-preset')?.value || '7d';
+        const customDt = document.getElementById('qr-lifecycle-custom-dt')?.value || '';
+        const computed = window.LrsQrTracker?.computeExpiryIso
+            ? window.LrsQrTracker.computeExpiryIso(preset, customDt)
+            : { expires_at_ms: null };
+        if (preset === 'custom' && (!computed.expires_at_ms || computed.expires_at_ms <= Date.now())) {
+            showAdminToast('Mohon tentukan tanggal dan jam kedaluwarsa yang valid.');
+            return;
+        }
+        window.extendQrExpiry(qrId, preset, customDt);
+        window.closeQrLifecycleModal();
+    };
+
+    window.extendQrExpiry = function (qrId, preset, customDt) {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('qr.create')) return;
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        const idx = history.findIndex(h => (h.qr_id || '').toUpperCase() === String(qrId).toUpperCase() || h.id === qrId);
+        if (idx === -1) return;
+
+        const target = history[idx];
+        const oldExpiry = target.expires_at ? formatQrDateTimeWib(target.expires_at) : 'Permanen';
+        const oldRevoked = target.is_revoked ? 'Dicabut' : 'Aktif';
+
+        const computed = (window.LrsQrTracker && typeof window.LrsQrTracker.computeExpiryIso === 'function')
+            ? window.LrsQrTracker.computeExpiryIso(preset || '7d', customDt)
+            : { expiry_preset: preset || 'never', expires_at: null, expires_at_ms: null };
+
+        target.expires_at = computed.expires_at;
+        target.expires_at_ms = computed.expires_at_ms;
+        target.expiry_preset = computed.expiry_preset;
+        target.exp = computed.expires_at_ms;
+        target.is_revoked = false;
+        target.revoked_reason = null;
+        if (target.short_code && window.LrsQrTracker?.buildShortUrl) {
+            target.short_url = window.LrsQrTracker.buildShortUrl(target.short_code);
+            target.url = target.short_url;
+        } else {
+            try {
+                const updatedUrl = new URL(target.url, window.location.origin);
+                if (computed.expires_at_ms !== null && computed.expires_at_ms !== undefined) {
+                    updatedUrl.searchParams.set('exp', String(computed.expires_at_ms));
+                } else {
+                    updatedUrl.searchParams.delete('exp');
+                }
+                target.url = updatedUrl.toString();
+            } catch (error) {
+                console.error('Gagal memperbarui masa berlaku pada URL QR:', error);
+            }
+        }
+
+        localStorage.setItem('lrs_qr_history', JSON.stringify(history));
+        const newExpiryLabel = computed.expires_at ? formatQrDateTimeWib(computed.expires_at) : 'Permanen';
+        recordAdminAudit({
+            module: 'QR & Tautan',
+            action: 'Perpanjang Masa Berlaku QR',
+            target_ref: target.qr_id || qrId,
+            reason: `Perpanjangan masa berlaku tautan menjadi ${newExpiryLabel}`,
+            changes: [
+                { field: 'Batas Waktu', old_value: oldExpiry, new_value: newExpiryLabel },
+                { field: 'Status Keamanan', old_value: oldRevoked, new_value: 'Aktif' }
+            ]
+        });
+
+        renderQrHistoryTable();
+        renderProjectsTable();
+        if (activeQrActivityId) renderQrActivityModalContent(activeQrActivityId);
+        showAdminToast(`Masa berlaku ${target.qr_id || qrId} diperbarui (${newExpiryLabel}).`);
+    };
+
+    window.revokeQrLink = function (qrId, reason) {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('qr.revoke')) return;
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        const idx = history.findIndex(h => (h.qr_id || '').toUpperCase() === String(qrId).toUpperCase() || h.id === qrId);
+        if (idx === -1) return;
+
+        const target = history[idx];
+        const cleanReason = String(reason || 'Tautan dicabut oleh administrator.').trim();
+        target.is_revoked = true;
+        target.revoked_reason = cleanReason;
+
+        localStorage.setItem('lrs_qr_history', JSON.stringify(history));
+        recordAdminAudit({
+            module: 'QR & Tautan',
+            action: 'Cabut Tautan QR',
+            target_ref: target.qr_id || qrId,
+            reason: cleanReason,
+            changes: [{ field: 'Status Tautan', old_value: 'Aktif', new_value: `Dicabut (${cleanReason})` }]
+        });
+
+        renderQrHistoryTable();
+        renderProjectsTable();
+        if (activeQrActivityId) renderQrActivityModalContent(activeQrActivityId);
+        showAdminToast(`Tautan ${target.qr_id || qrId} berhasil dicabut.`);
     };
 
     /**
@@ -4433,6 +5266,8 @@
 
         const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
         const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
+        const qrHistory = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        renderQrRunningMonitoring();
         if (countBadge) countBadge.textContent = projects.length;
 
         if (projects.length === 0) {
@@ -4461,7 +5296,18 @@
         let html = '';
         pag.pageItems.forEach(p => {
             const isAktif = p.status === 'Aktif';
-            const relatedCount = surveys.filter(s => (s.project_name || '').toLowerCase() === (p.name || '').toLowerCase() || (s.project_code || '') === p.code).length;
+            const projectSurveys = getProjectSurveyRows(p, p, surveys);
+            const relatedCount = projectSurveys.length;
+            const qrCount = qrHistory.filter(item => {
+                const qrCode = String(item.contract_number || item.project_code || '').trim().toLowerCase();
+                const qrName = String(item.project_name || item.project || '').trim().toLowerCase();
+                const matchesProject = (qrCode && qrCode === String(p.code || '').trim().toLowerCase())
+                    || (qrName && qrName === String(p.name || '').trim().toLowerCase());
+                return matchesProject && getQrLifecycleMeta(item).key === 'active_link';
+            }).length;
+            const countA = projectSurveys.filter(survey => String(survey.category_id || '').toUpperCase() === 'A').length;
+            const countB = projectSurveys.filter(survey => String(survey.category_id || '').toUpperCase() === 'B').length;
+            const countC = projectSurveys.filter(survey => String(survey.category_id || '').toUpperCase() === 'C').length;
             const safeProjId = escapeHtml(p.id);
             html += `
                 <tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100 text-xs">
@@ -4480,6 +5326,14 @@
                     <td class="px-4 py-3.5 text-center font-bold text-[#003B73]">
                         ${relatedCount} Survei
                     </td>
+                    <td class="min-w-[220px] px-4 py-3.5 text-center">
+                        <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-700">${qrCount} QR Aktif</span>
+                        <div class="mt-1.5 flex flex-wrap justify-center gap-1 text-[10px] font-bold text-slate-600">
+                            <span class="rounded bg-slate-100 px-1.5 py-0.5">A: ${countA}</span>
+                            <span class="rounded bg-slate-100 px-1.5 py-0.5">B: ${countB}</span>
+                            <span class="rounded bg-slate-100 px-1.5 py-0.5">C: ${countC}</span>
+                        </div>
+                    </td>
                     <td class="px-4 py-3.5 text-center">
                         <span class="px-2.5 py-1 rounded-full text-[10px] font-black ${isAktif ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
                             ${escapeHtml(p.status || 'Aktif')}
@@ -4489,12 +5343,16 @@
                         <button type="button"
                                 data-id="${safeProjId}"
                                 onclick="openProjectModal(this.dataset.id)"
+                                data-permission="projects.manage"
+                                data-permission-mode="hide"
                                 class="text-blue-700 hover:underline font-bold mr-3 cursor-pointer">
                             Edit
                         </button>
                         <button type="button"
                                 data-id="${safeProjId}"
                                 onclick="deleteProject(this.dataset.id)"
+                                data-permission="projects.manage"
+                                data-permission-mode="hide"
                                 class="text-rose-600 hover:underline font-bold cursor-pointer">
                             Hapus
                         </button>
@@ -4504,9 +5362,13 @@
         });
 
         tbody.innerHTML = html;
+        if (window.LrsAuth && typeof window.LrsAuth.applyPermissions === 'function') {
+            window.LrsAuth.applyPermissions(tbody);
+        }
     }
 
     window.openProjectModal = function (id) {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('projects.manage')) return;
         const modal = document.getElementById('projectModal');
         if (!modal) return;
 
@@ -4554,6 +5416,7 @@
 
     window.saveProjectModal = function (e) {
         if (e) e.preventDefault();
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('projects.manage')) return;
         try {
             const id = document.getElementById('project-form-id')?.value;
             const code = (document.getElementById('project-form-contract') || document.getElementById('project-form-code'))?.value.trim();
@@ -4620,6 +5483,7 @@
     };
 
     window.deleteProject = function (id) {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('projects.manage')) return;
         if (!confirm('Hapus data proyek ini?')) return;
         const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
         const targetProj = projects.find(p => p.id === id);
@@ -4711,12 +5575,16 @@
                         <button type="button"
                                 data-id="${safePersId}"
                                 onclick="openPersonnelModal(this.dataset.id)"
+                                data-permission="projects.manage"
+                                data-permission-mode="hide"
                                 class="text-blue-700 hover:underline font-bold mr-3 cursor-pointer">
                             Edit
                         </button>
                         <button type="button"
                                 data-id="${safePersId}"
                                 onclick="deletePersonnel(this.dataset.id)"
+                                data-permission="projects.manage"
+                                data-permission-mode="hide"
                                 class="text-rose-600 hover:underline font-bold cursor-pointer">
                             Hapus
                         </button>
@@ -4726,9 +5594,13 @@
         });
 
         tbody.innerHTML = html;
+        if (window.LrsAuth && typeof window.LrsAuth.applyPermissions === 'function') {
+            window.LrsAuth.applyPermissions(tbody);
+        }
     }
 
     window.openPersonnelModal = function (id) {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('projects.manage')) return;
         const modal = document.getElementById('personnelModal');
         if (!modal) return;
 
@@ -4773,6 +5645,7 @@
 
     window.savePersonnelModal = function (e) {
         if (e) e.preventDefault();
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('projects.manage')) return;
         try {
             const id = document.getElementById('personnel-form-id')?.value;
             const name = document.getElementById('personnel-form-name')?.value.trim();
@@ -4833,6 +5706,7 @@
     };
 
     window.deletePersonnel = function (id) {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('projects.manage')) return;
         if (!confirm('Hapus personel ini?')) return;
         const personnel = JSON.parse(localStorage.getItem('lrs_personnel_data') || '[]');
         const targetPers = personnel.find(p => p.id === id);
@@ -4865,10 +5739,99 @@
         const isAudioEnabled = (settings.audio_notification_enabled !== false) && (settings.enable_sound !== false);
         if (soundToggle) soundToggle.checked = isAudioEnabled;
         if (waToggle) waToggle.checked = settings.enable_wa_simulation !== false;
+
+        loadRateLimitSettingsUi();
     }
+
+    function loadRateLimitSettingsUi() {
+        const rl = window.LRSRateLimiter;
+        if (!rl) return;
+        const cfg = rl.getConfig();
+        const ip = rl.getClientIp();
+
+        const elEnabled = document.getElementById('setting-rate-limit-enabled');
+        const elMax = document.getElementById('setting-rl-max-attempts');
+        const elWin = document.getElementById('setting-rl-window-seconds');
+        const elLoginMax = document.getElementById('setting-rl-login-max');
+        const elLoginWin = document.getElementById('setting-rl-login-window');
+        const elBlock = document.getElementById('setting-rl-block-seconds');
+        const elWhitelist = document.getElementById('setting-rl-whitelist');
+        const elIpText = document.getElementById('rate-limit-detected-ip');
+        const elSummary = document.getElementById('rate-limit-status-summary');
+        const elBlocksCount = document.getElementById('rate-limit-active-blocks-count');
+
+        if (elEnabled) elEnabled.checked = cfg.enabled !== false;
+        if (elMax) elMax.value = String(cfg.max_attempts);
+        if (elWin) elWin.value = String(cfg.window_seconds);
+        if (elLoginMax) elLoginMax.value = String(cfg.login_max_attempts);
+        if (elLoginWin) elLoginWin.value = String(cfg.login_window_seconds);
+        if (elBlock) elBlock.value = String(cfg.block_seconds);
+        if (elWhitelist) elWhitelist.value = (cfg.whitelist_ips || []).join(', ');
+        if (elIpText) elIpText.textContent = ip;
+
+        const allBlocks = rl.getAllActiveBlocks();
+        const currentIpBlocks = allBlocks.filter(b => b.ip === ip);
+        if (elBlocksCount) elBlocksCount.textContent = `${allBlocks.length} blokir aktif`;
+        if (elSummary) {
+            if (!cfg.enabled) {
+                elSummary.textContent = 'Proteksi Rate Limiting sedang dinonaktifkan.';
+            } else if (rl.isWhitelisted(ip, cfg)) {
+                elSummary.textContent = `IP ${ip} terdaftar dalam Whitelist (bebas pembatasan).`;
+            } else if (currentIpBlocks.length > 0) {
+                const maxRem = Math.max(...currentIpBlocks.map(b => b.remainingSeconds));
+                elSummary.textContent = `IP ${ip} sedang diblokir sementara (${rl.formatRemaining(maxRem, 'id')} tersisa).`;
+            } else {
+                elSummary.textContent = `Status IP ${ip}: Aman (tidak ada blokir aktif).`;
+            }
+        }
+    }
+
+    window.saveRateLimitSettings = function (e) {
+        if (e) e.preventDefault();
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('settings.manage')) return;
+        const rl = window.LRSRateLimiter;
+        if (!rl) return;
+
+        const oldCfg = rl.getConfig();
+        const nextCfg = rl.saveConfig({
+            enabled: Boolean(document.getElementById('setting-rate-limit-enabled')?.checked),
+            max_attempts: document.getElementById('setting-rl-max-attempts')?.value,
+            window_seconds: document.getElementById('setting-rl-window-seconds')?.value,
+            login_max_attempts: document.getElementById('setting-rl-login-max')?.value,
+            login_window_seconds: document.getElementById('setting-rl-login-window')?.value,
+            block_seconds: document.getElementById('setting-rl-block-seconds')?.value,
+            whitelist_ips: document.getElementById('setting-rl-whitelist')?.value || ''
+        });
+
+        recordAdminAudit({
+            module: 'Keamanan',
+            action: 'Ubah Konfigurasi Rate Limit',
+            target_ref: 'SYSTEM',
+            reason: `Pembaruan aturan pembatasan laju permintaan per IP (${nextCfg.enabled ? 'Aktif' : 'Nonaktif'})`,
+            changes: [
+                { field: 'Status Proteksi', old_value: oldCfg.enabled ? 'Aktif' : 'Nonaktif', new_value: nextCfg.enabled ? 'Aktif' : 'Nonaktif' },
+                { field: 'Batas Klien', old_value: `${oldCfg.max_attempts} / ${oldCfg.window_seconds}s`, new_value: `${nextCfg.max_attempts} / ${nextCfg.window_seconds}s` },
+                { field: 'Batas Login', old_value: `${oldCfg.login_max_attempts} / ${oldCfg.login_window_seconds}s`, new_value: `${nextCfg.login_max_attempts} / ${nextCfg.login_window_seconds}s` },
+                { field: 'Durasi Blokir', old_value: `${oldCfg.block_seconds}s`, new_value: `${nextCfg.block_seconds}s` }
+            ]
+        });
+
+        loadRateLimitSettingsUi();
+        showAdminToast('Konfigurasi proteksi Rate Limiting per IP berhasil disimpan.');
+    };
+
+    window.resetCurrentIpRateLimit = function () {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('settings.manage')) return;
+        const rl = window.LRSRateLimiter;
+        if (!rl) return;
+        const ip = rl.resetAllForCurrentIp();
+        loadRateLimitSettingsUi();
+        showAdminToast(`Blokir dan antrean rate limit untuk IP ${ip} telah direset.`);
+    };
 
     window.saveAdminTargetSetting = function (e) {
         if (e) e.preventDefault();
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('settings.manage')) return;
         try {
             const targetInput = document.getElementById('setting-target-score');
             const newTarget = parseFloat(targetInput?.value) || DEFAULT_TARGET_SCORE;
@@ -4896,6 +5859,7 @@
     };
 
     window.saveNotificationToggles = function () {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('settings.manage')) return;
         const soundToggle = document.getElementById('setting-toggle-sound');
         const waToggle = document.getElementById('setting-toggle-whatsapp') || document.getElementById('setting-toggle-wa');
 
@@ -5131,6 +6095,7 @@
     }
 
     function refreshAllAdminViews() {
+        migrateQrHistoryShortLinks();
         populateOverviewProjectFilter();
         populateSurveysProjectFilter();
         populateQrDropdowns();
@@ -5157,6 +6122,7 @@
     }
 
     window.confirmReloadDemoData = function () {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('settings.demo_reset')) return;
         if (!window.confirm('Muat Ulang Data Demo?\n\nSeluruh data transaksi (survei, keluhan, proyek, personel, QR, dan audit log) akan direset dan diisi ulang dengan data simulasi standar PT Len Railway Systems.\n\nLanjutkan?')) {
             return;
         }
@@ -5187,6 +6153,7 @@
     };
 
     window.confirmClearAllData = function () {
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('settings.demo_reset')) return;
         if (!window.confirm('Kosongkan Semua Data?\n\nSeluruh data transaksi (survei, keluhan, proyek, personel, QR, dan audit log) akan dihapus dari penyimpanan browser. Halaman tetap menampilkan Empty State saat di-refresh untuk keperluan pengujian.\n\nLanjutkan?')) {
             return;
         }
@@ -5512,6 +6479,8 @@
                     updateNotificationBell();
                     renderOverviewData();
                     renderSurveysTable();
+                    renderProjectsTable();
+                    renderQrRunningMonitoring();
                     if (window.LrsCsiEngine && typeof window.LrsCsiEngine.refresh === 'function') {
                         window.LrsCsiEngine.refresh();
                     }
@@ -5617,6 +6586,7 @@
                     }
 
                     renderQrHistoryTable();
+                    renderProjectsTable();
 
                     const activityModal = document.getElementById('qrActivityModal');
                     if (activityModal && !activityModal.classList.contains('hidden') && activeQrActivityId) {
@@ -5625,6 +6595,12 @@
                 } catch (err) {
                     console.error('Error saat menangani event storage riwayat QR:', err);
                 }
+            }
+
+            if (e.key === 'lrs_projects_data') {
+                populateQrDropdowns();
+                renderProjectsTable();
+                renderQrRunningMonitoring();
             }
         });
     }
@@ -5652,6 +6628,7 @@
      */
     document.addEventListener('DOMContentLoaded', function () {
         seedFallbackData();
+        migrateQrHistoryShortLinks();
         initSidebarState();
         initAutoplayAudioUnlock();
         initGeneralSurveyLinkCard();
@@ -5667,6 +6644,10 @@
         if (window.LrsCsiEngine && typeof window.LrsCsiEngine.refresh === 'function') {
             window.LrsCsiEngine.refresh();
         }
+        window.setInterval(function () {
+            renderQrHistoryTable();
+            renderProjectsTable();
+        }, 30000);
 
         // Tangani navigasi awal via hash
         window.addEventListener('hashchange', handleHashChange);

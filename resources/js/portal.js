@@ -22,6 +22,156 @@
     window.__lrs_portal_initialized = true;
 
     const MIN_REASON_LENGTH = 10;
+    let activeBlockedQrResult = null;
+    let lockedCategory = null;
+    let activeSurveyRateLimitResult = null;
+    let surveyRateLimitTimer = null;
+
+    function nowWibIso(dateInput) {
+        const d = dateInput ? new Date(dateInput) : new Date();
+        const safeMs = Number.isNaN(d.getTime()) ? Date.now() : d.getTime();
+        const wib = new Date(safeMs + 7 * 3600000);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${wib.getUTCFullYear()}-${pad(wib.getUTCMonth() + 1)}-${pad(wib.getUTCDate())}T${pad(wib.getUTCHours())}:${pad(wib.getUTCMinutes())}:${pad(wib.getUTCSeconds())}+07:00`;
+    }
+
+    function recordClientSecurityAudit(action, targetRef, reason, changes) {
+        try {
+            const logs = JSON.parse(localStorage.getItem('lrs_admin_audit_logs') || '[]');
+            const arr = Array.isArray(logs) ? logs : [];
+            arr.unshift({
+                id: `AUD-${Date.now()}-${String(Math.floor(1000 + Math.random() * 9000))}`,
+                timestamp: nowWibIso(),
+                actor: 'Portal Klien',
+                module: 'Keamanan',
+                action,
+                target_ref: targetRef || 'SYSTEM',
+                reason: reason || '-',
+                changes: Array.isArray(changes) ? changes : []
+            });
+            localStorage.setItem('lrs_admin_audit_logs', JSON.stringify(arr));
+        } catch (e) {}
+    }
+
+    function renderBlockedQrAccessPanel(access) {
+        activeBlockedQrResult = access;
+        const panel = document.getElementById('qr-access-blocked-panel');
+        if (!panel || !access || access.valid) return;
+        if (window.LrsQrTracker?.clearActiveQrSession) {
+            window.LrsQrTracker.clearActiveQrSession(access.qr_id);
+        }
+
+        const panelsContainer = document.querySelector('.panels-container');
+        if (panelsContainer) panelsContainer.classList.add('hidden');
+        const clientHeader = document.getElementById('client-header-section') || document.querySelector('main section:not(#qr-access-blocked-panel)');
+        if (clientHeader && clientHeader.id !== 'qr-access-blocked-panel') {
+            clientHeader.classList.add('hidden');
+        }
+        panel.classList.remove('hidden');
+
+        const isEn = currentLang === 'en';
+        const isRevoked = access.reason === 'revoked';
+        const isNotFound = access.reason === 'not_found';
+
+        const badge = document.getElementById('qr-blocked-badge');
+        const title = document.getElementById('qr-blocked-title');
+        const desc = document.getElementById('qr-blocked-desc');
+        const meta = document.getElementById('qr-blocked-meta');
+        const btnTxt = document.getElementById('qr-blocked-complaint-txt');
+        const verifyTxt = document.getElementById('qr-blocked-verify-txt');
+        const standardNote = document.getElementById('qr-blocked-standard-note');
+
+        if (badge) {
+            badge.textContent = isEn ? 'Link Access Restricted' : 'Akses Tautan Dibatasi';
+        }
+        if (title) {
+            title.textContent = isNotFound
+                ? (isEn ? 'Survey Link Was Not Found' : 'Tautan Survei Tidak Ditemukan')
+                : isRevoked
+                    ? (isEn ? 'Survey Link Has Been Revoked' : 'Tautan Survei Telah Dicabut')
+                    : (isEn ? 'Survey Link Has Expired' : 'Tautan Survei Telah Kedaluwarsa');
+        }
+        if (desc) {
+            if (isNotFound) {
+                desc.textContent = isEn
+                    ? 'This short QR link is not registered in this browser. Please request a valid link from your project PIC or contact us via the Complaint Center.'
+                    : 'Tautan QR singkat ini tidak terdaftar pada browser ini. Silakan minta tautan yang valid kepada PIC proyek atau hubungi Pusat Keluhan Klien.';
+            } else if (isRevoked) {
+                const reasonText = access.revoked_reason ? ` (${access.revoked_reason})` : '';
+                desc.textContent = isEn
+                    ? `This survey link or QR Code has been deactivated by the PT Len Railway Systems administrator${reasonText}. Access controls support document control and process integrity under ISO 9001 and the Anti-Bribery Management System (SMAP) ISO 37001. For assistance, please use our Complaint Center.`
+                    : `Tautan atau QR Code survei ini telah dicabut oleh administrator PT Len Railway Systems${reasonText}. Pembatasan akses mendukung pengendalian dokumen dan integritas proses sesuai ISO 9001 dan SMAP ISO 37001. Untuk bantuan, silakan gunakan Pusat Keluhan Klien.`;
+            } else {
+                desc.textContent = isEn
+                    ? 'The validity period for this survey link or QR Code has ended. Access controls support document control and process integrity under ISO 9001 and the Anti-Bribery Management System (SMAP) ISO 37001. Please request a fresh link from your project PIC or contact us via the Complaint Center.'
+                    : 'Masa berlaku tautan atau QR Code survei ini telah berakhir. Pembatasan akses mendukung pengendalian dokumen dan integritas proses sesuai ISO 9001 dan SMAP ISO 37001. Silakan minta tautan terbaru kepada PIC proyek atau hubungi Pusat Keluhan Klien.';
+            }
+        }
+        if (meta) {
+            const details = [];
+            if (access.qr_id) details.push(`QR ID: ${access.qr_id}`);
+            if (access.project_name) details.push(`${isEn ? 'Project' : 'Proyek'}: ${access.project_name}`);
+            if (access.contract_number) details.push(`${isEn ? 'Contract' : 'Kontrak'}: ${access.contract_number}`);
+            if (access.expires_at) {
+                try {
+                    details.push(`${isEn ? 'Expiry (WIB)' : 'Masa berlaku (WIB)'}: ${new Date(access.expires_at).toLocaleString(isEn ? 'en-GB' : 'id-ID', { timeZone: 'Asia/Jakarta' })}`);
+                } catch (_) {}
+            }
+            meta.textContent = details.join(' • ');
+            meta.classList.toggle('hidden', details.length === 0);
+        }
+        if (btnTxt) {
+            btnTxt.textContent = isEn ? 'Go to Complaint Center (/keluhan)' : 'Sampaikan via Pusat Keluhan (/keluhan)';
+        }
+        if (verifyTxt) verifyTxt.textContent = isEn ? 'Return to Verification' : 'Kembali ke Verifikasi';
+        if (standardNote) {
+            standardNote.textContent = isEn
+                ? 'This access control supports document control and process integrity under ISO 9001 and the Anti-Bribery Management System (SMAP) ISO 37001.'
+                : 'Pembatasan akses ini mendukung pengendalian dokumen dan integritas proses sesuai ISO 9001 dan SMAP ISO 37001.';
+        }
+    }
+
+    function showSurveyRateLimitBanner(rlResult) {
+        activeSurveyRateLimitResult = rlResult;
+        const alertBox = document.getElementById('survey-rate-limit-alert');
+        const titleEl = document.getElementById('survey-rate-limit-title');
+        const msgEl = document.getElementById('survey-rate-limit-msg');
+        if (!alertBox || !rlResult) return;
+
+        alertBox.classList.remove('hidden');
+
+        const updateText = () => {
+            const isEn = currentLang === 'en';
+            const nowMs = Date.now();
+            const remSec = rlResult.blockedUntilMs
+                ? Math.max(0, Math.ceil((rlResult.blockedUntilMs - nowMs) / 1000))
+                : 0;
+            if (remSec <= 0) {
+                if (surveyRateLimitTimer) {
+                    clearInterval(surveyRateLimitTimer);
+                    surveyRateLimitTimer = null;
+                }
+                alertBox.classList.add('hidden');
+                activeSurveyRateLimitResult = null;
+                return;
+            }
+            if (titleEl) {
+                titleEl.textContent = isEn ? 'Temporary Submission Limit Reached' : 'Batas Pengiriman Sementara Tercapai';
+            }
+            if (msgEl) {
+                const waitFmt = (window.LRSRateLimiter && typeof window.LRSRateLimiter.formatRemaining === 'function')
+                    ? window.LRSRateLimiter.formatRemaining(remSec, isEn ? 'en' : 'id')
+                    : `${remSec}s`;
+                msgEl.textContent = isEn
+                    ? `Too many submissions from IP ${rlResult.ip}. Please wait ${waitFmt} before submitting again.`
+                    : `Terlalu banyak pengiriman dari IP ${rlResult.ip}. Silakan tunggu ${waitFmt} sebelum mengirim kembali.`;
+            }
+        };
+
+        updateText();
+        if (surveyRateLimitTimer) clearInterval(surveyRateLimitTimer);
+        surveyRateLimitTimer = setInterval(updateText, 1000);
+    }
 
     // Metadata Kategori Sesuai PRD.md (3 Kategori, 21 Indikator Total) - Bilingual
     const CATEGORY_MAP = {
@@ -346,6 +496,50 @@
             .replace(/'/g, '&#39;');
     }
 
+    function updateQrCategoryLockUI() {
+        const banner = document.getElementById('qr-category-lock-banner');
+        const message = document.getElementById('qr-category-lock-message');
+        const category = lockedCategory ? CATEGORY_MAP[lockedCategory] : null;
+        const isLocked = Boolean(category);
+
+        if (banner) {
+            banner.classList.toggle('hidden', !isLocked);
+            banner.classList.toggle('flex', isLocked);
+        }
+        if (message && category) {
+            const name = currentLang === 'en' ? category.name_en : category.name_id;
+            message.textContent = currentLang === 'en'
+                ? `Survey category is locked to ${name} according to the project QR link.`
+                : `Kategori survei dikunci pada ${name} sesuai tautan QR proyek.`;
+        }
+
+        document.querySelectorAll('.category-select-card').forEach(card => {
+            const code = String(card.id || '').replace('cat-card-', '').toUpperCase();
+            const isOtherCategory = isLocked && code !== lockedCategory;
+            card.classList.toggle('pointer-events-none', isOtherCategory);
+            card.classList.toggle('opacity-50', isOtherCategory);
+            card.setAttribute('aria-disabled', isOtherCategory ? 'true' : 'false');
+            card.setAttribute('tabindex', isOtherCategory ? '-1' : '0');
+            const indicator = card.querySelector('.category-lock-indicator');
+            const lockLabel = indicator?.querySelector('.category-lock-label');
+            if (indicator) {
+                indicator.classList.toggle('hidden', !isOtherCategory);
+                indicator.classList.toggle('flex', isOtherCategory);
+            }
+            if (lockLabel) lockLabel.textContent = currentLang === 'en' ? 'Locked' : 'Terkunci';
+        });
+
+        const fillOtherButton = document.getElementById('btn-fill-other-category');
+        if (fillOtherButton) fillOtherButton.classList.toggle('hidden', isLocked);
+        const changeCategoryButton = document.getElementById('btn-change-category');
+        if (changeCategoryButton) {
+            changeCategoryButton.disabled = isLocked;
+            changeCategoryButton.classList.toggle('pointer-events-none', isLocked);
+            changeCategoryButton.classList.toggle('opacity-50', isLocked);
+            changeCategoryButton.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
+        }
+    }
+
     /**
      * Inisialisasi State Pertanyaan dari DOM
      */
@@ -625,6 +819,13 @@
         // Update progress bar label bila kategori aktif sudah dipilih
         updateCategoryProgress();
 
+        if (activeBlockedQrResult && !activeBlockedQrResult.valid) {
+            renderBlockedQrAccessPanel(activeBlockedQrResult);
+        }
+        if (activeSurveyRateLimitResult && activeSurveyRateLimitResult.blockedUntilMs > Date.now()) {
+            showSurveyRateLimitBanner(activeSurveyRateLimitResult);
+        }
+
         // Update preview status berkas jika ada
         const attachSizeEl = document.getElementById('attached-filesize');
         if (attachSizeEl && currentAttachmentName) {
@@ -715,6 +916,7 @@
         if (lblGenResp) lblGenResp.textContent = t.lblGeneralRespondent;
         if (inpGenResp) inpGenResp.placeholder = t.phGeneralRespondent;
 
+        updateQrCategoryLockUI();
         window.dispatchEvent(new CustomEvent('lrs:lang-changed', { detail: { lang: currentLang } }));
     };
 
@@ -745,6 +947,7 @@
      * LANGKAH 1 -> LANGKAH 2: Pilih Kategori Survei
      */
     window.selectCategory = function (catCode) {
+        if (lockedCategory && catCode !== lockedCategory) return;
         if (!CATEGORY_MAP[catCode]) return;
 
         activeCategoryId = catCode;
@@ -791,6 +994,7 @@
      * LANGKAH 2 -> LANGKAH 1: Tombol "Ganti Kategori"
      */
     window.backToCategorySelection = function () {
+        if (lockedCategory) return;
         const step1 = document.getElementById('survey-step-1-category');
         const step2 = document.getElementById('survey-step-2-form');
         const successContainer = document.getElementById('survey-success-container');
@@ -1007,6 +1211,7 @@
      */
     function validateActiveCategory() {
         if (!activeCategoryId) return false;
+        if (lockedCategory && activeCategoryId !== lockedCategory) return false;
 
         const activeCards = document.querySelectorAll(`#category-group-${activeCategoryId} .q-card`);
         let isValid = true;
@@ -1084,9 +1289,28 @@
         form.addEventListener('submit', function (e) {
             e.preventDefault();
 
+            const params = new URLSearchParams(window.location.search);
+            const activeQrId = window.LrsQrTracker ? window.LrsQrTracker.getActiveQrId() : (params.get('qr_id') || params.get('qr') || null);
+            if (activeQrId && window.LrsQrTracker && typeof window.LrsQrTracker.evaluateQrAccess === 'function') {
+                const qrAccess = window.LrsQrTracker.evaluateQrAccess(activeQrId);
+                if (!qrAccess.valid) {
+                    recordClientSecurityAudit(
+                        qrAccess.reason === 'revoked' ? 'Blokir Akses QR Dicabut' : 'Blokir Akses QR Kedaluwarsa',
+                        activeQrId,
+                        `Pengiriman survei dibatalkan (${qrAccess.reason})`
+                    );
+                    renderBlockedQrAccessPanel(qrAccess);
+                    return;
+                }
+            }
+
             if (!activeCategoryId) {
                 window.showToast('⚠️', (currentLang === 'en' ? 'Select Category' : 'Pilih Kategori'), (currentLang === 'en' ? 'Please select a survey category first.' : 'Silakan pilih kategori survei terlebih dahulu.'), '#DC2626');
                 window.backToCategorySelection();
+                return;
+            }
+            if (lockedCategory && activeCategoryId !== lockedCategory) {
+                window.selectCategory(lockedCategory);
                 return;
             }
 
@@ -1096,9 +1320,21 @@
             }
 
             // Ambil sesi aktif pengguna dari localStorage (Zero-Login session)
-            const params = new URLSearchParams(window.location.search);
             const isGeneralQuery = params.get('mode') === 'general';
-            const activeQrId = window.LrsQrTracker ? window.LrsQrTracker.getActiveQrId() : (params.get('qr_id') || null);
+
+            if (window.LRSRateLimiter && typeof window.LRSRateLimiter.consume === 'function') {
+                const rlRes = window.LRSRateLimiter.consume('survey_submit', null, { detail: activeCategoryId });
+                if (!rlRes.allowed) {
+                    showSurveyRateLimitBanner(rlRes);
+                    window.showToast(
+                        '',
+                        (currentLang === 'en' ? 'Rate Limit Active' : 'Batas Pengiriman IP'),
+                        (currentLang === 'en' ? rlRes.messageEn : rlRes.messageId),
+                        '#DC2626'
+                    );
+                    return;
+                }
+            }
             let respondentId = 'PIC-001';
             let projectName = 'Proyek Dummy';
             let projectCode = '';
@@ -1190,7 +1426,7 @@
                 survey_source: surveySource,
                 project_code: projectCode || (surveySource === 'general' ? 'GENERAL' : ''),
                 project_name: projectName,
-                category_id: activeCategoryId,
+                category_id: lockedCategory || activeCategoryId,
                 category_name: categoryName,
                 language: currentLang,
                 accompanying_personnel: personnelName,
@@ -1404,6 +1640,7 @@
      * Aksi Tombol Sukses: "Isi Kategori Lain"
      */
     window.actionFillOtherCategory = function () {
+        if (lockedCategory) return;
         const step1 = document.getElementById('survey-step-1-category');
         const step2 = document.getElementById('survey-step-2-form');
         const successContainer = document.getElementById('survey-success-container');
@@ -1778,27 +2015,115 @@
     function checkUrlQueryParams() {
         try {
             const params = new URLSearchParams(window.location.search);
-            const mode = params.get('mode');
-            const proyek = params.get('proyek');
-            const personel = params.get('personel');
-            const kategori = params.get('kategori');
+            const tracker = window.LrsQrTracker;
+            const shortCode = params.get('short_code');
+            const shortRecord = shortCode && tracker?.findQrRecordByShortCode
+                ? tracker.findQrRecordByShortCode(shortCode)
+                : null;
+            const projectName = params.get('prj') || shortRecord?.project_name || shortRecord?.project || '';
+            const contractNumber = params.get('ctr') || params.get('proyek')
+                || shortRecord?.contract_number || shortRecord?.project_code || '';
+            const projectClient = params.get('cln') || shortRecord?.client_name || '';
+            const personel = params.get('pic') || params.get('personel')
+                || shortRecord?.pic_name || shortRecord?.personnel_name || shortRecord?.personnel || '';
+            const kategori = params.get('category') || params.get('kategori')
+                || shortRecord?.category_id || shortRecord?.category || '';
             const lang = params.get('lang');
-            let qrId = params.get('qr_id');
-
-            // Default qr_id ke QR-GENERAL jika membuka mode=general tanpa parameter qr_id eksplisit
-            if (mode === 'general' && !qrId) {
+            const urlQrId = params.get('qr_id') || params.get('qr');
+            let qrId = shortRecord?.qr_id || urlQrId;
+            if (!qrId && (params.get('mode') === 'general' || shortRecord?.qr_type === 'general')) {
                 qrId = 'QR-GENERAL';
-            }
-
-            if (qrId && window.LrsQrTracker) {
-                window.LrsQrTracker.trackQrOpened(qrId);
             }
 
             if (lang && (lang === 'en' || lang === 'id')) {
                 window.setLanguage(lang);
             }
 
-            if (mode === 'general') {
+            const fallbackExpiry = params.get('exp') || params.get('expires_at');
+            if (shortCode && !shortRecord && !urlQrId) {
+                const fallbackExpiryMs = fallbackExpiry
+                    ? (Number.isFinite(Number(fallbackExpiry))
+                        ? (Number(fallbackExpiry) < 100000000000 ? Number(fallbackExpiry) * 1000 : Number(fallbackExpiry))
+                        : new Date(fallbackExpiry).getTime())
+                    : Number.NaN;
+                if (Number.isFinite(fallbackExpiryMs) && fallbackExpiryMs <= Date.now()) {
+                    recordClientSecurityAudit(
+                        'Blokir Akses QR Kedaluwarsa',
+                        shortCode,
+                        'Akses short URL kedaluwarsa diblokir menggunakan parameter fallback.'
+                    );
+                    renderBlockedQrAccessPanel({
+                        hasQr: true,
+                        exists: false,
+                        valid: false,
+                        reason: 'expired',
+                        qr_id: shortCode,
+                        item: null,
+                        expires_at: new Date(fallbackExpiryMs).toISOString(),
+                        expires_at_ms: fallbackExpiryMs,
+                        revoked_reason: null
+                    });
+                    return;
+                }
+                const notFound = {
+                    hasQr: true,
+                    exists: false,
+                    valid: false,
+                    reason: 'not_found',
+                    qr_id: shortCode,
+                    item: null,
+                    expires_at: null,
+                    revoked_reason: null
+                };
+                recordClientSecurityAudit('Blokir Short URL Tidak Ditemukan', shortCode, 'Kode short URL tidak memiliki pasangan di lrs_qr_history.');
+                renderBlockedQrAccessPanel(notFound);
+                return;
+            }
+
+            const effectiveQrId = qrId || tracker?.getActiveQrId?.();
+            const record = shortRecord || (effectiveQrId ? tracker?.findQrRecord?.(effectiveQrId) : null);
+            if (effectiveQrId && tracker?.evaluateQrAccess) {
+                const qrAccess = tracker.evaluateQrAccess(effectiveQrId, fallbackExpiry);
+                if (!qrAccess.valid) {
+                    recordClientSecurityAudit(
+                        qrAccess.reason === 'revoked' ? 'Blokir Akses QR Dicabut' : 'Blokir Akses QR Kedaluwarsa',
+                        effectiveQrId,
+                        `Akses formulir survei diblokir otomatis (${qrAccess.reason})`
+                    );
+                    renderBlockedQrAccessPanel(qrAccess);
+                    return;
+                }
+            }
+
+            const rawCategory = String(kategori || '').trim().toUpperCase();
+            const resolvedMode = params.get('mode') || record?.mode
+                || ((record?.qr_type || params.get('type')) === 'general' ? 'general' : 'project');
+            const isGeneralMode = resolvedMode === 'general'
+                || record?.qr_type === 'general'
+                || String(effectiveQrId || '').toUpperCase() === 'QR-GENERAL';
+            lockedCategory = !isGeneralMode && ['A', 'B', 'C'].includes(rawCategory) ? rawCategory : null;
+            const metadata = {
+                ...(record || {}),
+                qr_id: effectiveQrId,
+                project_name: projectName || record?.project_name || record?.project || '',
+                contract_number: contractNumber || record?.contract_number || record?.project_code || '',
+                project_code: contractNumber || record?.project_code || '',
+                client_name: projectClient || record?.client_name || '',
+                pic_name: personel || record?.pic_name || record?.personnel_name || '',
+                category_id: rawCategory ? (rawCategory === 'ALL' ? 'all' : rawCategory) : (record?.category_id || 'all'),
+                category: rawCategory,
+                mode: resolvedMode,
+                qr_type: record?.qr_type || params.get('type') || (isGeneralMode ? 'general' : 'project'),
+                locked_category: lockedCategory
+            };
+
+            if (effectiveQrId && tracker?.hydrateProjectSession) {
+                tracker.hydrateProjectSession(effectiveQrId, metadata);
+                tracker.trackQrOpened(effectiveQrId);
+            }
+            updateQrCategoryLockUI();
+
+            if (isGeneralMode) {
                 const generalCard = document.getElementById('general-mode-identity-card');
                 if (generalCard) generalCard.classList.remove('hidden');
 
@@ -1810,7 +2135,7 @@
                 const wasGeneral = session.survey_source === 'general' || session.project_code === 'GENERAL';
                 session.survey_source = 'general';
                 session.project_code = 'GENERAL';
-                if (qrId) session.qr_id = qrId;
+                if (effectiveQrId) session.qr_id = effectiveQrId;
                 if (!session.respondent_id || !String(session.respondent_id).startsWith('PIC-GEN-')) {
                     session.respondent_id = 'PIC-GEN-' + String(Math.floor(100 + Math.random() * 900));
                 }
@@ -1828,33 +2153,43 @@
                 }
                 if (inpInst && session.client_institution) inpInst.value = session.client_institution;
                 if (inpResp && session.client_name) inpResp.value = session.client_name;
-            } else if (proyek || personel || qrId) {
+            } else if (projectName || contractNumber || projectClient || personel || effectiveQrId) {
                 let session = {};
                 try {
                     session = JSON.parse(localStorage.getItem('lrs_active_session') || '{}');
                 } catch (e) {}
 
-                if (proyek) {
+                if (projectName || contractNumber) {
                     session.survey_source = 'contract';
-                    session.projectName = proyek;
-                    session.project_name = proyek;
-                    session.project_code = proyek;
+                    session.projectName = projectName || contractNumber;
+                    session.project_name = projectName || session.project_name || contractNumber;
+                    session.project_code = contractNumber || session.project_code || '';
+                    session.contract_number = contractNumber || session.contract_number || '';
+                }
+                if (projectClient) {
+                    session.client_name = projectClient;
+                    session.client_institution = projectClient;
                 }
                 if (personel) {
                     session.accompanying_personnel = personel;
                     session.personnel_name = personel;
                 }
-                if (qrId) {
-                    session.qr_id = qrId;
+                if (effectiveQrId) {
+                    session.qr_id = effectiveQrId;
                 }
+                session.category_id = metadata.category_id;
+                session.locked_category = lockedCategory;
+                session.mode = resolvedMode;
                 localStorage.setItem('lrs_active_session', JSON.stringify(session));
 
                 const projEl = document.getElementById('session-project-name');
-                if (projEl && proyek) projEl.textContent = proyek;
+                if (projEl && projectName) projEl.textContent = projectName;
             }
 
-            if (kategori && CATEGORY_MAP[kategori]) {
-                window.selectCategory(kategori);
+            if (lockedCategory) {
+                window.selectCategory(lockedCategory);
+            } else if (kategori && CATEGORY_MAP[String(kategori).toUpperCase()]) {
+                window.selectCategory(String(kategori).toUpperCase());
             }
         } catch (e) {
             console.error('Error saat memeriksa parameter query URL:', e);

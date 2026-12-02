@@ -181,6 +181,8 @@
             <button type="submit"
                     form="form-edit-survey-metadata"
                     id="btn-save-edit-metadata"
+                    data-permission="surveys.edit_metadata"
+                    data-permission-mode="disable"
                     disabled
                     class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-extrabold text-white bg-[#003B73] hover:bg-[#002B54] shadow-sm shadow-[#003B73]/25 transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Ringkasan Kepuasan & Layanan · PT Len Railway Systems')
 
@@ -45,7 +45,7 @@
 </style>
 @endpush
 
-@section('content')
+@section('admin_content')
 <div class="min-h-screen bg-transparent text-slate-800 antialiased selection:bg-[#003B73] selection:text-white flex flex-col justify-between w-full relative">
 
     {{-- =========================================================================
@@ -115,6 +115,8 @@
             <button type="button"
                     id="tab-btn-ringkasan"
                     data-tab-name="ringkasan"
+                    data-permission="dashboard.view"
+                    data-permission-mode="hide"
                     onclick="switchAdminSection('ringkasan'); onSidebarNavClick();"
                     title="Ringkasan Kepuasan & Layanan"
                     class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all bg-[#003B73] text-white shadow-xs flex items-center gap-3 cursor-pointer group text-left">
@@ -126,6 +128,8 @@
             <button type="button"
                     id="tab-btn-data-survei"
                     data-tab-name="data-survei"
+                    data-permission="surveys.view"
+                    data-permission-mode="hide"
                     onclick="switchAdminSection('data-survei'); onSidebarNavClick();"
                     title="Rekap Data Survei Kepuasan"
                     class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center justify-between gap-3 cursor-pointer group text-left overflow-visible">
@@ -145,6 +149,8 @@
             <button type="button"
                     id="tab-btn-keluhan"
                     data-tab-name="keluhan"
+                    data-permission="complaints.view"
+                    data-permission-mode="hide"
                     onclick="switchAdminSection('keluhan'); onSidebarNavClick();"
                     title="Daftar & Progres Keluhan"
                     class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center justify-between gap-3 cursor-pointer group text-left overflow-visible">
@@ -164,6 +170,8 @@
             <button type="button"
                     id="tab-btn-qr-tautan"
                     data-tab-name="qr-tautan"
+                    data-permission="qr.view"
+                    data-permission-mode="hide"
                     onclick="switchAdminSection('qr-tautan'); onSidebarNavClick();"
                     title="Generator QR Code & Tautan Survei"
                     class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center gap-3 cursor-pointer group text-left">
@@ -175,6 +183,8 @@
             <button type="button"
                     id="tab-btn-proyek-personel"
                     data-tab-name="proyek-personel"
+                    data-permission="projects.view"
+                    data-permission-mode="hide"
                     onclick="switchAdminSection('proyek-personel'); onSidebarNavClick();"
                     title="Kelola Proyek & Personel Pendamping"
                     class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center gap-3 cursor-pointer group text-left">
@@ -192,6 +202,8 @@
             <button type="button"
                     id="tab-btn-pengaturan"
                     data-tab-name="pengaturan"
+                    data-permission="settings.manage,audit.view"
+                    data-permission-mode="hide"
                     onclick="switchAdminSection('pengaturan'); onSidebarNavClick();"
                     title="Pengaturan & Target Perusahaan"
                     class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center gap-3 cursor-pointer group text-left">
@@ -200,19 +212,24 @@
             </button>
         </nav>
 
-        {{-- Footer Sidebar: Quick Status & Portal Klien Link --}}
+        {{-- Footer Sidebar: Profil Pengguna RBAC, Logout & Portal Klien Link --}}
         <div class="p-3 border-t border-slate-100 bg-slate-50/70 space-y-2 shrink-0">
-
-            {{-- Link Portal Klien --}}
-            <a href="{{ route('form') }}"
-               target="_blank"
-               rel="noopener"
-               title="Buka Formulir Klien di Tab Baru"
-               class="flex items-center gap-2.5 w-full p-2.5 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200/80 hover:text-[#003B73] hover:border-blue-200 hover:bg-blue-50/50 transition-all shadow-2xs group">
-                <x-ri-global-line class="w-4 h-4 shrink-0 text-[#003B73]" />
-                <span class="sidebar-nav-text whitespace-nowrap overflow-hidden transition-all duration-200 truncate">Portal Klien</span>
-                <x-ri-external-link-line class="w-3.5 h-3.5 text-slate-400 group-hover:text-[#003B73] ml-auto shrink-0 sidebar-text-group transition-colors" />
-            </a>
+            <div class="sidebar-bottom-full rounded-xl bg-white border border-slate-200/80 p-2.5 space-y-1.5 shadow-2xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="sidebar-active-user-name" class="text-[11px] font-extrabold text-slate-800 truncate">Admin Portal</span>
+                    <span id="sidebar-active-user-role" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-blue-50 text-[#003B73] border border-blue-200 shrink-0">Super Admin</span>
+                </div>
+                <div id="admin-active-user-email" class="text-[10px] font-mono text-slate-400 truncate">-</div>
+            </div>
+            <button type="button"
+                    onclick="window.LrsAuth && window.LrsAuth.logout(true)"
+                    title="Keluar dari Sesi Portal Admin"
+                    class="flex items-center justify-center lg:justify-start gap-2.5 w-full p-2.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50/70 hover:bg-rose-100 border border-rose-200/80 transition-all shadow-2xs cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                <span class="sidebar-nav-text whitespace-nowrap overflow-hidden transition-all duration-200 truncate">Keluar (Logout)</span>
+            </button>
         </div>
 
         {{-- Mobile Drawer Compatibility Helper Container for Tests --}}
@@ -266,9 +283,8 @@
                     </div>
                 </div>
 
-                {{-- Kanan: Target Badge, Notifikasi Lonceng, Portal Klien --}}
+                {{-- Kanan: Notifikasi --}}
                 <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                    {{-- Target Kepuasan Badge --}}
                     {{-- Ikon Lonceng Notifikasi & Dropdown Antar-Tab --}}
                     <div class="relative" id="notification-bell-wrapper">
                         <button type="button"
@@ -354,6 +370,7 @@
                             </div>
                         </div>
                     </div>
+
                 </div>
             </div>
         </header>
@@ -419,9 +436,18 @@
         @vite(['resources/js/admin-exceljs.js'])
     @endif
 
-    {{-- Script Modular Seeder Demo, Global Audit Log, Notification Center, Perhitungan CSI, Generator Laporan, Editor Metadata & Interaktivitas Admin --}}
+    {{-- Script Modular Seeder Demo, Rate Limiter, Global Audit Log, Auth RBAC, Notification Center, Perhitungan CSI, Generator Laporan, Editor Metadata & Interaktivitas Admin --}}
     <script src="{{ asset('js/admin/demo-seeder.js') }}"></script>
+    <script src="{{ asset('js/rate-limiter.js') }}"></script>
     <script src="{{ asset('js/admin/audit-log.js') }}"></script>
+    <script src="{{ asset('js/auth-rbac.js') }}"></script>
+    <script>
+        if (window.LrsAuth && window.LrsAuth.requireAuth()) {
+            window.LrsAuth.renderAdminUserProfileUi();
+            window.LrsAuth.applyPermissions();
+        }
+    </script>
+    <script src="{{ asset('js/qr-tracker.js') }}"></script>
     <script src="{{ asset('js/admin/notification-center.js') }}"></script>
     <script src="{{ asset('js/admin/csi-engine.js') }}"></script>
     <script src="{{ asset('js/admin/report-generator.js') }}"></script>

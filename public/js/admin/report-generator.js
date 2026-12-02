@@ -1075,13 +1075,17 @@
             </colgroup>
             <thead>
                 <tr>
-                    <th class="left">Kategori</th>
-                    <th>Responden Bulan Ini</th>
-                    <th>Responden Akumulasi</th>
+                    <th rowspan="2" class="left">Kategori</th>
+                    <th colspan="3">JUMLAH RESPONDEN</th>
+                    <th colspan="2">KUOTA MINIMAL (3)</th>
+                    <th rowspan="2">CSI (%)</th>
+                </tr>
+                <tr class="sub-head">
+                    <th>Bulan Ini</th>
+                    <th>Akumulasi (s/d Bln Ini)</th>
                     <th>Total Responden</th>
-                    <th>Minimal Disyaratkan</th>
+                    <th>Minimal Disyaratkan (3)</th>
                     <th>Kekurangan / Selisih</th>
-                    <th>CSI (%)</th>
                 </tr>
             </thead>
             <tbody>
@@ -1559,23 +1563,55 @@
         }
     }
 
-    function appendExcelSignatureBlock(ws, startRow) {
+    function appendExcelSignatureBlock(ws, startRow, totalCols, preparedBy) {
+        const spans = (totalCols === 9)
+            ? [['A', 'C', 1], ['D', 'F', 4], ['G', 'I', 7]]
+            : [['A', 'B', 1], ['C', 'E', 3], ['F', 'G', 6]];
+        const colCount = totalCols === 9 ? 9 : 7;
+
+        const labels = [
+            { title: 'Disusun Oleh', sub: preparedBy || 'Tim Sistem Manajemen' },
+            { title: 'Diperiksa Oleh', sub: 'Quality Assurance / MR' },
+            { title: 'Disetujui Oleh', sub: 'Manajemen PT Len Railway Systems' }
+        ];
+
         const titleRow = ws.getRow(startRow);
-        titleRow.getCell(1).value = 'Disusun Oleh (Tim Sistem Manajemen)';
-        titleRow.getCell(3).value = 'Diperiksa Oleh (QA / MR)';
-        titleRow.getCell(5).value = 'Disetujui Oleh (Manajemen PT LRS)';
-        [1, 3, 5].forEach(col => {
-            const c = titleRow.getCell(col);
-            c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF003B73' } };
-            c.alignment = { horizontal: 'center', vertical: 'middle' };
+        const subRow = ws.getRow(startRow + 1);
+        const spaceRow = ws.getRow(startRow + 2);
+        const lineRow = ws.getRow(startRow + 3);
+
+        titleRow.height = 20;
+        subRow.height = 18;
+        spaceRow.height = 34;
+        lineRow.height = 20;
+
+        spans.forEach(([sCol, eCol, startIdx], i) => {
+            ws.mergeCells(`${sCol}${startRow}:${eCol}${startRow}`);
+            ws.mergeCells(`${sCol}${startRow + 1}:${eCol}${startRow + 1}`);
+            ws.mergeCells(`${sCol}${startRow + 2}:${eCol}${startRow + 2}`);
+            ws.mergeCells(`${sCol}${startRow + 3}:${eCol}${startRow + 3}`);
+
+            const tCell = titleRow.getCell(startIdx);
+            tCell.value = labels[i].title;
+            tCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF003B73' } };
+            tCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+            tCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+            const sCell = subRow.getCell(startIdx);
+            sCell.value = labels[i].sub;
+            sCell.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF475569' } };
+            sCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+            const lCell = lineRow.getCell(startIdx);
+            lCell.value = '( ______________________ )';
+            lCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+            lCell.alignment = { horizontal: 'center', vertical: 'middle' };
         });
-        ws.getRow(startRow + 1).height = 32;
-        const lineRow = ws.getRow(startRow + 2);
-        [1, 3, 5].forEach(col => {
-            const c = lineRow.getCell(col);
-            c.value = '( ______________________ )';
-            c.font = { name: 'Calibri', size: 10, bold: true };
-            c.alignment = { horizontal: 'center', vertical: 'middle' };
+
+        [titleRow, subRow, spaceRow, lineRow].forEach(row => {
+            for (let c = 1; c <= colCount; c++) {
+                row.getCell(c).border = XL_BORDER_THIN;
+            }
         });
     }
 
@@ -1621,10 +1657,27 @@
 
         rIdx++;
         styleExcelSectionBar(ws, rIdx++, 'G', 'BAGIAN 1 — CUSTOMER SATISFACTION INDEX (CSI)');
-        const hRow1 = ws.getRow(rIdx++);
-        hRow1.values = ['Kategori', 'Responden Bulan Ini', 'Responden Akumulasi', 'Total Responden', 'Minimal Disyaratkan', 'Kekurangan / Selisih', 'CSI (%)'];
-        applyExcelRowStyle(hRow1, 7, { isHeader: true });
-        hRow1.height = 24;
+        const hGroupRowIdx = rIdx++;
+        const hSubRowIdx = rIdx++;
+        const hGroupRow = ws.getRow(hGroupRowIdx);
+        const hSubRow = ws.getRow(hSubRowIdx);
+        hGroupRow.getCell(1).value = 'Kategori';
+        hGroupRow.getCell(2).value = 'JUMLAH RESPONDEN';
+        hGroupRow.getCell(5).value = 'KUOTA MINIMAL (3)';
+        hGroupRow.getCell(7).value = 'CSI (%)';
+        hSubRow.getCell(2).value = 'Bulan Ini';
+        hSubRow.getCell(3).value = 'Akumulasi (s/d Bln Ini)';
+        hSubRow.getCell(4).value = 'Total Responden';
+        hSubRow.getCell(5).value = 'Minimal Disyaratkan (3)';
+        hSubRow.getCell(6).value = 'Kekurangan / Selisih';
+        applyExcelRowStyle(hGroupRow, 7, { isHeader: true });
+        applyExcelRowStyle(hSubRow, 7, { isHeader: true, subHeader: true });
+        ws.mergeCells(`A${hGroupRowIdx}:A${hSubRowIdx}`);
+        ws.mergeCells(`B${hGroupRowIdx}:D${hGroupRowIdx}`);
+        ws.mergeCells(`E${hGroupRowIdx}:F${hGroupRowIdx}`);
+        ws.mergeCells(`G${hGroupRowIdx}:G${hSubRowIdx}`);
+        hGroupRow.height = 22;
+        hSubRow.height = 24;
 
         data.categoryRows.forEach((cat, idx) => {
             const row = ws.getRow(rIdx++);
@@ -1664,19 +1717,61 @@
         totRow.getCell(7).alignment = { horizontal: 'right', vertical: 'middle' };
 
         rIdx++;
-        // Blok Akumulasi & Interpretasi
-        const accTitleRow = ws.getRow(rIdx++);
-        accTitleRow.getCell(1).value = 'Skor Akumulasi CSI';
-        accTitleRow.getCell(2).value = data.kpi.hasSurveyData ? data.kpi.csiScore / 100 : 'NIHIL';
-        if (data.kpi.hasSurveyData) accTitleRow.getCell(2).numFmt = '0.00%';
-        accTitleRow.getCell(3).value = data.kpi.interpretation.upper;
-        ws.mergeCells(`D${rIdx - 1}:G${rIdx - 1}`);
-        accTitleRow.getCell(4).value = 'Skala Interpretasi: 86-100% Sangat Memuaskan | 71-85,99% Memuaskan | 51-70,99% Kurang Memuaskan | 26-50,99% Tidak Memuaskan | 0-25,99% Sangat Tidak Memuaskan';
-        applyExcelRowStyle(accTitleRow, 7, {});
-        accTitleRow.getCell(1).font = { name: 'Calibri', size: 10, bold: true };
-        accTitleRow.getCell(2).font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF003B73' } };
-        setTierFill(accTitleRow.getCell(3), data.kpi.interpretation.tier);
-        accTitleRow.height = 28;
+        // Blok 3 Kolom: Metode Perhitungan (A:B), Skor Akumulasi CSI (C:D), Tabel Interpretasi 5-Tingkat (E:G)
+        const accStart = rIdx;
+        const accHeadRow = ws.getRow(accStart);
+        ws.mergeCells(`A${accStart}:B${accStart}`);
+        ws.mergeCells(`C${accStart}:D${accStart}`);
+        ws.mergeCells(`E${accStart}:G${accStart}`);
+        accHeadRow.getCell(1).value = 'METODE PERHITUNGAN CSI';
+        accHeadRow.getCell(3).value = 'AKUMULASI CSI PROYEK';
+        accHeadRow.getCell(5).value = 'INTERPRETASI CSI PT LRS';
+        applyExcelRowStyle(accHeadRow, 7, { isHeader: true, subHeader: true });
+        accHeadRow.height = 22;
+
+        // Isi baris 1-5 untuk tabel interpretasi di E:G, dan merge A:B serta C:D sepanjang 5 baris
+        const interpRowsCount = CSI_INTERPRETATION_SCALE.length;
+        for (let idx = 0; idx < interpRowsCount; idx++) {
+            const tier = CSI_INTERPRETATION_SCALE[idx];
+            const row = ws.getRow(accStart + 1 + idx);
+            ws.mergeCells(`E${accStart + 1 + idx}:F${accStart + 1 + idx}`);
+            row.getCell(5).value = tier.range;
+            row.getCell(7).value = tier.label;
+            applyExcelRowStyle(row, 7, { zebra: idx % 2 === 1 });
+            row.getCell(5).alignment = { horizontal: 'center', vertical: 'middle' };
+            row.getCell(7).alignment = { horizontal: 'center', vertical: 'middle' };
+            if (tier.label.toUpperCase() === data.kpi.interpretation.upper) {
+                setTierFill(row.getCell(5), tier.tier);
+                setTierFill(row.getCell(7), tier.tier);
+            }
+            row.height = 20;
+        }
+
+        const accEnd = accStart + interpRowsCount;
+        ws.mergeCells(`A${accStart + 1}:B${accEnd}`);
+        const methodCell = ws.getCell(`A${accStart + 1}`);
+        methodCell.value = 'Skala 1–5 untuk Tingkat Kepentingan (I) & Tingkat Kepuasan (S).\nRumus: CSI (%) = Σ(I × S) / Σ(I).\nSub-skor K3L diekstrak dari indikator K3L/APD (B8–B11) tanpa mengubah bobot CSI total.';
+        methodCell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+        methodCell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF334155' } };
+
+        ws.mergeCells(`C${accStart + 1}:D${accEnd - 1}`);
+        const scoreCell = ws.getCell(`C${accStart + 1}`);
+        if (data.kpi.hasSurveyData) {
+            scoreCell.value = data.kpi.csiScore / 100;
+            scoreCell.numFmt = '0.00%';
+        } else {
+            scoreCell.value = 'NIHIL';
+        }
+        scoreCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        scoreCell.font = { name: 'Calibri', size: 18, bold: true, color: { argb: 'FF003B73' } };
+
+        ws.mergeCells(`C${accEnd}:D${accEnd}`);
+        const badgeCell = ws.getCell(`C${accEnd}`);
+        badgeCell.value = data.kpi.interpretation.upper;
+        badgeCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        setTierFill(badgeCell, data.kpi.interpretation.tier);
+
+        rIdx = accEnd + 1;
 
         rIdx++;
         styleExcelSectionBar(ws, rIdx++, 'G', 'BAGIAN 2 — CUSTOMER COMPLAINT MONITORING');
@@ -1766,7 +1861,7 @@
             applyExcelRowStyle(row, 7, {});
         });
 
-        appendExcelSignatureBlock(ws, rIdx + 1);
+        appendExcelSignatureBlock(ws, rIdx + 1, 7, data.preparedBy);
 
         // SHEET 2: MATRIKS CSI DETAIL INDIKATOR (A1-C5)
         const ws2 = wb.addWorksheet('Matriks CSI (A1-C5)', {
@@ -2072,7 +2167,7 @@
             applyExcelRowStyle(row, 9, {});
         });
 
-        appendExcelSignatureBlock(ws, rIdx + 1);
+        appendExcelSignatureBlock(ws, rIdx + 1, 9, data.preparedBy);
 
         // SHEET 2: KOMPARASI PROYEK & TOP PRIORITAS
         const ws2 = wb.addWorksheet('Komparasi Proyek', {

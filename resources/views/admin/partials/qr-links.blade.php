@@ -16,10 +16,10 @@
             </p>
         </div>
 
-        {{-- Segmented Tab Switcher (2 Tab: Generator vs Riwayat & Pelacakan) --}}
+        {{-- Segmented Tab Switcher: Generator, Riwayat, dan Monitoring QR --}}
         <div role="tablist"
              aria-label="Navigasi Sub-Menu QR dan Tautan"
-             class="inline-flex items-center p-1 rounded-2xl bg-slate-100/90 border border-slate-200/80 shadow-2xs self-start md:self-auto shrink-0">
+             class="inline-flex max-w-full flex-wrap items-center gap-1 p-1 rounded-2xl bg-slate-100/90 border border-slate-200/80 shadow-2xs self-start md:self-auto shrink-0">
             <button type="button"
                     role="tab"
                     id="tab-btn-qr-generator"
@@ -40,12 +40,24 @@
                     onclick="switchQrSubTab('history')"
                     class="px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/80 cursor-pointer">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8v-6m4 6V9" />
                 </svg>
-                <span>Riwayat Tautan &amp; QR Aktif</span>
+                <span>Riwayat QR</span>
                 <span id="qr-tab-count-badge" class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-slate-200/80 text-slate-700 tabular-nums">
                     0
                 </span>
+            </button>
+            <button type="button"
+                    role="tab"
+                    id="tab-btn-qr-monitoring"
+                    aria-selected="false"
+                    aria-controls="panel-qr-monitoring"
+                    onclick="switchQrSubTab('monitoring')"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/80 cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+                <span>Monitoring QR</span>
             </button>
         </div>
     </div>
@@ -196,6 +208,7 @@
 
                 {{-- Footer Kartu --}}
                 <div class="space-y-1">
+                    <p class="text-[10px] font-mono text-slate-600 break-words" id="general-card-preview-url"></p>
                     <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-50 text-teal-700 border border-teal-200/80">
                         Semua Kategori
                     </span>
@@ -210,8 +223,11 @@
             </div>
 
             <div class="mt-3 text-center">
-                <span class="text-[11px] font-semibold text-slate-400">
-                    💡 Tips: Klik "Unduh Kartu QR (PNG)" untuk mencetak kartu fisik survei umum tanpa nomor kontrak.
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+                    <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 18h6m-5 3h4m-5-6a6 6 0 1112 0c0 2-1 3-2.5 4H9.5C8 18 7 17 7 15a6 6 0 016-6"/>
+                    </svg>
+                    Tips: Klik "Unduh Kartu QR (PNG)" untuk mencetak kartu fisik survei umum tanpa nomor kontrak.
                 </span>
             </div>
         </div>
@@ -222,13 +238,6 @@
     {{-- PEMBATAS VISUAL ANTARA SURVEI UMUM DAN SURVEI KHUSUS PROYEK --}}
     <div class="relative flex items-center py-1" role="separator" aria-label="Batas antara Survei Umum dan Survei Khusus Proyek">
         <div class="flex-grow border-t-2 border-dashed border-slate-300/90"></div>
-        <!-- <span class="mx-4 shrink-0 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-slate-200 shadow-2xs text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-            <span>Survei Umum</span>
-            <span class="text-slate-300">/</span>
-            <span class="w-2 h-2 rounded-full bg-[#003B73]"></span>
-            <span class="text-[#003B73]">Survei Khusus Proyek</span>
-        </span> -->
         <div class="flex-grow border-t-2 border-dashed border-slate-300/90"></div>
     </div>
 
@@ -258,35 +267,76 @@
             </div>
 
             <div class="space-y-4 text-xs">
-                {{-- 1. Pilih Proyek --}}
-                <div>
+                {{-- 1. Identitas Proyek --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="sm:col-span-2">
                     <label for="qr-input-project" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
-                        Proyek Pekerjaan LRS <span class="text-rose-500">*</span>
+                        Nama Proyek <span class="text-rose-500">*</span>
                     </label>
-                    <div class="relative">
-                        <select id="qr-input-project"
-                                onchange="onQrParameterChange()"
-                                class="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 pr-8 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
-                            {{-- Diisi secara dinamis dari lrs_projects_data --}}
-                        </select>
-                        <div class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">▼</div>
+                    <input type="text"
+                           id="qr-input-project"
+                           list="qr-project-suggestions"
+                           oninput="onQrParameterChange()"
+                           placeholder="Ketik nama proyek"
+                           autocomplete="off"
+                           class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
+                    <datalist id="qr-project-suggestions">
+                        {{-- Saran proyek diisi dari lrs_projects_data --}}
+                    </datalist>
+                    </div>
+
+                    <div>
+                        <label for="qr-input-contract" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                            Nomor Kontrak / SPK <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text"
+                               id="qr-input-contract"
+                               oninput="onQrParameterChange()"
+                               placeholder="Contoh: LRS/SPK/2026-001"
+                               autocomplete="off"
+                               class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
+                    </div>
+
+                    <div>
+                        <label for="qr-input-client" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                            Nama Klien / Instansi <span class="font-medium normal-case text-slate-400">(Opsional)</span>
+                        </label>
+                        <input type="text"
+                               id="qr-input-client"
+                               oninput="onQrParameterChange()"
+                               placeholder="Nama instansi klien"
+                               autocomplete="organization"
+                               class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="qr-input-personnel" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                            PIC Pendamping <span class="font-medium normal-case text-slate-400">(Opsional)</span>
+                        </label>
+                        <input type="text"
+                               id="qr-input-personnel"
+                               list="qr-personnel-suggestions"
+                               oninput="onQrParameterChange()"
+                               placeholder="Ketik nama PIC pendamping"
+                               autocomplete="off"
+                               class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
+                        <datalist id="qr-personnel-suggestions">
+                            {{-- Saran personel diisi dari lrs_personnel_data --}}
+                        </datalist>
                     </div>
                 </div>
 
-                {{-- 2. Pilih Personel Pendamping --}}
-                <div>
-                    <label for="qr-input-personnel" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
-                        Personel Pendamping Lapangan <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <select id="qr-input-personnel"
-                                onchange="onQrParameterChange()"
-                                class="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 pr-8 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
-                            {{-- Diisi secara dinamis dari lrs_personnel_data --}}
-                        </select>
-                        <div class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">▼</div>
-                    </div>
-                </div>
+                <label class="inline-flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 cursor-pointer">
+                    <input type="checkbox"
+                           id="qr-save-project-master"
+                           data-permission="projects.manage"
+                           data-permission-mode="disable"
+                           class="mt-0.5 rounded border-slate-300 text-[#003B73] focus:ring-blue-100">
+                    <span class="min-w-0">
+                        <span class="block font-bold text-slate-700">Simpan juga ke Master Proyek</span>
+                        <span class="block text-[11px] text-slate-400 mt-0.5">Opsional; tanpa centang, QR hanya disimpan ke riwayat tautan.</span>
+                    </span>
+                </label>
 
                 {{-- 3. Pilih Kategori Survei --}}
                 <div>
@@ -313,6 +363,41 @@
                     </div>
                 </div>
 
+                {{-- 3B. Masa Berlaku Tautan & QR Code --}}
+                <div>
+                    <label for="qr-input-expiry-preset" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                        Masa Berlaku Tautan &amp; QR
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="relative min-w-0">
+                            <select id="qr-input-expiry-preset"
+                                    onchange="onQrExpiryPresetChange()"
+                                    class="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 pr-8 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
+                                <option value="15m">15 Menit</option>
+                                <option value="1h">1 Jam</option>
+                                <option value="24h">24 Jam (1 Hari)</option>
+                                <option value="7d" selected>7 Hari</option>
+                                <option value="30d">30 Hari</option>
+                                <option value="custom">Tanggal &amp; Jam Kustom</option>
+                                <option value="never">Permanen (Tanpa Batas)</option>
+                            </select>
+                            <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </div>
+                        <div id="qr-custom-expiry-wrapper" class="hidden min-w-0">
+                            <label for="qr-input-expiry-custom" class="sr-only">Tanggal dan Jam Kedaluwarsa Kustom</label>
+                            <input type="datetime-local"
+                                   id="qr-input-expiry-custom"
+                                   onchange="onQrParameterChange()"
+                                   class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">
+                        Tautan otomatis ditolak pada portal klien setelah melewati batas waktu atau dicabut oleh administrator.
+                    </p>
+                </div>
+
                 {{-- 4. Tampilan URL Hasil Generate --}}
                 <div>
                     <label for="qr-output-url" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
@@ -335,7 +420,10 @@
                 {{-- Tombol Aksi Tautan --}}
                 <div class="pt-2 flex flex-wrap items-center gap-2.5">
                     <button type="button"
+                            id="btn-save-qr-history"
                             onclick="saveQrToHistory()"
+                            data-permission="qr.create"
+                            data-permission-mode="disable"
                             class="px-4 py-2.5 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-bold text-xs shadow-sm shadow-[#003B73]/20 hover:shadow-md transition-all flex items-center gap-2 cursor-pointer">
                         <span>Simpan ke Riwayat</span>
                     </button>
@@ -377,11 +465,15 @@
                 {{-- Detail Proyek --}}
                 <div class="bg-slate-50/90 rounded-2xl p-3 border border-slate-200/70">
                     <span id="card-preview-project" class="block text-xs font-extrabold text-slate-800 line-clamp-2">
-                        Kereta Cepat Jakarta-Bandung
+                        Nama Proyek
                     </span>
                     <span id="card-preview-contract" class="block text-[10px] font-mono text-slate-400 mt-0.5">
-                        CTR-LRS-2025-001
+                        Nomor Kontrak / SPK
                     </span>
+                    <span class="mt-1 block text-[10px] font-mono text-slate-400">
+                        ID QR: <span id="card-preview-qr-id" class="font-bold text-slate-600">QR-2026-001</span>
+                    </span>
+                    <span id="card-preview-client" class="block text-[10px] text-slate-500 mt-1 break-words"></span>
                 </div>
 
                 {{-- Wadah QR Code Canvas --}}
@@ -399,6 +491,16 @@
                     <div class="text-[11px] text-slate-500">
                         Pendamping: <strong id="card-preview-personnel" class="text-slate-700">Ir. Dwi Suryanto</strong>
                     </div>
+                    <div class="pt-0.5">
+                        <span id="card-preview-expiry" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200/80">
+                            Berlaku: 7 Hari
+                        </span>
+                    </div>
+                </div>
+
+                <div class="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left">
+                    <span class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500">URL Tautan Lengkap</span>
+                    <p id="card-preview-url" class="mt-1 break-words text-[10px] leading-relaxed font-mono text-slate-700"></p>
                 </div>
 
                 {{-- Instruksi Singkat Klien --}}
@@ -407,10 +509,23 @@
                 </p>
             </div>
 
-            <div class="mt-3 text-center">
-                <span class="text-[11px] font-semibold text-slate-400">
-                    💡 Tips: Klik "Unduh Kartu QR (PNG)" untuk mencetak kartu fisik atau dilampirkan pada laporan.
-                </span>
+            <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+                <button type="button"
+                        onclick="copyQrSurveyUrl()"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                    Copy Link
+                </button>
+                <button type="button"
+                        onclick="downloadQrCardPng()"
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l4-4m-4 4l-4-4m-4 6v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+                    </svg>
+                    Unduh Kartu PNG
+                </button>
             </div>
         </div>
 
@@ -420,7 +535,7 @@
     </div>{{-- Akhir #panel-qr-generator --}}
 
     {{-- =====================================================================
-         TAB 2 PANEL: RIWAYAT TAUTAN & QR AKTIF (STATISTIK + TABEL + PAGINATION)
+         TAB 2 PANEL: Monitoring & QR AKTIF (STATISTIK + TABEL + PAGINATION)
          ===================================================================== --}}
     <div id="panel-qr-history"
          role="tabpanel"
@@ -432,7 +547,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
             <div>
                 <h3 class="text-sm md:text-base font-extrabold text-slate-800 tracking-tight">
-                    Riwayat Tautan &amp; QR Aktif
+                    Status Kartu QR Berjalan & Realisasi Pengisian per Proyek
                 </h3>
                 <p class="text-xs text-slate-500 mt-0.5">
                     Pantau status pemindaian tautan QR, aktivitas buka, tingkat konversi selesai kirim, dan perangkat klien secara real-time.
@@ -521,9 +636,12 @@
                             onchange="onQrHistoryFilterChange()"
                             class="w-full min-w-0 truncate appearance-none bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
                         <option value="all">Semua Status</option>
-                        <option value="submitted">Sudah Diisi</option>
-                        <option value="opened">Sudah Dibuka (Belum Submit)</option>
-                        <option value="unopened">Belum Dibuka</option>
+                        <option value="active_link">Masa Berlaku: Aktif</option>
+                        <option value="expired_link">Masa Berlaku: Kedaluwarsa</option>
+                        <option value="revoked_link">Masa Berlaku: Dicabut</option>
+                        <option value="submitted">Pelacakan: Sudah Diisi</option>
+                        <option value="opened">Pelacakan: Sudah Dibuka</option>
+                        <option value="unopened">Pelacakan: Belum Dibuka</option>
                     </select>
                     <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
@@ -578,15 +696,25 @@
         </div>
 
         {{-- Tabel Desktop / Tablet --}}
-        <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200/80 shadow-2xs">
-            <table id="table-qr-history" class="w-full text-left border-collapse text-xs">
+        <div class="@container min-w-0">
+        <div class="hidden @5xl:block overflow-x-auto rounded-xl border border-slate-200/80 shadow-2xs">
+            <table id="table-qr-history" class="w-full min-w-[960px] table-fixed text-left border-collapse text-xs">
+                <colgroup>
+                    <col class="w-[24%]">
+                    <col class="w-[14%]">
+                    <col class="w-[13%]">
+                    <col class="w-[17%]">
+                    <col class="w-[15%]">
+                    <col class="w-[17%]">
+                </colgroup>
                 <thead>
                     <tr class="bg-slate-50/95 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider border-b border-slate-200/80">
                         <th class="py-3.5 px-4">Kode QR &amp; Proyek</th>
+                        <th class="py-3.5 px-4">Masa Berlaku</th>
                         <th class="py-3.5 px-4">Status Pelacakan</th>
                         <th class="py-3.5 px-4">Aktivitas &amp; Konversi</th>
                         <th class="py-3.5 px-4">Terakhir Dibuka &amp; Perangkat</th>
-                        <th class="py-3.5 px-4 text-center">Aksi</th>
+                        <th class="py-3.5 px-2 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="table-qr-history-body" class="divide-y divide-slate-100 text-slate-700 bg-white">
@@ -596,8 +724,9 @@
         </div>
 
         {{-- Tampilan Kartu Responsif Mobile (< md) --}}
-        <div id="mobile-qr-history-list" class="md:hidden space-y-3">
+        <div id="mobile-qr-history-list" class="grid min-w-0 grid-cols-1 gap-3 @5xl:hidden">
             {{-- Diisi secara dinamis untuk layar smartphone --}}
+        </div>
         </div>
 
         {{-- Empty State --}}
@@ -633,5 +762,162 @@
     </div>
 
     </div>{{-- Akhir #panel-qr-history --}}
+
+    <div id="panel-qr-monitoring"
+         role="tabpanel"
+         aria-labelledby="tab-btn-qr-monitoring"
+         class="hidden opacity-0 transition-opacity duration-200">
+        <section class="@container min-w-0 rounded-2xl border border-sky-200/80 bg-gradient-to-br from-sky-50/60 via-white to-blue-50/40 p-4 sm:p-5 space-y-4"
+                 aria-labelledby="qr-running-monitoring-title">
+            <div class="grid grid-cols-1 @2xl:grid-cols-12 items-start @2xl:items-center gap-3">
+                <div class="min-w-0 @2xl:col-span-8">
+                    <h3 id="qr-running-monitoring-title" class="text-sm md:text-base font-extrabold text-slate-800">
+                        Status Kartu QR Berjalan &amp; Realisasi Pengisian per Proyek
+                    </h3>
+                    <p class="mt-1 text-xs leading-relaxed text-slate-500">
+                        Pantau kartu QR proyek, kunjungan, pengisian, dan kuota minimum tiga responden dari data browser.
+                    </p>
+                </div>
+                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @2xl:col-span-4 @2xl:justify-self-end">
+                    <label class="sr-only" for="qr-running-filter">Filter status kartu QR berjalan</label>
+                    <select id="qr-running-filter"
+                            onchange="onQrRunningFilterChange()"
+                            class="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                        <option value="active">Aktif</option>
+                        <option value="all">Semua</option>
+                        <option value="expired">Kedaluwarsa</option>
+                    </select>
+                    <span id="qr-running-count" class="whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-extrabold text-[#003B73]">0 Kartu</span>
+                </div>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table class="w-full min-w-[980px] text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 bg-slate-50 text-[10px] font-extrabold uppercase tracking-wide text-slate-600">
+                            <th class="px-3 py-3">ID Kartu &amp; Short URL</th>
+                            <th class="px-3 py-3">Nama Proyek (Master Proyek)</th>
+                            <th class="px-3 py-3">Kategori Survei</th>
+                            <th class="px-3 py-3">Realisasi Pengisian &amp; Kuota</th>
+                            <th class="px-3 py-3 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="qr-running-table-body" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                </table>
+            </div>
+            <div id="qr-running-mobile-list" class="md:hidden grid grid-cols-1 @xl:grid-cols-2 gap-3"></div>
+            <div id="qr-running-empty" class="hidden rounded-xl border border-dashed border-slate-200 bg-white/80 px-4 py-8 text-center text-xs text-slate-500">
+                Belum ada kartu QR proyek yang sesuai filter.
+            </div>
+        </section>
+    </div>{{-- Akhir #panel-qr-monitoring --}}
+
+    <div id="qr-respondents-modal"
+         class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="qr-respondents-title">
+        <div class="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-100 bg-slate-50 px-5 py-4">
+                <div class="min-w-0">
+                    <h3 id="qr-respondents-title" class="text-sm font-extrabold text-slate-800">Responden Survei</h3>
+                    <p id="qr-respondents-subtitle" class="mt-1 truncate text-xs text-slate-500"></p>
+                </div>
+                <button type="button"
+                        onclick="closeQrProjectRespondents()"
+                        aria-label="Tutup daftar responden"
+                        class="rounded-lg p-2 text-slate-500 hover:bg-slate-200">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="qr-respondents-list" class="min-h-0 overflow-y-auto p-4"></div>
+        </div>
+    </div>
+
+    {{-- MODAL PENGATURAN MASA BERLAKU / PENCABUTAN TAUTAN QR --}}
+    <div id="qrLifecycleModal"
+         class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="qr-lifecycle-modal-title">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="h-1 w-full bg-gradient-to-r from-[#003B73] via-sky-500 to-[#D32F2F]"></div>
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/80">
+                <div class="min-w-0">
+                    <span id="qr-lifecycle-modal-id" class="inline-block px-2 py-0.5 rounded bg-[#003B73] text-white font-mono text-[10px] font-black mb-1">QR-2026-001</span>
+                    <h3 id="qr-lifecycle-modal-title" class="text-sm font-extrabold text-slate-800 truncate">Perpanjang Masa Berlaku Tautan</h3>
+                </div>
+                <button type="button"
+                        onclick="closeQrLifecycleModal()"
+                        aria-label="Tutup Modal Masa Berlaku QR"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="form-qr-lifecycle" onsubmit="submitQrLifecycleForm(event)" class="p-5 space-y-4 text-xs">
+                <input type="hidden" id="qr-lifecycle-target-id" value="">
+                <input type="hidden" id="qr-lifecycle-mode" value="extend">
+
+                <div id="qr-lifecycle-extend-fields" class="space-y-3">
+                    <div>
+                        <label for="qr-lifecycle-preset" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                            Durasi Perpanjangan Baru
+                        </label>
+                        <select id="qr-lifecycle-preset"
+                                onchange="onQrLifecyclePresetChange()"
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 cursor-pointer">
+                            <option value="15m">15 Menit dari Sekarang</option>
+                            <option value="1h">1 Jam dari Sekarang</option>
+                            <option value="24h">24 Jam (1 Hari) dari Sekarang</option>
+                            <option value="7d" selected>7 Hari dari Sekarang</option>
+                            <option value="30d">30 Hari dari Sekarang</option>
+                            <option value="custom">Tanggal &amp; Jam Kustom</option>
+                            <option value="never">Permanen (Tanpa Batas Waktu)</option>
+                        </select>
+                    </div>
+                    <div id="qr-lifecycle-custom-wrap" class="hidden">
+                        <label for="qr-lifecycle-custom-dt" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                            Tanggal &amp; Jam Kedaluwarsa Baru
+                        </label>
+                        <input type="datetime-local"
+                               id="qr-lifecycle-custom-dt"
+                               class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100">
+                    </div>
+                </div>
+
+                <div id="qr-lifecycle-revoke-fields" class="hidden space-y-3">
+                    <div class="rounded-xl bg-rose-50 border border-rose-200 p-3 text-rose-800 text-[11px] leading-relaxed font-medium">
+                        Mencabut tautan akan segera memblokir akses formulir survei bagi seluruh klien yang memindai QR Code ini.
+                    </div>
+                    <div>
+                        <label for="qr-lifecycle-revoke-reason" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                            Alasan Pencabutan Tautan <span class="text-rose-500">*</span>
+                        </label>
+                        <textarea id="qr-lifecycle-revoke-reason"
+                                  rows="3"
+                                  placeholder="Contoh: Kontrak proyek telah berakhir / tautan diganti versi terbaru..."
+                                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"></textarea>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                    <button type="button"
+                            onclick="closeQrLifecycleModal()"
+                            class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            id="btn-qr-lifecycle-submit"
+                            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#003B73] hover:bg-[#002B54] text-white shadow-sm transition-all cursor-pointer">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
 </div>

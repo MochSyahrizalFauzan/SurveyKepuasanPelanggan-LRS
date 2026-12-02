@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ClientPortalController extends Controller
@@ -40,6 +42,38 @@ class ClientPortalController extends Controller
     public function verify(): View
     {
         return view('clients.verify');
+    }
+
+    /**
+     * Redirect short QR links to the client form without exposing project metadata in the URL.
+     */
+    public function shortQr(Request $request, string $code): RedirectResponse
+    {
+        $query = ['short_code' => $code];
+        $allowedQueryParameters = [
+            'qr_id',
+            'qr',
+            'exp',
+            'expires_at',
+            'type',
+            'mode',
+            'prj',
+            'ctr',
+            'cln',
+            'pic',
+            'personel',
+            'category',
+            'kategori',
+        ];
+
+        foreach ($allowedQueryParameters as $key) {
+            $value = $request->query($key);
+            if ((is_string($value) || is_numeric($value)) && strlen((string) $value) <= 255) {
+                $query[$key] = (string) $value;
+            }
+        }
+
+        return redirect()->route('form', $query);
     }
 
     /**

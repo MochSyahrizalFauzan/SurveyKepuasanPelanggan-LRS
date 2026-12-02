@@ -256,6 +256,7 @@
 
     function saveMetadataChanges(event) {
         if (event) event.preventDefault();
+        if (window.LrsAuth && !window.LrsAuth.assertPermission('surveys.edit_metadata')) return;
 
         const els = getElements();
         const clientVal = String(els.clientInput?.value || '').trim();

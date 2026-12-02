@@ -101,6 +101,8 @@
                     Batal
                 </button>
                 <button type="submit"
+                        data-permission="projects.manage"
+                        data-permission-mode="disable"
                         class="px-4 py-2 rounded-xl text-xs font-bold bg-[#003B73] hover:bg-[#002B54] text-white shadow-sm transition-colors cursor-pointer">
                     Simpan Proyek
                 </button>

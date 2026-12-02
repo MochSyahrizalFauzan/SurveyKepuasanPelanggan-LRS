@@ -137,10 +137,15 @@
 
             <div class="flex items-center gap-2">
                 <button type="button"
+                        id="btn-save-ticket-analysis"
                         onclick="saveTicketAnalysis()"
-                        class="px-5 py-2.5 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white text-xs font-bold shadow-md shadow-[#003B73]/20 hover:shadow-lg hover:shadow-[#003B73]/30 transition-all flex items-center gap-1.5 active:scale-95">
-                    <span>💾</span>
-                    <span>Simpan & Perbarui</span>
+                        data-permission="complaints.manage"
+                        data-permission-mode="disable"
+                        class="px-5 py-2.5 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white text-xs font-bold shadow-md shadow-[#003B73]/20 hover:shadow-lg hover:shadow-[#003B73]/30 transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>Simpan &amp; Perbarui</span>
                 </button>
             </div>
         </div>

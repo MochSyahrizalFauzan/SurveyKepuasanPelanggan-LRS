@@ -25,6 +25,9 @@
                     <span id="qr-modal-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border bg-slate-100 text-slate-600 border-slate-200">
                         Belum Dibuka
                     </span>
+                    <span id="qr-modal-lifecycle-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border bg-emerald-50 text-emerald-700 border-emerald-200">
+                        Aktif
+                    </span>
                 </div>
                 <h2 id="qr-modal-title" class="text-base sm:text-lg font-extrabold text-slate-800 tracking-tight truncate">
                     Log Aktivitas &amp; Konversi QR
@@ -32,6 +35,8 @@
                 <p id="qr-modal-project-subtitle" class="text-xs text-slate-500 truncate">
                     PT Len Railway Systems
                 </p>
+                <a id="qr-modal-short-url" href="#" target="_blank" rel="noopener noreferrer" class="block break-words font-mono text-[10px] text-blue-700 hover:underline"></a>
+                <p id="qr-modal-lifecycle-detail" class="text-[11px] font-semibold text-slate-500 truncate hidden"></p>
             </div>
 
             <button type="button"
@@ -82,7 +87,23 @@
                         <div id="qr-modal-funnel-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button type="button"
+                            id="qr-modal-extend-btn"
+                            onclick="openActiveModalQrLifecycle('extend')"
+                            data-permission="qr.create"
+                            data-permission-mode="disable"
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors cursor-pointer">
+                        Perpanjang
+                    </button>
+                    <button type="button"
+                            id="qr-modal-revoke-btn"
+                            onclick="openActiveModalQrLifecycle('revoke')"
+                            data-permission="qr.revoke"
+                            data-permission-mode="disable"
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer">
+                        Cabut Tautan
+                    </button>
                     <button type="button"
                             id="qr-modal-copy-btn"
                             onclick="copyActiveModalQrUrl()"

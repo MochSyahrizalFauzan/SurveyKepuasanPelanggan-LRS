@@ -175,6 +175,8 @@
         {{-- Kolom 1: Masuk --}}
         <div class="kanban-column bg-slate-100/75 rounded-2xl p-4 border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.03)] flex flex-col transition-colors min-h-[500px]"
              id="col-open"
+             data-permission="complaints.manage"
+             data-permission-mode="disable"
              ondragover="handleDragOver(event, 'Open')"
              ondragleave="handleDragLeave(event, 'Open')"
              ondrop="handleDrop(event, 'Open')">
@@ -201,6 +203,8 @@
         {{-- Kolom 2: Dalam Proses --}}
         <div class="kanban-column bg-slate-100/75 rounded-2xl p-4 border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.03)] flex flex-col transition-colors min-h-[500px]"
              id="col-progress"
+             data-permission="complaints.manage"
+             data-permission-mode="disable"
              ondragover="handleDragOver(event, 'In Progress')"
              ondragleave="handleDragLeave(event, 'In Progress')"
              ondrop="handleDrop(event, 'In Progress')">
@@ -227,6 +231,8 @@
         {{-- Kolom 3: Selesai --}}
         <div class="kanban-column bg-slate-100/75 rounded-2xl p-4 border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.03)] flex flex-col transition-colors min-h-[500px]"
              id="col-resolved"
+             data-permission="complaints.manage"
+             data-permission-mode="disable"
              ondragover="handleDragOver(event, 'Resolved')"
              ondragleave="handleDragLeave(event, 'Resolved')"
              ondrop="handleDrop(event, 'Resolved')">

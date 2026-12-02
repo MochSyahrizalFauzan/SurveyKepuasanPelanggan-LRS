@@ -32,14 +32,6 @@
                 Log konfirmasi pesan otomatis ke Pelanggan, Personel Pendamping Lapangan, dan Administrator Layanan.
             </p>
         </div>
-        <button type="button"
-                onclick="renderNotificationLogs()"
-                class="w-full @3xl:col-span-4 @3xl:w-auto @3xl:justify-self-end whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl text-sm font-bold text-[#003B73] bg-slate-50 hover:bg-blue-50/70 border border-slate-200/90 transition-colors cursor-pointer">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-            </svg>
-            <span>Muat Ulang Log</span>
-        </button>
     </div>
 
     <div class="rounded-xl border border-slate-200/80 overflow-hidden">

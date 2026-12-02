@@ -141,6 +141,7 @@
                     <button type="button"
                             id="btn-fill-other-category"
                             onclick="actionFillOtherCategory()"
+                            data-category-unlock-action="true"
                             class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#003B73] border border-blue-200 font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
