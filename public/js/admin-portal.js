@@ -2862,6 +2862,11 @@
             project_code: item.project_code || item.contract_number || '',
             contract_number: item.contract_number || item.project_code || '',
             client_name: item.client_name || '',
+            respondent_name: item.respondent_name || '',
+            client_institution: item.client_institution || '',
+            client_section: item.client_section || '',
+            client_role: item.client_role || '',
+            client_phone: item.client_phone || '',
             pic_name: item.pic_name || item.personnel_name || item.personnel || '',
             personnel_name: item.personnel_name || item.pic_name || item.personnel || '',
             personnel: item.personnel || item.personnel_name || item.pic_name || '',
@@ -3226,23 +3231,83 @@
     };
 
     function populateQrDropdowns() {
-        const projectSuggestions = document.getElementById('qr-project-suggestions');
-        const personnelSuggestions = document.getElementById('qr-personnel-suggestions');
-        const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
-        const personnel = JSON.parse(localStorage.getItem('lrs_personnel_data') || '[]');
+        const readArray = key => {
+            try {
+                const value = JSON.parse(localStorage.getItem(key) || '[]');
+                return Array.isArray(value) ? value : [];
+            } catch (error) {
+                console.error(`Gagal membaca ${key} untuk saran parameter QR:`, error);
+                return [];
+            }
+        };
+        const projects = readArray('lrs_projects_data');
+        const personnel = readArray('lrs_personnel_data');
+        const surveys = readArray('lrs_survey_data');
+        const complaints = readArray('lrs_complaint_data');
+        const history = readArray('lrs_qr_history');
+        const projectOptions = [];
+        const respondentNames = [];
+        const sections = [];
+        const positions = [];
+        const phoneNumbers = [];
 
-        if (projectSuggestions) {
-            projectSuggestions.innerHTML = projects
-                .filter(project => project && project.name)
-                .map(project => `<option value="${escapeHtml(project.name)}" label="${escapeHtml(project.code || '')}"></option>`)
-                .join('');
-        }
-        if (personnelSuggestions) {
-            personnelSuggestions.innerHTML = personnel
-                .filter(person => person && person.name)
-                .map(person => `<option value="${escapeHtml(person.name)}" label="${escapeHtml(person.division || '')}"></option>`)
-                .join('');
-        }
+        projects.forEach(project => {
+            if (!project || typeof project !== 'object') return;
+            if (project.name) projectOptions.push({ value: project.name, label: project.code || 'Proyek' });
+            if (project.client) projectOptions.push({ value: project.client, label: project.name || 'Instansi' });
+        });
+        surveys.forEach(survey => {
+            if (!survey || typeof survey !== 'object') return;
+            projectOptions.push(survey.project_name, survey.client_institution);
+            respondentNames.push(survey.client_name);
+            sections.push(survey.client_section);
+            positions.push(survey.client_role);
+            phoneNumbers.push(survey.client_phone);
+        });
+        complaints.forEach(complaint => {
+            if (!complaint || typeof complaint !== 'object') return;
+            projectOptions.push(complaint.project_name);
+            respondentNames.push(complaint.reporter_name, complaint.client_name);
+            positions.push(complaint.reporter_role);
+            phoneNumbers.push(complaint.reporter_phone);
+        });
+        personnel.forEach(person => {
+            if (!person || typeof person !== 'object') return;
+            respondentNames.push(person.name);
+            sections.push(person.division);
+            phoneNumbers.push(person.whatsapp);
+        });
+        history.forEach(item => {
+            if (!item || typeof item !== 'object') return;
+            projectOptions.push(item.project_name || item.project);
+            projectOptions.push(item.client_institution || (!item.client_institution ? item.client_name : ''));
+            respondentNames.push(item.respondent_name || (item.client_institution ? item.client_name : item.personnel_name || item.pic_name));
+            sections.push(item.client_section);
+            positions.push(item.client_role);
+            phoneNumbers.push(item.client_phone);
+        });
+
+        const fillDatalist = (id, values) => {
+            const datalist = document.getElementById(id);
+            if (!datalist) return;
+            while (datalist.firstChild) datalist.removeChild(datalist.firstChild);
+            const seen = new Set();
+            values.forEach(entry => {
+                const value = String(entry && typeof entry === 'object' ? entry.value || '' : entry || '').trim();
+                if (!value || seen.has(value.toLowerCase())) return;
+                seen.add(value.toLowerCase());
+                const option = document.createElement('option');
+                option.value = value;
+                if (entry && typeof entry === 'object' && entry.label) option.label = String(entry.label);
+                datalist.appendChild(option);
+            });
+        };
+
+        fillDatalist('qr-project-suggestions', projectOptions);
+        fillDatalist('qr-respondent-suggestions', respondentNames);
+        fillDatalist('qr-section-suggestions', sections);
+        fillDatalist('qr-position-suggestions', positions);
+        fillDatalist('qr-phone-suggestions', phoneNumbers);
     }
 
     window.onQrExpiryPresetChange = function () {
@@ -3270,10 +3335,7 @@
             pendingQrSynced = false;
             pendingQrSyncInProgress = false;
         }
-        const projSelect = document.getElementById('qr-input-project') || document.getElementById('qr-select-project');
-        const persSelect = document.getElementById('qr-input-personnel') || document.getElementById('qr-select-personnel');
-        const contractInput = document.getElementById('qr-input-contract');
-        const clientInput = document.getElementById('qr-input-client');
+        const projSelect = document.getElementById('qr-input-project');
         const expiryPreset = document.getElementById('qr-input-expiry-preset')?.value || '7d';
         const customExpiry = document.getElementById('qr-input-expiry-custom')?.value || '';
 
@@ -3287,42 +3349,20 @@
         }
 
         const projName = projSelect?.value.trim() || '';
-        const projectMasterMatch = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]')
-            .find(project => String(project.name || '').trim().toLowerCase() === projName.toLowerCase());
-        if (projectMasterMatch) {
-            if (contractInput && !contractInput.value.trim()) contractInput.value = projectMasterMatch.code || '';
-            if (clientInput && !clientInput.value.trim()) clientInput.value = projectMasterMatch.client || '';
-        }
-        const projCode = contractInput?.value.trim() || '';
-        const clientName = clientInput?.value.trim() || '';
-        const persName = persSelect?.value || '';
-        const qrId = ensurePendingQrId();
         const computedExpiry = window.LrsQrTracker?.computeExpiryIso
             ? window.LrsQrTracker.computeExpiryIso(expiryPreset, customExpiry)
             : { expires_at: null, expires_at_ms: null };
 
         // Update Info Kartu Cetak Preview
         const cardProj = document.getElementById('card-preview-project') || document.getElementById('qr-card-project-name');
-        const cardContract = document.getElementById('card-preview-contract');
-        const cardClient = document.getElementById('card-preview-client');
-        const cardPers = document.getElementById('card-preview-personnel') || document.getElementById('qr-card-personnel-name');
-        const cardCat = document.getElementById('card-preview-category') || document.getElementById('qr-card-category-name');
         const cardExpiry = document.getElementById('card-preview-expiry');
-        const cardQrId = document.getElementById('card-preview-qr-id');
 
-        if (cardProj) cardProj.textContent = projName || 'Nama Proyek';
-        if (cardContract) cardContract.textContent = projCode || 'Nomor Kontrak / SPK';
-        if (cardClient) cardClient.textContent = clientName ? `Klien: ${clientName}` : '';
-        if (cardPers) cardPers.textContent = persName || 'Personel Layanan LRS';
-        if (cardCat) cardCat.textContent = catVal === 'all' ? 'Semua Kategori Layanan' : (CATEGORY_NAMES[catVal] || catVal);
-        if (cardQrId) cardQrId.textContent = qrId;
+        if (cardProj) cardProj.textContent = projName || 'Nama Instansi / Proyek';
         if (cardExpiry) {
-            const labelMap = (window.LrsQrTracker && window.LrsQrTracker.EXPIRY_PRESET_LABELS) || {};
-            if (expiryPreset === 'custom' && customExpiry && computedExpiry.expires_at) {
-                cardExpiry.textContent = `Berlaku s/d: ${new Date(computedExpiry.expires_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB`;
-            } else {
-                cardExpiry.textContent = `Berlaku: ${labelMap[expiryPreset] || '7 Hari'}`;
-            }
+            const startDate = new Date().toISOString();
+            cardExpiry.textContent = expiryPreset === 'custom' && !computedExpiry.expires_at
+                ? `Berlaku dari ${formatQrValidityDateTime(startDate)} sampai tanggal belum ditentukan`
+                : formatQrValidityRange(startDate, computedExpiry.expires_at);
         }
 
         updateQrActivationUi();
@@ -3393,11 +3433,11 @@
             return;
         }
 
-        const projSelect = document.getElementById('qr-input-project') || document.getElementById('qr-select-project');
-        const persSelect = document.getElementById('qr-input-personnel') || document.getElementById('qr-select-personnel');
-        const contractInput = document.getElementById('qr-input-contract');
-        const clientInput = document.getElementById('qr-input-client');
-        const saveMaster = document.getElementById('qr-save-project-master')?.checked || false;
+        const projSelect = document.getElementById('qr-input-project');
+        const respondentInput = document.getElementById('qr-input-respondent');
+        const sectionInput = document.getElementById('qr-input-section');
+        const positionInput = document.getElementById('qr-input-position');
+        const phoneInput = document.getElementById('qr-input-phone');
         const presetEl = document.getElementById('qr-input-expiry-preset');
         const customEl = document.getElementById('qr-input-expiry-custom');
 
@@ -3416,15 +3456,24 @@
         if (checkedRadio) catVal = checkedRadio.value;
 
         const projName = projSelect?.value.trim() || '';
-        const projCode = contractInput?.value.trim() || '';
-        const clientName = clientInput?.value.trim() || '';
-        const persName = persSelect?.value.trim() || '';
-        if (!projName || !projCode) {
-            showAdminToast('Nama proyek dan nomor kontrak/SPK wajib diisi.');
-            (projName ? contractInput : projSelect)?.focus();
+        const respondentName = respondentInput?.value.trim() || '';
+        const section = sectionInput?.value.trim() || '';
+        const position = positionInput?.value.trim() || '';
+        const phone = phoneInput?.value.trim() || '';
+        if (!projName) {
+            showAdminToast('Nama instansi / proyek wajib diisi.');
+            projSelect?.focus();
             return;
         }
-        if (saveMaster && window.LrsAuth && !window.LrsAuth.assertPermission('projects.manage')) return;
+        const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
+        const projectMasterMatch = projects.find(project =>
+            String(project?.name || '').trim().toLowerCase() === projName.toLowerCase()
+        );
+        const organizationMatch = projects.find(project =>
+            String(project?.client || '').trim().toLowerCase() === projName.toLowerCase()
+        );
+        const projectCode = projectMasterMatch?.code || '';
+        const clientInstitution = projectMasterMatch?.client || organizationMatch?.client || projName;
 
         const catName = catVal === 'all' ? 'Semua Lingkup' : (CATEGORY_NAMES[catVal] || catVal);
         const qrId = ensurePendingQrId();
@@ -3437,54 +3486,26 @@
 
         const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
         const createdAt = new Date().toISOString();
-        if (saveMaster) {
-            const projects = JSON.parse(localStorage.getItem('lrs_projects_data') || '[]');
-            const matchingIndex = projects.findIndex(project => String(project.code || '').trim().toLowerCase() === projCode.toLowerCase());
-            const existingProject = matchingIndex >= 0 ? projects[matchingIndex] : null;
-            const nextClientName = clientName || existingProject?.client || '';
-            const projectMasterEntry = {
-                ...(existingProject || {}),
-                code: projCode,
-                name: projName,
-                client: nextClientName,
-                target_pic: existingProject?.target_pic || 10,
-                status: existingProject?.status || 'Aktif'
-            };
-            const masterChanges = [];
-            if (!existingProject || existingProject.name !== projName) {
-                masterChanges.push({ field: 'Nama Proyek', old_value: existingProject?.name || '-', new_value: projName });
-            }
-            if (!existingProject || (existingProject.client || '') !== nextClientName) {
-                masterChanges.push({ field: 'Klien', old_value: existingProject?.client || '-', new_value: nextClientName || '-' });
-            }
-            if (matchingIndex >= 0) projects[matchingIndex] = projectMasterEntry;
-            else projects.push(projectMasterEntry);
-            localStorage.setItem('lrs_projects_data', JSON.stringify(projects));
-            if (masterChanges.length) {
-                recordAdminAudit({
-                    module: 'Proyek & Personel',
-                    action: existingProject ? 'Perbarui Master Proyek melalui QR' : 'Simpan Master Proyek melalui QR',
-                    target_ref: projCode,
-                    reason: `Data proyek ${projName} disimpan dari generator QR.`,
-                    changes: masterChanges
-                });
-            }
-        }
 
         history.unshift({
             id: 'qr-' + Date.now(),
             qr_id: qrId,
             title: qrTitle,
             project_name: projName,
-            project_code: projCode,
-            contract_number: projCode,
-            client_name: clientName || null,
-            pic_name: persName || null,
-            personnel_name: persName,
+            project_code: projectCode,
+            contract_number: projectCode,
+            respondent_name: respondentName || null,
+            client_name: respondentName || null,
+            client_institution: clientInstitution || null,
+            client_section: section || null,
+            client_role: position || null,
+            client_phone: phone || null,
+            pic_name: null,
+            personnel_name: null,
             qr_type: 'project',
             type: 'project',
             project: projName,
-            personnel: persName,
+            personnel: null,
             category: catVal,
             exp: computedExpiry.expires_at_ms,
             category_id: catVal,
@@ -3513,6 +3534,9 @@
             showAdminToast('Kartu tidak dapat diaktifkan karena riwayat lokal gagal disimpan.');
             return;
         }
+        const cardExpiry = document.getElementById('card-preview-expiry');
+        if (cardExpiry) cardExpiry.textContent = formatQrValidityRange(createdAt, computedExpiry.expires_at);
+        populateQrDropdowns();
         const presetLabelMap = (window.LrsQrTracker && window.LrsQrTracker.EXPIRY_PRESET_LABELS) || {};
         recordAdminAudit({
             module: 'QR & Tautan',
@@ -3521,7 +3545,10 @@
             reason: qrTitle,
             changes: [
                 { field: 'Proyek', old_value: '-', new_value: projName },
-                { field: 'Personel', old_value: '-', new_value: persName },
+                { field: 'Nama', old_value: '-', new_value: respondentName || '-' },
+                { field: 'Bagian', old_value: '-', new_value: section || '-' },
+                { field: 'Jabatan', old_value: '-', new_value: position || '-' },
+                { field: 'No. Telepon', old_value: '-', new_value: phone || '-' },
                 { field: 'Lingkup', old_value: '-', new_value: catName },
                 { field: 'Masa Berlaku', old_value: '-', new_value: computedExpiry.expires_at ? `${presetLabelMap[computedExpiry.expiry_preset] || computedExpiry.expiry_preset} (${formatQrDateTimeWib(computedExpiry.expires_at)})` : 'Permanen' }
             ]
@@ -3731,33 +3758,24 @@
                     ? (qrItem.project_name || qrItem.project || 'Proyek PT Len Railway Systems')
                     : isGeneral
                     ? 'Survei Kepuasan Umum'
-                    : (document.getElementById('card-preview-project')?.textContent || 'Proyek PT Len Railway Systems').trim();
-                const projSub = qrItem
-                    ? (qrItem.contract_number || qrItem.project_code || '')
-                    : isGeneral
-                    ? ''
-                    : (document.getElementById('card-preview-contract')?.textContent || 'CTR-LRS').trim();
-                const hasSubtitle = Boolean(projSub);
+                    : (document.getElementById('card-preview-project')?.textContent || 'Nama Instansi / Proyek').trim();
+                const qrDetails = isGeneral ? ['Pengisian Mandiri'] : [];
                 const urlInput = document.getElementById('qr-output-url') || document.getElementById('qr-generated-url');
                 const cardUrl = qrItem
                     ? (qrItem.short_code
                         ? window.LrsQrTracker.buildShortUrl(qrItem.short_code)
                         : (qrItem.short_url || qrItem.url || ''))
                     : isGeneral ? getGeneralSurveyUrl() : (urlInput?.value || window.location.href);
-                const qrId = qrItem
-                    ? (qrItem.qr_id || qrItem.id || 'QR-CUSTOM')
-                    : isGeneral
-                    ? 'QR-GENERAL'
-                    : (document.getElementById('card-preview-qr-id')?.textContent || ensurePendingQrId()).trim();
-                const expiryText = qrItem
-                    ? (qrItem.expires_at
+                const qrId = isGeneral
+                    ? (qrItem ? (qrItem.qr_id || qrItem.id || 'QR-GENERAL') : 'QR-GENERAL')
+                    : '';
+                const expiryText = isGeneral
+                    ? (qrItem?.expires_at
                         ? `Berlaku s/d: ${formatQrDateTimeWib(qrItem.expires_at)}`
                         : 'Masa berlaku: Permanen')
-                    : isGeneral
-                    ? 'Masa berlaku: Permanen'
-                    : (document.getElementById('card-preview-expiry')?.textContent || 'Masa berlaku: Permanen')
-                        .replace(/^Berlaku:\s*/i, 'Masa berlaku: ')
-                        .replace(/^Berlaku s\/d:\s*/i, 'Berlaku s/d: ');
+                    : qrItem
+                    ? formatQrValidityRange(qrItem.created_at, qrItem.expires_at)
+                    : (document.getElementById('card-preview-expiry')?.textContent || 'Berlaku dari ... sampai ...').trim();
 
                 // Ukur terlebih dahulu tinggi dinamis setiap blok agar margin atas & bawah 100% seimbang
                 const measureCanvas = document.createElement('canvas');
@@ -3777,10 +3795,7 @@
                 const subtitleH = 16;
                 const boxY = subtitleY + subtitleH + 28;
 
-                // Tinggi kotak identitas dinamis: 1 baris (58px) vs 2 baris dengan subjudul (88px / 112px)
-                const boxH = hasSubtitle
-                    ? (titleLines.length > 1 ? 112 : 88)
-                    : 58;
+                const boxH = titleLines.length > 1 ? 84 : 58;
 
                 const frameY = boxY + boxH + 32;
                 const frameSize = 352;
@@ -3789,10 +3804,10 @@
                 const pillY = frameY + frameSize + 28;
                 const pillH = 38;
                 const subtextY = pillY + pillH + 22;
-                const footerLineY = subtextY + 34;
-                const qrMetaY = footerLineY + 20;
-                const expiryY = qrMetaY + 22;
-                const urlHeaderY = expiryY + 28;
+                const footerLineY = isGeneral ? subtextY + 34 : null;
+                const qrMetaY = isGeneral ? footerLineY + 20 : null;
+                const expiryY = isGeneral ? qrMetaY + 22 : pillY;
+                const urlHeaderY = isGeneral ? expiryY + 28 : expiryY + 32;
                 const urlStartY = urlHeaderY + 22;
                 const urlLineHeight = 18;
                 const attributionY = urlStartY + (urlLines.length * urlLineHeight) + 22;
@@ -3862,21 +3877,11 @@
 
                 ctx.fillStyle = '#0f172a';
                 ctx.font = '700 22px Arial, sans-serif';
-                if (!hasSubtitle) {
-                    // 1 Baris (QR Umum): rata tengah vertikal tepat di tengah kotak
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(projTitle, cx, boxY + (boxH / 2));
-                } else {
-                    // 2 Baris (QR Proyek): judul proyek + kode kontrak
-                    ctx.textBaseline = 'top';
-                    const titleStartY = boxY + 18;
-                    const titleStep = 26;
-                    const endTitleY = drawWrappedCanvasText(ctx, projTitle, cx, titleStartY, boxW - 48, titleStep, 2);
-
-                    ctx.fillStyle = '#64748b';
-                    ctx.font = '700 16px monospace';
-                    ctx.fillText(projSub, cx, endTitleY + 30);
-                }
+                ctx.textBaseline = 'top';
+                const titleStep = 26;
+                const titleBlockHeight = titleLines.length * titleStep;
+                const titleStartY = boxY + (boxH - titleBlockHeight) / 2;
+                drawWrappedCanvasText(ctx, projTitle, cx, titleStartY, boxW - 48, titleStep, 2);
 
                 // Bingkai & Gambar QR Code
                 const frameX = cx - frameSize / 2;
@@ -3894,7 +3899,7 @@
 
                 ctx.drawImage(qrSource, cx - qrDrawSize / 2, frameY + (frameSize - qrDrawSize) / 2, qrDrawSize, qrDrawSize);
 
-                // Footer Kategori & Subteks
+                // QR umum mempertahankan label kategori; kartu proyek hanya menampilkan masa berlaku.
                 ctx.textBaseline = 'top';
                 if (isGeneral) {
                     const generalCatText = document.querySelector('#general-qr-print-card span.rounded-full')?.textContent?.trim() || 'Semua Kategori';
@@ -3908,38 +3913,30 @@
                     });
                     ctx.fillStyle = '#334155';
                     ctx.font = '700 18px Arial, sans-serif';
-                    ctx.fillText('Pengisian Mandiri', cx, subtextY);
+                    ctx.fillText(qrDetails[0], cx, subtextY);
                 } else {
-                    const catName = (qrItem?.category_name || document.getElementById('card-preview-category')?.textContent || 'Semua Kategori Layanan').trim();
-                    const persName = (qrItem?.personnel_name || qrItem?.pic_name || document.getElementById('card-preview-personnel')?.textContent || 'Personel LRS').trim();
-                    drawPillOnCanvas(ctx, catName, cx, pillY, {
-                        bg: '#eff6ff',
-                        border: '#bfdbfe',
-                        color: '#003B73',
-                        font: '700 16px Arial, sans-serif',
-                        height: pillH,
-                        padX: 26
-                    });
                     ctx.fillStyle = '#475569';
-                    ctx.font = '600 17px Arial, sans-serif';
-                    ctx.fillText(`Pendamping: ${persName}`, cx, subtextY);
+                    ctx.font = '600 14px Arial, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(expiryText, cx, expiryY, boxW - 32);
                 }
 
-                // Identitas QR dan tautan lengkap
-                ctx.strokeStyle = '#e2e8f0';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(boxX, footerLineY);
-                ctx.lineTo(W - boxX, footerLineY);
-                ctx.stroke();
+                if (isGeneral) {
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(boxX, footerLineY);
+                    ctx.lineTo(W - boxX, footerLineY);
+                    ctx.stroke();
 
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#334155';
-                ctx.font = '700 15px Arial, sans-serif';
-                ctx.fillText(`ID QR: ${qrId}`, cx, qrMetaY);
-                ctx.fillStyle = '#64748b';
-                ctx.font = '600 14px Arial, sans-serif';
-                ctx.fillText(expiryText, cx, expiryY);
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#334155';
+                    ctx.font = '700 15px Arial, sans-serif';
+                    ctx.fillText(`ID QR: ${qrId}`, cx, qrMetaY);
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = '600 14px Arial, sans-serif';
+                    ctx.fillText(expiryText, cx, expiryY);
+                }
 
                 ctx.textAlign = 'left';
                 ctx.fillStyle = '#334155';
@@ -3956,11 +3953,11 @@
                 ctx.font = '500 14px Arial, sans-serif';
                 ctx.fillText('PT Len Railway Systems — Divisi Jaminan Mutu & Layanan Klien', cx, attributionY);
 
-                const safeContractSlug = (projSub || 'Proyek-LRS').replace(/[^a-zA-Z0-9_-]+/g, '-');
+                const safeProjectSlug = (projTitle || 'Proyek-LRS').replace(/[^a-zA-Z0-9_-]+/g, '-');
                 const link = document.createElement('a');
                 link.download = isGeneral
                     ? 'Kartu-QR-Survei-Umum-PT-Len-Railway-Systems.png'
-                    : `Kartu-QR-${safeContractSlug}.png`;
+                    : `Kartu-QR-${safeProjectSlug}.png`;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
                 cleanup();
@@ -4149,6 +4146,36 @@
         } catch (e) {
             return '—';
         }
+    }
+
+    function formatQrValidityDateTime(isoString) {
+        if (!isoString) return '—';
+        try {
+            const date = new Date(isoString);
+            if (isNaN(date.getTime())) return '—';
+            const datePart = date.toLocaleDateString('id-ID', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                timeZone: 'Asia/Jakarta'
+            });
+            const timePart = date.toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+                timeZone: 'Asia/Jakarta'
+            }).replace(/\./g, ':');
+            return `${datePart}, ${timePart} WIB`;
+        } catch (error) {
+            console.error('Gagal memformat masa berlaku kartu QR:', error);
+            return '—';
+        }
+    }
+
+    function formatQrValidityRange(startDate, endDate) {
+        const start = formatQrValidityDateTime(startDate);
+        const end = endDate ? formatQrValidityDateTime(endDate) : 'Permanen';
+        return `Berlaku dari ${start} sampai ${end}`;
     }
 
     function formatQrDuration(seconds) {
@@ -6778,6 +6805,10 @@
      */
     function initStorageEventListener() {
         window.addEventListener('storage', function (e) {
+            if (['lrs_survey_data', 'lrs_complaint_data', 'lrs_qr_history', 'lrs_personnel_data'].includes(e.key)) {
+                populateQrDropdowns();
+            }
+
             if (e.key === 'lrs_survey_data') {
                 try {
                     const newSurveys = JSON.parse(e.newValue || '[]');

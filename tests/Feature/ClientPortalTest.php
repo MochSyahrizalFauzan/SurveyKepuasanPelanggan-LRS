@@ -30,4 +30,34 @@ class ClientPortalTest extends TestCase
 
         $response->assertNotFound();
     }
+
+    public function test_general_identity_fields_have_unique_ids_and_matching_labels(): void
+    {
+        $response = $this->get('/?mode=general');
+
+        $response->assertOk();
+        $content = $response->getContent();
+        $fields = [
+            'general-respondent-name' => 'Nama (Opsional)',
+            'general-client-institution' => 'Nama Instansi / Perusahaan (Opsional)',
+            'general-project-name' => 'Bagian (Opsional)',
+            'general-respondent-position' => 'Jabatan (Opsional)',
+            'general-respondent-phone' => 'No. Telepon (Opsional)',
+        ];
+
+        foreach ($fields as $fieldId => $label) {
+            $inputPattern = '/<input\b(?=[^>]*\bid="'.preg_quote($fieldId, '/').'")[^>]*>/';
+            $labelPattern = '/<label\b(?=[^>]*\bfor="'.preg_quote($fieldId, '/').'")[^>]*>\s*'
+                .preg_quote($label, '/')
+                .'\s*<\/label>\s*<input\b(?=[^>]*\bid="'.preg_quote($fieldId, '/').'")/';
+
+            $this->assertSame(1, preg_match_all($inputPattern, $content));
+            $this->assertMatchesRegularExpression($labelPattern, $content);
+        }
+
+        $this->assertMatchesRegularExpression(
+            '/<input\b(?=[^>]*\btype="tel")(?=[^>]*\bid="general-respondent-phone")[^>]*>/',
+            $content
+        );
+    }
 }

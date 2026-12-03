@@ -16,7 +16,12 @@ class QrLinkRegistryTest extends TestCase
                 'short_code' => '9fzfddgr',
                 'qr_id' => 'QR-2026-101',
                 'project_name' => 'Proyek Uji',
-                'contract_number' => 'CTR-101',
+                'respondent_name' => 'Siti Aminah',
+                'client_name' => 'Siti Aminah',
+                'client_institution' => 'Instansi Uji',
+                'client_section' => 'Operasi',
+                'client_role' => 'Manajer',
+                'client_phone' => '081234567890',
                 'expires_at_ms' => null,
                 'is_revoked' => false,
             ]],
@@ -31,6 +36,11 @@ class QrLinkRegistryTest extends TestCase
             ->assertOk()
             ->assertJsonPath('item.qr_id', 'QR-2026-101')
             ->assertJsonPath('item.project_name', 'Proyek Uji')
+            ->assertJsonPath('item.respondent_name', 'Siti Aminah')
+            ->assertJsonPath('item.client_institution', 'Instansi Uji')
+            ->assertJsonPath('item.client_section', 'Operasi')
+            ->assertJsonPath('item.client_role', 'Manajer')
+            ->assertJsonPath('item.client_phone', '081234567890')
             ->assertJsonPath('valid', true);
         $this->getJson('/api/qr-links/qr-2026-101')
             ->assertOk()

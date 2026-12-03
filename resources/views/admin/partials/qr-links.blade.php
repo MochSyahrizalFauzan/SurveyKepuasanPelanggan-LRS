@@ -70,7 +70,7 @@
          aria-labelledby="tab-btn-qr-generator"
          class="space-y-6 transition-opacity duration-200">
 
-    {{-- 1B. BAGIAN 1: SURVEI UMUM (NON-KONTRAK) --}}
+    {{-- 1B. BAGIAN 1: SURVEI UMUM --}}
     <section id="section-qr-general-group"
              aria-labelledby="heading-qr-general-group"
              class="rounded-2xl bg-gradient-to-br from-sky-50/60 via-white to-teal-50/40 border border-sky-200/80 p-4 md:p-5 space-y-4 shadow-2xs">
@@ -104,14 +104,14 @@
                             MODE PENGISIAN
                         </span>
                         <div class="font-extrabold text-slate-800">
-                            Pengisian Mandiri (Tanpa Login)
+                            Pengisian Mandiri
                         </div>
                         <p class="text-[11px] text-slate-500 leading-relaxed">
                             Klien menuliskan nama proyek/instansi &amp; bebas memilih kategori survei.
                         </p>
                     </div>
-                    <div class="bg-sky-50/70 rounded-xl p-3.5 border border-sky-200/80 space-y-1">
-                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-sky-700">
+                    <div class="bg-slate-50/70 rounded-xl p-3.5 border border-slate-200/80 space-y-1">
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-700">
                             PELACAKAN SESI AKTIF
                         </span>
                         <div>
@@ -259,84 +259,87 @@
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-5">
             <div class="border-b border-slate-100 pb-3">
                 <h3 class="text-sm font-extrabold text-slate-800">
-                    Parameter Kuesioner
+                    Identitas QR Proyek
                 </h3>
                 <p class="text-xs text-slate-400 mt-0.5">
-                    Tentukan proyek tujuan dan personel pendamping yang bertugas.
+                    Nama Instansi / Proyek wajib diisi. Pilih saran atau ketik nilai baru; isian disimpan pada Riwayat QR, bukan Master Proyek.
                 </p>
             </div>
 
             <div class="space-y-4 text-xs">
-                {{-- 1. Identitas Proyek --}}
+                {{-- Identitas QR proyek --}}
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="sm:col-span-2">
-                    <label for="qr-input-project" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
-                        Nama Proyek <span class="text-rose-500">*</span>
-                    </label>
-                    <input type="text"
-                           id="qr-input-project"
-                           list="qr-project-suggestions"
-                           oninput="onQrParameterChange()"
-                           placeholder="Ketik nama proyek"
-                           autocomplete="off"
-                           class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
-                    <datalist id="qr-project-suggestions">
-                        {{-- Saran proyek diisi dari lrs_projects_data --}}
-                    </datalist>
-                    </div>
-
                     <div>
-                        <label for="qr-input-contract" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
-                            Nomor Kontrak / SPK <span class="text-rose-500">*</span>
+                        <label for="qr-input-respondent" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                            Nama <span class="font-medium normal-case text-slate-400">(Opsional)</span>
                         </label>
                         <input type="text"
-                               id="qr-input-contract"
+                               id="qr-input-respondent"
+                               list="qr-respondent-suggestions"
                                oninput="onQrParameterChange()"
-                               placeholder="Contoh: LRS/SPK/2026-001"
-                               autocomplete="off"
+                               placeholder="Pilih atau ketik nama"
+                               autocomplete="name"
                                class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
+                        <datalist id="qr-respondent-suggestions"></datalist>
                     </div>
 
                     <div>
-                        <label for="qr-input-client" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
-                            Nama Klien / Instansi <span class="font-medium normal-case text-slate-400">(Opsional)</span>
+                        <label for="qr-input-project" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                            Nama Instansi / Proyek <span class="text-rose-500">*</span>
                         </label>
                         <input type="text"
-                               id="qr-input-client"
+                               id="qr-input-project"
+                               list="qr-project-suggestions"
                                oninput="onQrParameterChange()"
-                               placeholder="Nama instansi klien"
+                               placeholder="Pilih atau ketik nama instansi / proyek"
                                autocomplete="organization"
                                class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
+                        <datalist id="qr-project-suggestions"></datalist>
                     </div>
 
-                    <div class="sm:col-span-2">
-                        <label for="qr-input-personnel" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
-                            PIC Pendamping <span class="font-medium normal-case text-slate-400">(Opsional)</span>
+                    <div>
+                        <label for="qr-input-section" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                            Bagian <span class="font-medium normal-case text-slate-400">(Opsional)</span>
                         </label>
                         <input type="text"
-                               id="qr-input-personnel"
-                               list="qr-personnel-suggestions"
+                               id="qr-input-section"
+                               list="qr-section-suggestions"
                                oninput="onQrParameterChange()"
-                               placeholder="Ketik nama PIC pendamping"
-                               autocomplete="off"
+                               placeholder="Pilih atau ketik bagian"
+                               autocomplete="organization-title"
                                class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
-                        <datalist id="qr-personnel-suggestions">
-                            {{-- Saran personel diisi dari lrs_personnel_data --}}
-                        </datalist>
+                        <datalist id="qr-section-suggestions"></datalist>
+                    </div>
+
+                    <div>
+                        <label for="qr-input-position" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                            Jabatan <span class="font-medium normal-case text-slate-400">(Opsional)</span>
+                        </label>
+                        <input type="text"
+                               id="qr-input-position"
+                               list="qr-position-suggestions"
+                               oninput="onQrParameterChange()"
+                               placeholder="Pilih atau ketik jabatan"
+                               autocomplete="organization-title"
+                               class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
+                        <datalist id="qr-position-suggestions"></datalist>
+                    </div>
+
+                    <div>
+                        <label for="qr-input-phone" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
+                            No. Telepon <span class="font-medium normal-case text-slate-400">(Opsional)</span>
+                        </label>
+                        <input type="tel"
+                               id="qr-input-phone"
+                               list="qr-phone-suggestions"
+                               oninput="onQrParameterChange()"
+                               placeholder="Pilih atau ketik nomor telepon"
+                               inputmode="tel"
+                               autocomplete="tel"
+                               class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
+                        <datalist id="qr-phone-suggestions"></datalist>
                     </div>
                 </div>
-
-                <label class="inline-flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 cursor-pointer">
-                    <input type="checkbox"
-                           id="qr-save-project-master"
-                           data-permission="projects.manage"
-                           data-permission-mode="disable"
-                           class="mt-0.5 rounded border-slate-300 text-[#003B73] focus:ring-blue-100">
-                    <span class="min-w-0">
-                        <span class="block font-bold text-slate-700">Simpan juga ke Master Proyek</span>
-                        <span class="block text-[11px] text-slate-400 mt-0.5">Opsional; tanpa centang, QR hanya disimpan ke riwayat tautan.</span>
-                    </span>
-                </label>
 
                 {{-- 3. Pilih Kategori Survei --}}
                 <div>
@@ -483,18 +486,11 @@
                     </span>
                 </div>
 
-                {{-- Detail Proyek --}}
+                {{-- Nama Instansi / Proyek --}}
                 <div class="bg-slate-50/90 rounded-2xl p-3 border border-slate-200/70">
                     <span id="card-preview-project" class="block text-xs font-extrabold text-slate-800 line-clamp-2">
-                        Nama Proyek
+                        Nama Instansi / Proyek
                     </span>
-                    <span id="card-preview-contract" class="block text-[10px] font-mono text-slate-400 mt-0.5">
-                        Nomor Kontrak / SPK
-                    </span>
-                    <span class="mt-1 block text-[10px] font-mono text-slate-400">
-                        ID QR: <span id="card-preview-qr-id" class="font-bold text-slate-600">QR-2026-001</span>
-                    </span>
-                    <span id="card-preview-client" class="block text-[10px] text-slate-500 mt-1 break-words"></span>
                 </div>
 
                 {{-- Wadah QR Code Canvas --}}
@@ -504,19 +500,10 @@
                     </div>
                 </div>
 
-                {{-- Kategori & Personel Pendamping --}}
-                <div class="space-y-1">
-                    <span id="card-preview-category" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 text-[#003B73] border border-blue-100">
-                        Semua Kategori Layanan
+                <div>
+                    <span id="card-preview-expiry" class="block w-full px-2 py-1 rounded-md text-center text-[10px] leading-relaxed font-bold text-slate-600 bg-slate-100 border border-slate-200/80 break-words">
+                        Berlaku dari ... sampai ...
                     </span>
-                    <div class="text-[11px] text-slate-500">
-                        Pendamping: <strong id="card-preview-personnel" class="text-slate-700">Ir. Dwi Suryanto</strong>
-                    </div>
-                    <div class="pt-0.5">
-                        <span id="card-preview-expiry" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200/80">
-                            Berlaku: 7 Hari
-                        </span>
-                    </div>
                 </div>
 
                 <div class="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left">
@@ -524,10 +511,6 @@
                     <p id="card-preview-url" class="mt-1 break-words text-[10px] leading-relaxed font-mono text-slate-700"></p>
                 </div>
 
-                {{-- Instruksi Singkat Klien --}}
-                <p class="text-[10px] text-slate-400 leading-tight pt-2 border-t border-slate-100">
-                    Arahkan kamera smartphone ke QR Code ini untuk membuka formulir evaluasi kepuasan secara instan.
-                </p>
             </div>
 
         </div>

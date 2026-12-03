@@ -1365,7 +1365,7 @@
                                 surveySource = 'general';
                             }
                             clientName = parsed.client_name || '';
-                            clientRole = parsed.client_institution || parsed.client_role || '';
+                            clientRole = parsed.client_role || parsed.client_institution || '';
                         } else if (typeof parsed === 'string') {
                             respondentId = parsed || 'PIC-001';
                             projectName = parsed || 'Proyek Dummy';
@@ -2142,7 +2142,11 @@
             const projectName = params.get('prj') || shortRecord?.project_name || shortRecord?.project || '';
             const contractNumber = params.get('ctr') || params.get('proyek')
                 || shortRecord?.contract_number || shortRecord?.project_code || '';
-            const projectClient = params.get('cln') || shortRecord?.client_name || '';
+            const projectClient = params.get('cln') || shortRecord?.client_institution || shortRecord?.client_name || '';
+            const respondentName = params.get('name') || shortRecord?.respondent_name || shortRecord?.client_name || '';
+            const clientSection = params.get('section') || shortRecord?.client_section || '';
+            const clientRole = params.get('role') || shortRecord?.client_role || '';
+            const clientPhone = params.get('phone') || shortRecord?.client_phone || '';
             const personel = params.get('pic') || params.get('personel')
                 || shortRecord?.pic_name || shortRecord?.personnel_name || shortRecord?.personnel || '';
             const kategori = params.get('category') || params.get('kategori')
@@ -2226,7 +2230,12 @@
                 project_name: projectName || record?.project_name || record?.project || '',
                 contract_number: contractNumber || record?.contract_number || record?.project_code || '',
                 project_code: contractNumber || record?.project_code || '',
-                client_name: projectClient || record?.client_name || '',
+                client_name: respondentName || record?.client_name || '',
+                respondent_name: respondentName || record?.respondent_name || '',
+                client_institution: projectClient || record?.client_institution || record?.client_name || '',
+                client_section: clientSection || record?.client_section || '',
+                client_role: clientRole || record?.client_role || '',
+                client_phone: clientPhone || record?.client_phone || '',
                 pic_name: personel || record?.pic_name || record?.personnel_name || '',
                 category_id: rawCategory ? (rawCategory === 'ALL' ? 'all' : rawCategory) : (record?.category_id || 'all'),
                 category: rawCategory,
@@ -2311,10 +2320,15 @@
                     session.project_code = contractNumber || session.project_code || '';
                     session.contract_number = contractNumber || session.contract_number || '';
                 }
-                if (projectClient) {
-                    session.client_name = projectClient;
-                    session.client_institution = projectClient;
+                const sessionRespondentName = metadata.respondent_name || metadata.client_name;
+                if (sessionRespondentName) {
+                    session.client_name = sessionRespondentName;
+                    session.respondent_name = sessionRespondentName;
                 }
+                if (metadata.client_institution) session.client_institution = metadata.client_institution;
+                if (metadata.client_section) session.client_section = metadata.client_section;
+                if (metadata.client_role) session.client_role = metadata.client_role;
+                if (metadata.client_phone) session.client_phone = metadata.client_phone;
                 if (personel) {
                     session.accompanying_personnel = personel;
                     session.personnel_name = personel;

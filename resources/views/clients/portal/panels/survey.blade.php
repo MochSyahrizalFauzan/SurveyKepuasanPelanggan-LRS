@@ -58,12 +58,12 @@
             </p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                    <label id="lbl-general-project" for="general-project-name" class="block font-bold text-slate-700 mb-1">
-                        Nama Proyek / Pekerjaan (Opsional)
+                    <label id="lbl-general-respondent" for="general-respondent-name" class="block font-bold text-slate-700 mb-1">
+                        Nama (Opsional)
                     </label>
                     <input type="text"
-                           id="general-project-name"
-                           placeholder="Contoh: Proyek Persinyalan Lintas Selatan"
+                           id="general-respondent-name"
+                           placeholder="Contoh: Budi Santoso"
                            oninput="syncGeneralModeSession()"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#003B73] focus:ring-2 focus:ring-blue-100 outline-none transition-all">
                 </div>
@@ -78,12 +78,34 @@
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#003B73] focus:ring-2 focus:ring-blue-100 outline-none transition-all">
                 </div>
                 <div>
-                    <label id="lbl-general-respondent" for="general-respondent-name" class="block font-bold text-slate-700 mb-1">
-                        Nama Responden / PIC (Opsional)
+                    <label id="lbl-general-project" for="general-project-name" class="block font-bold text-slate-700 mb-1">
+                        Bagian (Opsional)
                     </label>
                     <input type="text"
-                           id="general-respondent-name"
-                           placeholder="Contoh: Budi Santoso"
+                           id="general-project-name"
+                           placeholder="Contoh: Proyek Persinyalan Lintas Selatan"
+                           oninput="syncGeneralModeSession()"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#003B73] focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                </div>
+                <div>
+                    <label id="lbl-general-respondent-position" for="general-respondent-position" class="block font-bold text-slate-700 mb-1">
+                        Jabatan (Opsional)
+                    </label>
+                    <input type="text"
+                           id="general-respondent-position"
+                           placeholder="Contoh: Manajer Proyek"
+                           oninput="syncGeneralModeSession()"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#003B73] focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+                </div>
+                <div>
+                    <label id="lbl-general-respondent-phone" for="general-respondent-phone" class="block font-bold text-slate-700 mb-1">
+                        No. Telepon (Opsional)
+                    </label>
+                    <input type="tel"
+                           id="general-respondent-phone"
+                           placeholder="Contoh: 0812 3456 7890"
+                           inputmode="tel"
+                           autocomplete="tel"
                            oninput="syncGeneralModeSession()"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#003B73] focus:ring-2 focus:ring-blue-100 outline-none transition-all">
                 </div>

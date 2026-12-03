@@ -818,10 +818,20 @@
             session.contract_number = project.contract_number;
             session.project_code = project.contract_number;
         }
-        if (project.client_name) {
+        if (project.respondent_name) {
+            session.client_name = project.respondent_name;
+            session.respondent_name = project.respondent_name;
+        } else if (project.client_name) {
             session.client_name = project.client_name;
+        }
+        if (project.client_institution) {
+            session.client_institution = project.client_institution;
+        } else if (project.client_name) {
             session.client_institution = project.client_name;
         }
+        if (project.client_section) session.client_section = project.client_section;
+        if (project.client_role) session.client_role = project.client_role;
+        if (project.client_phone) session.client_phone = project.client_phone;
         if (project.pic_name) {
             session.pic_name = project.pic_name;
             session.personnel_name = project.pic_name;

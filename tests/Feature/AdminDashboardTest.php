@@ -206,6 +206,22 @@ class AdminDashboardTest extends TestCase
         $response->assertSee('id="btn-activate-qr-card"', false);
         $response->assertSee('id="txt-activate-qr-card">Aktifkan Kartu', false);
         $response->assertSee('id="qr-card-activation-status"', false);
+        foreach (['qr-input-respondent', 'qr-input-project', 'qr-input-section', 'qr-input-position', 'qr-input-phone'] as $fieldId) {
+            $response->assertSee('id="'.$fieldId.'"', false);
+        }
+        foreach (['qr-respondent-suggestions', 'qr-project-suggestions', 'qr-section-suggestions', 'qr-position-suggestions', 'qr-phone-suggestions'] as $datalistId) {
+            $response->assertSee('id="'.$datalistId.'"', false);
+        }
+        $response->assertDontSee('id="qr-input-contract"', false);
+        $response->assertDontSee('id="qr-input-personnel"', false);
+        $response->assertDontSee('id="qr-save-project-master"', false);
+        $response->assertSee('id="card-preview-project"', false);
+        $response->assertSee('id="qrcode-canvas-container"', false);
+        $response->assertSee('id="card-preview-url"', false);
+        $response->assertSee('Berlaku dari ... sampai ...');
+        foreach (['card-preview-qr-id', 'card-preview-respondent', 'card-preview-section', 'card-preview-position', 'card-preview-phone', 'card-preview-category'] as $hiddenCardFieldId) {
+            $response->assertDontSee('id="'.$hiddenCardFieldId.'"', false);
+        }
         $response->assertSee('/q/qr-general', false);
         foreach (['qr-output-url', 'btn-copy-qr-url', 'btn-download-qr-card', 'btn-preview-qr-card'] as $actionId) {
             $pattern = '/<(?:input|button)\b(?=[^>]*\bid="'.preg_quote($actionId, '/').'")(?=[^>]*\sdisabled(?:\s|>))[^>]*>/';
