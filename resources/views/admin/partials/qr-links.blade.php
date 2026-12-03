@@ -42,7 +42,7 @@
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8v-6m4 6V9" />
                 </svg>
-                <span>Riwayat QR</span>
+                <span>Monitoring QR</span>
                 <span id="qr-tab-count-badge" class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-slate-200/80 text-slate-700 tabular-nums">
                     0
                 </span>
@@ -57,7 +57,7 @@
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
-                <span>Monitoring QR</span>
+                <span>Riwayat QR</span>
             </button>
         </div>
     </div>
@@ -134,7 +134,7 @@
                         <input type="text"
                                id="general-survey-url"
                                readonly
-                               value="{{ url('/form?mode=general&qr_id=QR-GENERAL') }}"
+                               value="{{ route('client.qr.short', ['code' => 'qr-general']) }}"
                                aria-label="URL Tautan Survei Umum"
                                class="flex-1 min-w-0 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-700 select-all cursor-text focus:outline-none">
                         <button type="button"
@@ -162,7 +162,7 @@
                     <span>Unduh Kartu QR (PNG)</span>
                 </button>
                 <a id="btn-open-general-url"
-                   href="{{ url('/form?mode=general&qr_id=QR-GENERAL') }}"
+                   href="{{ route('client.qr.short', ['code' => 'qr-general']) }}"
                    target="_blank"
                    rel="noopener noreferrer"
                    class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors flex items-center gap-1.5">
@@ -350,15 +350,15 @@
                         </label>
                         <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white cursor-pointer transition-all">
                             <input type="radio" name="qr_category" value="A" onchange="onQrParameterChange()" class="text-[#003B73] focus:ring-0">
-                            <span class="font-bold text-slate-700 text-xs">Kategori A · Layanan & Dukungan</span>
+                            <span class="font-bold text-slate-700 text-xs">Kategori Layanan & Dukungan</span>
                         </label>
                         <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white cursor-pointer transition-all">
                             <input type="radio" name="qr_category" value="B" onchange="onQrParameterChange()" class="text-[#003B73] focus:ring-0">
-                            <span class="font-bold text-slate-700 text-xs">Kategori B · Pelaksanaan Proyek</span>
+                            <span class="font-bold text-slate-700 text-xs">Kategori Pelaksanaan Proyek</span>
                         </label>
                         <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white cursor-pointer transition-all">
                             <input type="radio" name="qr_category" value="C" onchange="onQrParameterChange()" class="text-[#003B73] focus:ring-0">
-                            <span class="font-bold text-slate-700 text-xs">Kategori C · Masa Pemeliharaan</span>
+                            <span class="font-bold text-slate-700 text-xs">Kategori Masa Pemeliharaan</span>
                         </label>
                     </div>
                 </div>
@@ -398,44 +398,65 @@
                     </p>
                 </div>
 
-                {{-- 4. Tampilan URL Hasil Generate --}}
-                <div>
-                    <label for="qr-output-url" class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wide text-[11px]">
-                        Tautan Survei yang Dihasilkan
+                {{-- Aktivasi kartu harus berhasil sebelum tautan dapat dibagikan. --}}
+                <div class="rounded-xl border border-blue-200 bg-blue-50/70 p-3 space-y-2">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wide text-blue-800">
+                        Langkah 1 · Aktifkan Kartu
+                    </p>
+                    <button type="button"
+                            id="btn-activate-qr-card"
+                            onclick="saveQrToHistory()"
+                            data-permission="qr.create"
+                            data-permission-mode="disable"
+                            class="px-4 py-2.5 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-bold text-xs shadow-sm shadow-[#003B73]/20 hover:shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#003B73]">
+                        <span id="txt-activate-qr-card">Aktifkan Kartu</span>
+                    </button>
+                    <p id="qr-card-activation-status" role="status" aria-live="polite" class="text-[11px] text-blue-900">
+                        Tekan Aktifkan Kartu untuk menyimpan dan mengaktifkan tautan pada Portal Klien.
+                    </p>
+                </div>
+
+                {{-- Langkah 2: tautan dan aksi dibuka setelah sinkronisasi berhasil. --}}
+                <div class="space-y-2">
+                    <label for="qr-output-url" class="block font-bold text-slate-700 uppercase tracking-wide text-[11px]">
+                        Langkah 2 · Tautan Aktif
                     </label>
                     <div class="flex items-center gap-2">
                         <input type="text"
                                id="qr-output-url"
                                readonly
-                               class="flex-1 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-700 select-all cursor-text focus:outline-none">
+                               disabled
+                               aria-describedby="qr-card-activation-status"
+                               placeholder="Aktifkan kartu untuk membuka tautan"
+                               class="flex-1 min-w-0 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-700 select-all cursor-text focus:outline-none disabled:cursor-not-allowed disabled:opacity-60">
                         <button type="button"
+                                id="btn-copy-qr-url"
                                 onclick="copyQrSurveyUrl()"
                                 title="Salin Tautan ke Clipboard"
-                                class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer">
-                            <span>Salin</span>
+                                disabled
+                                aria-describedby="qr-card-activation-status"
+                                class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50">
+                            <span>Salin Tautan</span>
                         </button>
                     </div>
                 </div>
 
-                {{-- Tombol Aksi Tautan --}}
-                <div class="pt-2 flex flex-wrap items-center gap-2.5">
+                <div class="flex flex-wrap items-center gap-2.5">
                     <button type="button"
-                            id="btn-save-qr-history"
-                            onclick="saveQrToHistory()"
-                            data-permission="qr.create"
-                            data-permission-mode="disable"
-                            class="px-4 py-2.5 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-bold text-xs shadow-sm shadow-[#003B73]/20 hover:shadow-md transition-all flex items-center gap-2 cursor-pointer">
-                        <span>Simpan ke Riwayat</span>
-                    </button>
-                    <button type="button"
+                            id="btn-download-qr-card"
                             onclick="downloadQrCardPng()"
-                            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm shadow-emerald-600/20 hover:shadow-md transition-all flex items-center gap-2 cursor-pointer">
-                        <span>Unduh Kartu QR (PNG)</span>
+                            disabled
+                            aria-describedby="qr-card-activation-status"
+                            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm shadow-emerald-600/20 hover:shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-emerald-600">
+                        <span>3. Unduh Kartu QR (PNG)</span>
                     </button>
                     <button type="button"
+                            id="btn-preview-qr-card"
                             onclick="openQrSurveyPreview()"
-                            class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer">
-                        <span>Buka Pratinjau</span>
+                            disabled
+                            aria-describedby="qr-card-activation-status"
+                            class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50">
+                        <span>4. Buka Pratinjau</span>
                     </button>
                 </div>
             </div>
@@ -509,24 +530,6 @@
                 </p>
             </div>
 
-            <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
-                <button type="button"
-                        onclick="copyQrSurveyUrl()"
-                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                    </svg>
-                    Copy Link
-                </button>
-                <button type="button"
-                        onclick="downloadQrCardPng()"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l4-4m-4 4l-4-4m-4 6v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
-                    </svg>
-                    Unduh Kartu PNG
-                </button>
-            </div>
         </div>
 
     </div>

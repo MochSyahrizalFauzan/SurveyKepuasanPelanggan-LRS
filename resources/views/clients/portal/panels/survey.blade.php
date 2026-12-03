@@ -8,9 +8,9 @@
             // Resolusi gambar header card dengan fallback rapi
             $resolveCardImage = function ($catCode) {
                 $candidates = [
-                    'A' => ['dukunganLayanan.jpg', 'dukungan-layanan.jpg', 'dukunganLayanan.png'],
-                    'B' => ['pelaksanaanProyek.jpg', 'pelaksanaan-proyek.jpg', 'pelaksanaanProyek.png'],
-                    'C' => ['masaPemeliharaan.jpg', 'masa-pemeliharaan.jpg', 'masaPemeliharaan.png'],
+                    'A' => ['dukunganLayanan.png', 'dukungan-layanan.jpg', 'dukunganLayanan.png'],
+                    'B' => ['pelaksanaanProyek.png', 'pelaksanaan-proyek.jpg', 'pelaksanaanProyek.png'],
+                    'C' => ['masaPemeliharaan.png', 'masa-pemeliharaan.jpg', 'masaPemeliharaan.png'],
                 ];
 
                 foreach ($candidates[$catCode] ?? [] as $file) {

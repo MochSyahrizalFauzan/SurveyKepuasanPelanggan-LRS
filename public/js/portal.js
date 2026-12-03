@@ -23,6 +23,7 @@
 
     const MIN_REASON_LENGTH = 10;
     let activeBlockedQrResult = null;
+    let qrAccessResolution = Promise.resolve();
     let lockedCategory = null;
     let activeSurveyRateLimitResult = null;
     let surveyRateLimitTimer = null;
@@ -72,6 +73,7 @@
         const isEn = currentLang === 'en';
         const isRevoked = access.reason === 'revoked';
         const isNotFound = access.reason === 'not_found';
+        const isUnavailable = access.reason === 'unavailable';
 
         const badge = document.getElementById('qr-blocked-badge');
         const title = document.getElementById('qr-blocked-title');
@@ -89,6 +91,8 @@
                 ? (isEn ? 'Survey Link Was Not Found' : 'Tautan Survei Tidak Ditemukan')
                 : isRevoked
                     ? (isEn ? 'Survey Link Has Been Revoked' : 'Tautan Survei Telah Dicabut')
+                    : isUnavailable
+                        ? (isEn ? 'Survey Link Could Not Be Verified' : 'Tautan Survei Belum Dapat Diverifikasi')
                     : (isEn ? 'Survey Link Has Expired' : 'Tautan Survei Telah Kedaluwarsa');
         }
         if (desc) {
@@ -96,6 +100,10 @@
                 desc.textContent = isEn
                     ? 'This short QR link is not registered in this browser. Please request a valid link from your project PIC or contact us via the Complaint Center.'
                     : 'Tautan QR singkat ini tidak terdaftar pada browser ini. Silakan minta tautan yang valid kepada PIC proyek atau hubungi Pusat Keluhan Klien.';
+            } else if (isUnavailable) {
+                desc.textContent = isEn
+                    ? 'The survey link registry could not be reached. Please check your connection and try again.'
+                    : 'Registry tautan survei tidak dapat dihubungi. Periksa koneksi Anda lalu coba kembali.';
             } else if (isRevoked) {
                 const reasonText = access.revoked_reason ? ` (${access.revoked_reason})` : '';
                 desc.textContent = isEn
@@ -1286,8 +1294,10 @@
         const form = document.getElementById('form-survei');
         if (!form) return;
 
-        form.addEventListener('submit', function (e) {
+        form.addEventListener('submit', async function (e) {
             e.preventDefault();
+            await qrAccessResolution;
+            if (activeBlockedQrResult) return;
 
             const params = new URLSearchParams(window.location.search);
             const activeQrId = window.LrsQrTracker ? window.LrsQrTracker.getActiveQrId() : (params.get('qr_id') || params.get('qr') || null);
@@ -2009,17 +2019,126 @@
         }
     };
 
+    async function syncQrVisitToRegistry(shortCode, qrId, tracker) {
+        const visitId = tracker.getActiveVisitId?.(qrId);
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        if (!visitId || !csrfToken) {
+            throw new Error('QR visit ID or CSRF token is unavailable.');
+        }
+
+        const response = await fetch(
+            new URL(`/api/qr-links/${encodeURIComponent(shortCode)}/visits`, window.location.origin),
+            {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({
+                    visit_id: visitId,
+                    device: tracker.detectDeviceType?.() || null
+                })
+            }
+        );
+        const result = await response.json();
+        if (!response.ok && response.status !== 410) {
+            throw new Error(result.message || `QR visit sync failed (${response.status}).`);
+        }
+        if (!result.item) {
+            throw new Error('QR visit registry returned an invalid record.');
+        }
+
+        tracker.upsertQrRecord?.(result.item);
+        return result;
+    }
+
     /**
      * Periksa Parameter URL Query (?mode=general&proyek=...&personel=...&kategori=...&qr_id=...&lang=...)
      */
-    function checkUrlQueryParams() {
+    async function checkUrlQueryParams() {
         try {
             const params = new URLSearchParams(window.location.search);
             const tracker = window.LrsQrTracker;
-            const shortCode = params.get('short_code');
-            const shortRecord = shortCode && tracker?.findQrRecordByShortCode
+            const qrParam = params.get('qr');
+            const pathMatch = String(window.location.pathname || '').match(/\/q\/([^/]+)\/?$/i);
+            let pathCode = null;
+            if (pathMatch) {
+                try {
+                    pathCode = decodeURIComponent(pathMatch[1]);
+                } catch (e) {
+                    pathCode = pathMatch[1];
+                }
+            }
+            const shortCode = params.get('short_code') || qrParam || pathCode;
+            let shortRecord = shortCode && tracker?.findQrRecordByShortCode
                 ? tracker.findQrRecordByShortCode(shortCode)
                 : null;
+            let registryResolved = false;
+            const urlQrId = params.get('qr_id') || qrParam;
+            const directQrRecord = urlQrId && tracker?.findQrRecord
+                ? tracker.findQrRecord(urlQrId)
+                : null;
+            const isShortLinkRequest = params.has('short_code')
+                || Boolean(pathCode)
+                || params.has('qr');
+
+            if (isShortLinkRequest && shortCode) {
+                try {
+                    const response = await fetch(
+                        new URL(`/api/qr-links/${encodeURIComponent(shortCode)}`, window.location.origin),
+                        {
+                            headers: { Accept: 'application/json' },
+                            credentials: 'same-origin'
+                        }
+                    );
+                    if (response.status !== 404) {
+                        if (!response.ok) {
+                            throw new Error(`QR registry lookup failed (${response.status}).`);
+                        }
+                        const registryResult = await response.json();
+                        if (!registryResult.item) {
+                            throw new Error('QR registry returned an invalid QR record.');
+                        }
+                        if (!registryResult.valid) {
+                            renderBlockedQrAccessPanel({
+                                hasQr: true,
+                                exists: true,
+                                valid: false,
+                                reason: registryResult.reason,
+                                qr_id: registryResult.qr_id || registryResult.item.qr_id,
+                                item: registryResult.item,
+                                expires_at: registryResult.expires_at || null,
+                                expires_at_ms: registryResult.expires_at_ms || null,
+                                revoked_reason: registryResult.revoked_reason || null,
+                                project_name: registryResult.item.project_name || '',
+                                contract_number: registryResult.item.contract_number || registryResult.item.project_code || ''
+                            });
+                            return;
+                        }
+                        if (!tracker?.upsertQrRecord?.(registryResult.item)) {
+                            throw new Error('QR registry returned an invalid QR record.');
+                        }
+                        shortRecord = registryResult.item;
+                        registryResolved = true;
+                    }
+                } catch (error) {
+                    console.error('Gagal memeriksa tautan QR pada registry server:', error);
+                    renderBlockedQrAccessPanel({
+                        hasQr: true,
+                        exists: false,
+                        valid: false,
+                        reason: 'unavailable',
+                        qr_id: shortCode,
+                        item: null,
+                        expires_at: null,
+                        revoked_reason: null
+                    });
+                    return;
+                }
+            }
+
             const projectName = params.get('prj') || shortRecord?.project_name || shortRecord?.project || '';
             const contractNumber = params.get('ctr') || params.get('proyek')
                 || shortRecord?.contract_number || shortRecord?.project_code || '';
@@ -2029,8 +2148,7 @@
             const kategori = params.get('category') || params.get('kategori')
                 || shortRecord?.category_id || shortRecord?.category || '';
             const lang = params.get('lang');
-            const urlQrId = params.get('qr_id') || params.get('qr');
-            let qrId = shortRecord?.qr_id || urlQrId;
+            let qrId = shortRecord?.qr_id || directQrRecord?.qr_id || urlQrId;
             if (!qrId && (params.get('mode') === 'general' || shortRecord?.qr_type === 'general')) {
                 qrId = 'QR-GENERAL';
             }
@@ -2040,7 +2158,7 @@
             }
 
             const fallbackExpiry = params.get('exp') || params.get('expires_at');
-            if (shortCode && !shortRecord && !urlQrId) {
+            if (isShortLinkRequest && !shortRecord) {
                 const fallbackExpiryMs = fallbackExpiry
                     ? (Number.isFinite(Number(fallbackExpiry))
                         ? (Number(fallbackExpiry) < 100000000000 ? Number(fallbackExpiry) * 1000 : Number(fallbackExpiry))
@@ -2081,7 +2199,7 @@
             }
 
             const effectiveQrId = qrId || tracker?.getActiveQrId?.();
-            const record = shortRecord || (effectiveQrId ? tracker?.findQrRecord?.(effectiveQrId) : null);
+            const record = shortRecord || directQrRecord || (effectiveQrId ? tracker?.findQrRecord?.(effectiveQrId) : null);
             if (effectiveQrId && tracker?.evaluateQrAccess) {
                 const qrAccess = tracker.evaluateQrAccess(effectiveQrId, fallbackExpiry);
                 if (!qrAccess.valid) {
@@ -2120,6 +2238,33 @@
             if (effectiveQrId && tracker?.hydrateProjectSession) {
                 tracker.hydrateProjectSession(effectiveQrId, metadata);
                 tracker.trackQrOpened(effectiveQrId);
+                if (registryResolved && shortRecord?.short_code) {
+                    try {
+                        const visitResult = await syncQrVisitToRegistry(
+                            shortRecord.short_code,
+                            effectiveQrId,
+                            tracker
+                        );
+                        if (!visitResult.valid) {
+                            renderBlockedQrAccessPanel({
+                                hasQr: true,
+                                exists: true,
+                                valid: false,
+                                reason: visitResult.reason,
+                                qr_id: visitResult.qr_id || effectiveQrId,
+                                item: visitResult.item,
+                                expires_at: visitResult.expires_at || null,
+                                expires_at_ms: visitResult.expires_at_ms || null,
+                                revoked_reason: visitResult.revoked_reason || null,
+                                project_name: visitResult.item.project_name || '',
+                                contract_number: visitResult.item.contract_number || visitResult.item.project_code || ''
+                            });
+                            return;
+                        }
+                    } catch (error) {
+                        console.error('Gagal mencatat kunjungan QR pada registry server:', error);
+                    }
+                }
             }
             updateQrCategoryLockUI();
 
@@ -2210,7 +2355,7 @@
         } catch (e) {}
         window.setLanguage(savedLang);
 
-        checkUrlQueryParams();
+        qrAccessResolution = checkUrlQueryParams();
     });
 
 })();

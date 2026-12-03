@@ -203,7 +203,14 @@ class AdminDashboardTest extends TestCase
         $response->assertSee('Buat QR &amp; Tautan', false);
         $response->assertSee('Generator QR Code');
         $response->assertSee('id="qrcode-canvas-container"', false);
-        $response->assertSee('qr_id=QR-GENERAL', false);
+        $response->assertSee('id="btn-activate-qr-card"', false);
+        $response->assertSee('id="txt-activate-qr-card">Aktifkan Kartu', false);
+        $response->assertSee('id="qr-card-activation-status"', false);
+        $response->assertSee('/q/qr-general', false);
+        foreach (['qr-output-url', 'btn-copy-qr-url', 'btn-download-qr-card', 'btn-preview-qr-card'] as $actionId) {
+            $pattern = '/<(?:input|button)\b(?=[^>]*\bid="'.preg_quote($actionId, '/').'")(?=[^>]*\sdisabled(?:\s|>))[^>]*>/';
+            $this->assertMatchesRegularExpression($pattern, $response->getContent());
+        }
         $response->assertSee('id="qr-tracking-kpi-bar"', false);
         $response->assertSee('id="qr-kpi-total-links"', false);
         $response->assertSee('id="qr-kpi-total-opened"', false);

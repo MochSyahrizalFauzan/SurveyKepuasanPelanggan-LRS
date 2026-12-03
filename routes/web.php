@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\ClientPortalController;
+use App\Http\Controllers\QrLinkController;
 use App\Http\Controllers\SecurityContextController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,21 @@ Route::get('/keluhan', [ClientPortalController::class, 'complaint'])->name('clie
 Route::get('/api/security/context', SecurityContextController::class)
     ->middleware('proto.throttle:60,60')
     ->name('api.security.context');
+Route::post('/api/qr-links/sync', [QrLinkController::class, 'sync'])
+    ->middleware('proto.throttle:30,60')
+    ->name('api.qr-links.sync');
+Route::get('/api/qr-links/{code}', [QrLinkController::class, 'show'])
+    ->where('code', '[A-Za-z0-9_-]{4,100}')
+    ->middleware('proto.throttle:60,60')
+    ->name('api.qr-links.show');
+Route::post('/api/qr-links/{code}/visits', [QrLinkController::class, 'visit'])
+    ->where('code', '[A-Za-z0-9_-]{4,100}')
+    ->middleware('proto.throttle:60,60')
+    ->name('api.qr-links.visits.store');
+Route::delete('/api/qr-links/{code}', [QrLinkController::class, 'destroy'])
+    ->where('code', '[A-Za-z0-9_-]{4,100}')
+    ->middleware('proto.throttle:30,60')
+    ->name('api.qr-links.destroy');
 
 /*
  * Autentikasi Simulasi RBAC & Portal Admin

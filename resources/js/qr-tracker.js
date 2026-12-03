@@ -12,6 +12,12 @@
     const SESSION_STORAGE_KEY = 'lrs_active_session';
     const ACTIVE_QR_SESSION_KEY = 'lrs_active_qr_id';
     const MAX_VISIT_LOGS = 50;
+    const DEFAULT_QR_SHORT_CODES = {
+        'QR-GENERAL': 'qr-general',
+        'QR-2026-001': 'qr-demo-001',
+        'QR-2026-002': 'qr-demo-002',
+        'QR-2026-003': 'qr-demo-003'
+    };
 
     /**
      * Deteksi jenis perangkat berdasarkan User-Agent dan lebar layar.
@@ -41,7 +47,14 @@
 
     function readQrHistory() {
         try {
-            const parsed = JSON.parse(localStorage.getItem(QR_STORAGE_KEY) || '[]');
+            const storedHistory = localStorage.getItem(QR_STORAGE_KEY);
+            if (storedHistory === null) {
+                const defaultHistory = buildDefaultQrHistory();
+                writeQrHistory(defaultHistory);
+                return defaultHistory;
+            }
+
+            const parsed = JSON.parse(storedHistory);
             return Array.isArray(parsed) ? parsed : [];
         } catch (e) {
             return [];
@@ -54,6 +67,69 @@
         } catch (e) {
             console.error('Gagal menyimpan riwayat pelacakan QR:', e);
         }
+    }
+
+    function buildDefaultQrHistory() {
+        const now = Date.now();
+        const expiresInDays = (days) => new Date(now + days * 24 * 60 * 60 * 1000).toISOString();
+        const expiredYesterday = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+        const history = [
+            {
+                id: 'qr-general',
+                qr_id: 'QR-GENERAL',
+                title: 'Tautan Survei Umum (Non-Kontrak)',
+                project_name: 'Survei Umum (Non-Kontrak)',
+                project_code: 'GENERAL',
+                contract_number: 'GENERAL',
+                personnel_name: 'Layanan Umum LRS',
+                category_id: 'all',
+                qr_type: 'general',
+                expires_at: null,
+                expires_at_ms: null,
+                is_revoked: false
+            },
+            {
+                id: 'qr-1',
+                qr_id: 'QR-2026-001',
+                title: 'Survei Berkala KCIC',
+                project_name: 'Kereta Cepat Jakarta-Bandung',
+                project_code: 'CTR-LRS-2025-001',
+                contract_number: 'CTR-LRS-2025-001',
+                personnel_name: 'Ir. Dwi Suryanto, S.T.',
+                category_id: 'all',
+                qr_type: 'project',
+                expires_at: expiresInDays(30),
+                is_revoked: false
+            },
+            {
+                id: 'qr-2',
+                qr_id: 'QR-2026-002',
+                title: 'Evaluasi LRT Jakarta Fase 1B',
+                project_name: 'LRT Jakarta Fase 1B (Velodrome-Manggarai)',
+                project_code: 'CTR-LRS-2025-014',
+                contract_number: 'CTR-LRS-2025-014',
+                personnel_name: 'Annisa Rahmadani, M.T.',
+                category_id: 'B',
+                qr_type: 'project',
+                expires_at: expiresInDays(7),
+                is_revoked: false
+            },
+            {
+                id: 'qr-3',
+                qr_id: 'QR-2026-003',
+                title: 'Survei Masa Pemeliharaan Gardu Manggarai',
+                project_name: 'Modernisasi Gardu Traksi Manggarai',
+                project_code: 'CTR-LRS-2024-089',
+                contract_number: 'CTR-LRS-2024-089',
+                personnel_name: 'Fajar Nugraha, S.T.',
+                category_id: 'C',
+                qr_type: 'project',
+                expires_at: expiredYesterday,
+                is_revoked: false
+            }
+        ];
+
+        return ensureQrShortLinks(history);
     }
 
     function generateVisitId() {
@@ -240,7 +316,10 @@
             ensureQrTrackingFields(item);
             let code = String(item.short_code || '').trim();
             if (!/^[A-Za-z0-9_-]{4,64}$/.test(code) || usedCodes.has(code.toLowerCase())) {
-                code = generateUniqueShortCode(history);
+                const defaultCode = DEFAULT_QR_SHORT_CODES[String(item.qr_id || '').trim().toUpperCase()];
+                code = defaultCode && !usedCodes.has(defaultCode.toLowerCase())
+                    ? defaultCode
+                    : generateUniqueShortCode(history);
                 while (usedCodes.has(code.toLowerCase())) {
                     code = generateUniqueShortCode(history);
                 }
@@ -344,6 +423,7 @@
         return history.find(item =>
             String(item.qr_id || '').trim().toUpperCase() === cleanId
             || String(item.id || '').trim().toUpperCase() === cleanId
+            || String(item.short_code || '').trim().toUpperCase() === cleanId
         ) || null;
     }
 
@@ -356,6 +436,34 @@
             || null;
     }
 
+    function upsertQrRecord(record) {
+        if (!record || typeof record !== 'object' || !record.short_code || !record.qr_id) {
+            return false;
+        }
+
+        const history = readQrHistory().map(ensureQrTrackingFields);
+        const cleanShortCode = String(record.short_code).trim().toLowerCase();
+        const cleanQrId = String(record.qr_id).trim().toUpperCase();
+        const index = history.findIndex(item =>
+            String(item.short_code || '').trim().toLowerCase() === cleanShortCode
+            || String(item.qr_id || '').trim().toUpperCase() === cleanQrId
+        );
+        const mergedRecord = index >= 0
+            ? { ...history[index], ...record }
+            : { ...record };
+
+        ensureQrTrackingFields(mergedRecord);
+        if (index >= 0) {
+            history[index] = mergedRecord;
+        } else {
+            history.unshift(mergedRecord);
+        }
+        ensureQrShortLinks(history);
+        writeQrHistory(history);
+
+        return true;
+    }
+
     function getQrUrlFallback(qrId, explicitExpiry) {
         let params;
         try {
@@ -364,8 +472,21 @@
             params = new URLSearchParams();
         }
 
-        const urlQrId = params.get('qr_id') || params.get('qr');
-        const matchesUrlQr = urlQrId && String(urlQrId).trim().toUpperCase() === String(qrId || '').trim().toUpperCase();
+        const pathMatch = String(window.location.pathname || '').match(/\/q\/([^/]+)\/?$/i);
+        let pathCode = null;
+        if (pathMatch) {
+            try {
+                pathCode = decodeURIComponent(pathMatch[1]);
+            } catch (e) {
+                pathCode = pathMatch[1];
+            }
+        }
+        const urlQrId = params.get('short_code') || params.get('qr_id') || params.get('qr') || pathCode;
+        const urlRecord = urlQrId ? (findQrRecord(urlQrId) || findQrRecordByShortCode(urlQrId)) : null;
+        const matchesUrlQr = urlQrId && (
+            String(urlQrId).trim().toUpperCase() === String(qrId || '').trim().toUpperCase()
+            || String(urlRecord?.qr_id || '').trim().toUpperCase() === String(qrId || '').trim().toUpperCase()
+        );
         const rawExpiry = explicitExpiry !== undefined && explicitExpiry !== null
             ? explicitExpiry
             : (matchesUrlQr ? params.get('exp') || params.get('expires_at') : null);
@@ -379,7 +500,7 @@
             }
         }
 
-        const record = findQrRecord(qrId);
+        const record = findQrRecord(qrId) || findQrRecordByShortCode(qrId);
         const projectName = record?.project_name || (matchesUrlQr ? params.get('prj') || params.get('proyek') : '') || '';
         const contractNumber = record?.contract_number || record?.project_code || (matchesUrlQr ? params.get('ctr') : '') || '';
         const clientName = record?.client_name || (matchesUrlQr ? params.get('cln') : '') || '';
@@ -409,7 +530,9 @@
     }
 
     function evaluateQrAccess(qrId, explicitExpiry) {
-        const cleanId = String(qrId || getActiveQrId() || '').trim();
+        const requestedId = String(qrId || getActiveQrId() || '').trim();
+        const requestedRecord = requestedId ? findQrRecord(requestedId) : null;
+        const cleanId = String(requestedRecord?.qr_id || requestedId).trim();
         if (!cleanId) {
             return {
                 hasQr: false,
@@ -576,7 +699,7 @@
             category_id: 'all',
             category: 'all',
             category_name: 'Semua Lingkup',
-            url: `${origin}/form?mode=general&qr_id=QR-GENERAL`,
+            url: `${origin}/q/qr-general`,
             type: 'general',
             created_at: new Date().toISOString(),
             expires_at: null,
@@ -734,23 +857,35 @@
     function getActiveQrId() {
         try {
             const params = new URLSearchParams(window.location.search);
-            const urlQrId = params.get('qr_id') || params.get('qr');
+            const pathMatch = String(window.location.pathname || '').match(/\/q\/([^/]+)\/?$/i);
+            let pathCode = null;
+            if (pathMatch) {
+                try {
+                    pathCode = decodeURIComponent(pathMatch[1]);
+                } catch (e) {
+                    pathCode = pathMatch[1];
+                }
+            }
+            const urlQrId = params.get('short_code') || params.get('qr_id') || params.get('qr') || pathCode;
             if (urlQrId && urlQrId.trim()) {
-                return urlQrId.trim();
+                const record = findQrRecord(urlQrId) || findQrRecordByShortCode(urlQrId);
+                return String(record?.qr_id || urlQrId).trim();
             }
         } catch (e) {}
 
         try {
             const sessQr = sessionStorage.getItem(ACTIVE_QR_SESSION_KEY);
             if (sessQr && sessQr.trim()) {
-                return sessQr.trim();
+                const record = findQrRecord(sessQr) || findQrRecordByShortCode(sessQr);
+                return String(record?.qr_id || sessQr).trim();
             }
         } catch (e) {}
 
         try {
             const session = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || '{}');
             if (session && session.qr_id) {
-                return String(session.qr_id).trim();
+                const record = findQrRecord(session.qr_id) || findQrRecordByShortCode(session.qr_id);
+                return String(record?.qr_id || session.qr_id).trim();
             }
         } catch (e) {}
 
@@ -917,6 +1052,7 @@
         formatRemainingDuration,
         findQrRecord,
         findQrRecordByShortCode,
+        upsertQrRecord,
         evaluateQrAccess,
         trackQrOpened,
         trackQrSubmitted

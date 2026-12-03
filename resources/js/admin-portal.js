@@ -23,6 +23,9 @@
     let pendingQrId = null;
     let pendingQrCode = null;
     let pendingQrSaved = false;
+    let pendingQrSynced = false;
+    let pendingQrSyncInProgress = false;
+    let renderedPendingQrUrl = '';
     let activeQrActivityId = null;
     let activeQrModalUrl = '';
     let qrHistoryPage = 1;
@@ -471,7 +474,7 @@
                     personnel_name: 'Layanan Umum LRS',
                     category_id: 'all',
                     category_name: 'Semua Lingkup',
-                    url: `${origin}/form?mode=general&qr_id=QR-GENERAL`,
+                    url: `${origin}/q/qr-general`,
                     created_at: '2026-02-10T08:00:00Z',
                     open_count: 2,
                     submit_count: 1,
@@ -510,7 +513,7 @@
                     personnel_name: 'Ir. Dwi Suryanto, S.T.',
                     category_id: 'all',
                     category_name: 'Semua Lingkup',
-                    url: `${origin}/?proyek=CTR-LRS-2025-001&personel=Ir.+Dwi+Suryanto%2C+S.T.&kategori=all&qr_id=QR-2026-001`,
+                    url: `${origin}/q/qr-demo-001`,
                     created_at: '2026-02-10T07:00:00Z',
                     open_count: 10,
                     submit_count: 7,
@@ -539,7 +542,7 @@
                     personnel_name: 'Annisa Rahmadani, M.T.',
                     category_id: 'B',
                     category_name: 'Pelaksanaan Proyek',
-                    url: `${origin}/?proyek=CTR-LRS-2025-014&personel=Annisa+Rahmadani%2C+M.T.&kategori=B&qr_id=QR-2026-002`,
+                    url: `${origin}/q/qr-demo-002`,
                     created_at: '2026-02-12T15:30:00Z',
                     open_count: 3,
                     submit_count: 0,
@@ -561,7 +564,7 @@
                     personnel_name: 'Fajar Nugraha, S.T.',
                     category_id: 'C',
                     category_name: 'Masa Pemeliharaan',
-                    url: `${origin}/?proyek=CTR-LRS-2024-089&personel=Fajar+Nugraha%2C+S.T.&kategori=C&qr_id=QR-2026-003`,
+                    url: `${origin}/q/qr-demo-003`,
                     created_at: '2026-02-16T08:00:00Z',
                     open_count: 0,
                     submit_count: 0,
@@ -591,7 +594,7 @@
                             personnel_name: 'Layanan Umum LRS',
                             category_id: 'all',
                             category_name: 'Semua Lingkup',
-                            url: `${origin}/form?mode=general&qr_id=QR-GENERAL`,
+                            url: `${origin}/q/qr-general`,
                             created_at: new Date().toISOString(),
                             open_count: 0,
                             submit_count: 0,
@@ -2812,7 +2815,8 @@
      */
     function getGeneralSurveyUrl() {
         const generalQr = window.LrsQrTracker?.findQrRecord('QR-GENERAL');
-        return generalQr?.short_url || `${window.location.origin}/form?mode=general&qr_id=QR-GENERAL`;
+        return window.LrsQrTracker?.buildShortUrl(generalQr?.short_code || 'qr-general')
+            || `${window.location.origin}/q/qr-general`;
     }
 
     function getNextQrId() {
@@ -2847,12 +2851,295 @@
         return pendingQrCode;
     }
 
+    function toQrRegistryItem(item) {
+        return {
+            id: item.id || null,
+            qr_id: item.qr_id || item.id || '',
+            short_code: item.short_code || '',
+            title: item.title || '',
+            project_name: item.project_name || item.project || '',
+            project: item.project || item.project_name || '',
+            project_code: item.project_code || item.contract_number || '',
+            contract_number: item.contract_number || item.project_code || '',
+            client_name: item.client_name || '',
+            pic_name: item.pic_name || item.personnel_name || item.personnel || '',
+            personnel_name: item.personnel_name || item.pic_name || item.personnel || '',
+            personnel: item.personnel || item.personnel_name || item.pic_name || '',
+            category: item.category || item.category_id || 'all',
+            category_id: item.category_id || item.category || 'all',
+            category_name: item.category_name || '',
+            mode: item.mode || (item.qr_type === 'general' || item.type === 'general' ? 'general' : 'project'),
+            qr_type: item.qr_type || item.type || 'project',
+            type: item.type || item.qr_type || 'project',
+            expiry_preset: item.expiry_preset || 'never',
+            expires_at: item.expires_at || null,
+            expires_at_ms: item.expires_at_ms !== undefined ? item.expires_at_ms : null,
+            is_revoked: Boolean(item.is_revoked),
+            revoked_reason: item.revoked_reason || null,
+            open_count: Number(item.open_count) || 0,
+            submit_count: Number(item.submit_count) || 0,
+            last_opened_at: item.last_opened_at || null,
+            last_submitted_at: item.last_submitted_at || null,
+            last_device: item.last_device || null,
+            visit_logs: Array.isArray(item.visit_logs) ? item.visit_logs : []
+        };
+    }
+
+    function csrfToken() {
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        if (!token) {
+            throw new Error('CSRF token is unavailable for QR registry synchronization.');
+        }
+
+        return token;
+    }
+
+    async function syncQrRecordsToServer(records) {
+        const sourceRecords = Array.isArray(records) ? records : [];
+        const invalidRecords = sourceRecords.filter(item => !item || !item.short_code || !item.qr_id);
+        if (invalidRecords.length > 0) {
+            throw new Error(`${invalidRecords.length} QR record(s) are missing a short code or QR ID.`);
+        }
+
+        const items = sourceRecords.map(toQrRegistryItem);
+        if (items.length === 0) return { synced: 0, items: [] };
+
+        const syncedItems = [];
+        for (let offset = 0; offset < items.length; offset += 500) {
+            const batch = items.slice(offset, offset + 500);
+            const response = await fetch(`${window.location.origin}/api/qr-links/sync`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken()
+                },
+                body: JSON.stringify({ items: batch })
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.message || `QR registry sync failed (${response.status}).`);
+            }
+            if (
+                result.synced !== batch.length
+                || !Array.isArray(result.items)
+                || result.items.length !== batch.length
+            ) {
+                throw new Error(`QR registry acknowledged ${result.synced || 0} of ${batch.length} records.`);
+            }
+            syncedItems.push(...result.items);
+        }
+
+        mergeQrTrackingFromServer(syncedItems);
+        return { synced: syncedItems.length, items: syncedItems };
+    }
+
+    function mergeQrTrackingFromServer(serverItems) {
+        if (!Array.isArray(serverItems) || serverItems.length === 0) return;
+
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        if (!Array.isArray(history)) return;
+
+        let changed = false;
+        serverItems.forEach(serverItem => {
+            const record = history.find(item =>
+                String(item.short_code || '').trim().toLowerCase() === String(serverItem.short_code || '').trim().toLowerCase()
+                || String(item.qr_id || '').trim().toLowerCase() === String(serverItem.qr_id || '').trim().toLowerCase()
+            );
+            if (!record) return;
+
+            record.open_count = Number(serverItem.open_count) || 0;
+            record.submit_count = Number(serverItem.submit_count) || 0;
+            record.last_opened_at = serverItem.last_opened_at || null;
+            record.last_submitted_at = serverItem.last_submitted_at || null;
+            record.last_device = serverItem.last_device || null;
+            record.visit_logs = Array.isArray(serverItem.visit_logs) ? serverItem.visit_logs : [];
+            changed = true;
+        });
+
+        if (changed) {
+            localStorage.setItem('lrs_qr_history', JSON.stringify(history));
+        }
+    }
+
+    async function deleteQrRecordFromServer(shortCode) {
+        const response = await fetch(`${window.location.origin}/api/qr-links/${encodeURIComponent(shortCode)}`, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken()
+            }
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.message || `QR registry deletion failed (${response.status}).`);
+        }
+
+        return result;
+    }
+
+    function syncSavedQrHistoryToServer() {
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        if (!Array.isArray(history)) {
+            throw new Error('QR history must be an array before it can be synchronized.');
+        }
+
+        return syncQrRecordsToServer(history);
+    }
+
+    function getSavedPendingQrRecord() {
+        if (!pendingQrSaved || !pendingQrSynced || !pendingQrId || !pendingQrCode) {
+            showAdminToast('Aktifkan Kartu terlebih dahulu sebelum tautan dibagikan atau kartu diunduh.');
+            return null;
+        }
+
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        const record = Array.isArray(history) ? history.find(item =>
+            String(item.qr_id || '').trim().toUpperCase() === pendingQrId.toUpperCase()
+            && String(item.short_code || '').trim().toLowerCase() === pendingQrCode.toLowerCase()
+        ) || null : null;
+        if (!record) {
+            showAdminToast('Kartu aktif tidak ditemukan di Riwayat. Aktifkan kembali sebelum digunakan.');
+            return null;
+        }
+
+        const savedUrl = window.LrsQrTracker.buildShortUrl(record.short_code);
+        if (record.short_url !== savedUrl || record.url !== savedUrl) {
+            record.short_url = savedUrl;
+            record.url = savedUrl;
+            localStorage.setItem('lrs_qr_history', JSON.stringify(history));
+        }
+
+        return record;
+    }
+
+    async function syncPendingQrRecord(record, successMessage) {
+        const attemptQrId = pendingQrId;
+        const attemptShortCode = pendingQrCode;
+        pendingQrSyncInProgress = true;
+        updateQrActivationUi();
+
+        try {
+            const result = await syncQrRecordsToServer([record]);
+            if (result.synced !== 1) {
+                throw new Error(`QR registry acknowledged ${result.synced} of 1 record.`);
+            }
+            if (
+                !pendingQrSaved
+                || pendingQrId !== attemptQrId
+                || pendingQrCode !== attemptShortCode
+            ) {
+                return;
+            }
+
+            pendingQrSynced = true;
+            pendingQrSyncInProgress = false;
+            updateQrActivationUi();
+            showAdminToast(successMessage);
+        } catch (error) {
+            console.error('Gagal menyinkronkan QR ke server:', error);
+            if (
+                pendingQrSaved
+                && pendingQrId === attemptQrId
+                && pendingQrCode === attemptShortCode
+            ) {
+                pendingQrSyncInProgress = false;
+                updateQrActivationUi();
+                showAdminToast('Kartu tersimpan lokal tetapi belum aktif. Tekan Coba Sinkronkan Lagi.');
+            }
+        }
+    }
+
     function migrateQrHistoryShortLinks() {
         const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
         if (!Array.isArray(history) || !window.LrsQrTracker?.ensureQrShortLinks) return;
         if (history.some(item => !item.short_code || !item.short_url || item.url !== item.short_url)) {
             window.LrsQrTracker.ensureQrShortLinks(history);
             localStorage.setItem('lrs_qr_history', JSON.stringify(history));
+        }
+    }
+
+    function findPendingQrHistoryRecord() {
+        if (!pendingQrId || !pendingQrCode) return null;
+
+        const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
+        return Array.isArray(history) ? history.find(item =>
+            String(item.qr_id || '').trim().toUpperCase() === pendingQrId.toUpperCase()
+            && String(item.short_code || '').trim().toLowerCase() === pendingQrCode.toLowerCase()
+        ) || null : null;
+    }
+
+    function updateQrActivationUi() {
+        const record = pendingQrSaved && pendingQrSynced ? findPendingQrHistoryRecord() : null;
+        const isActive = Boolean(record?.short_code);
+        const activateButton = document.getElementById('btn-activate-qr-card');
+        const activateLabel = document.getElementById('txt-activate-qr-card');
+        const activationStatus = document.getElementById('qr-card-activation-status');
+        const urlInput = document.getElementById('qr-output-url');
+        const copyButton = document.getElementById('btn-copy-qr-url');
+        const downloadButton = document.getElementById('btn-download-qr-card');
+        const previewButton = document.getElementById('btn-preview-qr-card');
+        const cardUrl = document.getElementById('card-preview-url');
+        const hasCreatePermission = !window.LrsAuth
+            || typeof window.LrsAuth.can !== 'function'
+            || window.LrsAuth.can('qr.create');
+
+        if (activateButton) {
+            activateButton.disabled = isActive || pendingQrSyncInProgress || !hasCreatePermission;
+            activateButton.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        }
+        if (activateLabel) {
+            activateLabel.textContent = isActive
+                ? 'Kartu Aktif'
+                : pendingQrSyncInProgress
+                    ? 'Mengaktifkan...'
+                    : pendingQrSaved
+                        ? 'Coba Sinkronkan Lagi'
+                        : 'Aktifkan Kartu';
+        }
+
+        const activeUrl = isActive ? window.LrsQrTracker.buildShortUrl(record.short_code) : '';
+        if (urlInput) {
+            urlInput.value = activeUrl;
+            urlInput.disabled = !isActive;
+        }
+        [copyButton, downloadButton, previewButton].forEach(button => {
+            if (button) button.disabled = !isActive;
+        });
+        if (cardUrl) {
+            cardUrl.textContent = isActive
+                ? activeUrl
+                : 'Tautan tampil setelah kartu berhasil diaktifkan';
+        }
+        if (activationStatus) {
+            activationStatus.textContent = isActive
+                ? 'Kartu aktif. Tautan, unduhan QR, dan pratinjau sekarang tersedia.'
+                : pendingQrSyncInProgress
+                    ? 'Menyimpan kartu dan menyinkronkan tautan. Aksi lain tersedia setelah berhasil.'
+                    : pendingQrSaved
+                        ? 'Kartu tersimpan lokal tetapi belum aktif. Tekan Coba Sinkronkan Lagi.'
+                        : 'Tekan Aktifkan Kartu untuk menyimpan dan mengaktifkan tautan pada Portal Klien.';
+        }
+
+        if (isActive && activeUrl !== renderedPendingQrUrl) {
+            generateQrCodeElement(activeUrl);
+            renderedPendingQrUrl = activeUrl;
+        } else if (!isActive && renderedPendingQrUrl) {
+            const container = document.getElementById('qrcode-canvas-container')
+                || document.getElementById('qr-preview-container');
+            if (container) {
+                container.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">QR tampil setelah kartu diaktifkan</div>';
+            }
+            activeQrInstance = null;
+            renderedPendingQrUrl = '';
+        } else if (!isActive) {
+            const container = document.getElementById('qrcode-canvas-container')
+                || document.getElementById('qr-preview-container');
+            if (container && !container.textContent.trim()) {
+                container.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">QR tampil setelah kartu diaktifkan</div>';
+            }
         }
     }
 
@@ -2980,10 +3267,11 @@
             pendingQrId = null;
             pendingQrCode = null;
             pendingQrSaved = false;
+            pendingQrSynced = false;
+            pendingQrSyncInProgress = false;
         }
         const projSelect = document.getElementById('qr-input-project') || document.getElementById('qr-select-project');
         const persSelect = document.getElementById('qr-input-personnel') || document.getElementById('qr-select-personnel');
-        const urlInput = document.getElementById('qr-output-url') || document.getElementById('qr-generated-url');
         const contractInput = document.getElementById('qr-input-contract');
         const clientInput = document.getElementById('qr-input-client');
         const expiryPreset = document.getElementById('qr-input-expiry-preset')?.value || '7d';
@@ -3012,10 +3300,6 @@
         const computedExpiry = window.LrsQrTracker?.computeExpiryIso
             ? window.LrsQrTracker.computeExpiryIso(expiryPreset, customExpiry)
             : { expires_at: null, expires_at_ms: null };
-        const shortCode = ensurePendingQrCode();
-        const targetUrl = window.LrsQrTracker.buildShortUrl(shortCode);
-
-        if (urlInput) urlInput.value = targetUrl;
 
         // Update Info Kartu Cetak Preview
         const cardProj = document.getElementById('card-preview-project') || document.getElementById('qr-card-project-name');
@@ -3024,7 +3308,6 @@
         const cardPers = document.getElementById('card-preview-personnel') || document.getElementById('qr-card-personnel-name');
         const cardCat = document.getElementById('card-preview-category') || document.getElementById('qr-card-category-name');
         const cardExpiry = document.getElementById('card-preview-expiry');
-        const cardUrl = document.getElementById('card-preview-url');
         const cardQrId = document.getElementById('card-preview-qr-id');
 
         if (cardProj) cardProj.textContent = projName || 'Nama Proyek';
@@ -3032,7 +3315,6 @@
         if (cardClient) cardClient.textContent = clientName ? `Klien: ${clientName}` : '';
         if (cardPers) cardPers.textContent = persName || 'Personel Layanan LRS';
         if (cardCat) cardCat.textContent = catVal === 'all' ? 'Semua Kategori Layanan' : (CATEGORY_NAMES[catVal] || catVal);
-        if (cardUrl) cardUrl.textContent = targetUrl;
         if (cardQrId) cardQrId.textContent = qrId;
         if (cardExpiry) {
             const labelMap = (window.LrsQrTracker && window.LrsQrTracker.EXPIRY_PRESET_LABELS) || {};
@@ -3043,8 +3325,7 @@
             }
         }
 
-        // Render QR Code di Container
-        generateQrCodeElement(targetUrl);
+        updateQrActivationUi();
     };
 
     function generateQrCodeElement(url) {
@@ -3067,15 +3348,20 @@
     }
 
     window.openQrSurveyPreview = function () {
+        const record = getSavedPendingQrRecord();
+        if (!record) return;
         const urlInput = document.getElementById('qr-output-url') || document.getElementById('qr-generated-url');
-        if (urlInput && urlInput.value) {
-            window.open(urlInput.value, '_blank');
-        }
+        const url = record.short_url;
+        if (urlInput) urlInput.value = url;
+        window.open(url, '_blank');
     };
 
     window.copyQrSurveyUrl = function () {
+        const record = getSavedPendingQrRecord();
+        if (!record) return;
         const urlInput = document.getElementById('qr-output-url') || document.getElementById('qr-generated-url');
         if (!urlInput) return;
+        urlInput.value = record.short_url;
         const copied = () => {
             showAdminToast('Tautan survei berhasil disalin ke clipboard!');
         };
@@ -3088,18 +3374,27 @@
         }
     };
 
-    window.saveQrToHistory = function () {
+    window.saveQrToHistory = async function () {
         if (window.LrsAuth && !window.LrsAuth.assertPermission('qr.create')) return;
-        if (pendingQrSaved) {
-            pendingQrId = null;
-            pendingQrCode = null;
-            pendingQrSaved = false;
-            window.onQrParameterChange();
+        if (pendingQrSaved && pendingQrSynced) {
+            showAdminToast('Kartu ini sudah aktif. Ubah detail QR untuk membuat kartu baru.');
+            return;
+        }
+        if (pendingQrSaved && !pendingQrSynced) {
+            const savedRecord = findPendingQrHistoryRecord();
+            if (!savedRecord) {
+                showAdminToast('Kartu tersimpan lokal tetapi tidak ditemukan untuk disinkronkan.');
+                return;
+            }
+            await syncPendingQrRecord(
+                savedRecord,
+                `Kartu ${savedRecord.qr_id} berhasil diaktifkan dan tersinkron ke Portal Klien.`
+            );
+            return;
         }
 
         const projSelect = document.getElementById('qr-input-project') || document.getElementById('qr-select-project');
         const persSelect = document.getElementById('qr-input-personnel') || document.getElementById('qr-select-personnel');
-        const urlInput = document.getElementById('qr-output-url') || document.getElementById('qr-generated-url');
         const contractInput = document.getElementById('qr-input-contract');
         const clientInput = document.getElementById('qr-input-client');
         const saveMaster = document.getElementById('qr-save-project-master')?.checked || false;
@@ -3136,7 +3431,6 @@
         const shortCode = ensurePendingQrCode();
         const shortUrl = window.LrsQrTracker.buildShortUrl(shortCode);
         const url = shortUrl;
-        if (urlInput) urlInput.value = url;
 
         const qrTitle = prompt('Beri judul/keterangan singkat untuk QR ini:', `Survei ${projName}`);
         if (!qrTitle) return;
@@ -3212,7 +3506,13 @@
             visit_logs: []
         });
 
-        localStorage.setItem('lrs_qr_history', JSON.stringify(history));
+        try {
+            localStorage.setItem('lrs_qr_history', JSON.stringify(history));
+        } catch (error) {
+            console.error('Gagal menyimpan QR ke riwayat lokal:', error);
+            showAdminToast('Kartu tidak dapat diaktifkan karena riwayat lokal gagal disimpan.');
+            return;
+        }
         const presetLabelMap = (window.LrsQrTracker && window.LrsQrTracker.EXPIRY_PRESET_LABELS) || {};
         recordAdminAudit({
             module: 'QR & Tautan',
@@ -3227,10 +3527,15 @@
             ]
         });
         pendingQrSaved = true;
+        pendingQrSynced = false;
+        pendingQrSyncInProgress = false;
         qrHistoryPage = 1;
         renderQrHistoryTable();
         renderProjectsTable();
-        showAdminToast(`Tautan & QR Code ${qrId} berhasil disimpan ke riwayat.`);
+        await syncPendingQrRecord(
+            history[0],
+            `Kartu ${qrId} berhasil diaktifkan dan tautannya tersedia di Portal Klien.`
+        );
     };
 
     function drawRoundedRectPath(ctx, x, y, w, h, r) {
@@ -3435,7 +3740,9 @@
                 const hasSubtitle = Boolean(projSub);
                 const urlInput = document.getElementById('qr-output-url') || document.getElementById('qr-generated-url');
                 const cardUrl = qrItem
-                    ? (qrItem.short_url || qrItem.url || '')
+                    ? (qrItem.short_code
+                        ? window.LrsQrTracker.buildShortUrl(qrItem.short_code)
+                        : (qrItem.short_url || qrItem.url || ''))
                     : isGeneral ? getGeneralSurveyUrl() : (urlInput?.value || window.location.href);
                 const qrId = qrItem
                     ? (qrItem.qr_id || qrItem.id || 'QR-CUSTOM')
@@ -3666,7 +3973,12 @@
     }
 
     window.downloadQrCardPng = function () {
-        exportQrCardPng({ variant: 'project' });
+        const record = getSavedPendingQrRecord();
+        if (!record) return;
+        const urlInput = document.getElementById('qr-output-url') || document.getElementById('qr-generated-url');
+        if (urlInput) urlInput.value = record.short_url;
+        generateQrCodeElement(record.short_url);
+        exportQrCardPng({ variant: 'project', item: record });
     };
 
     window.downloadQrHistoryCard = function (qrId) {
@@ -3682,7 +3994,9 @@
             return;
         }
 
-        const url = item.short_url || item.url;
+        const url = item.short_code
+            ? window.LrsQrTracker.buildShortUrl(item.short_code)
+            : '';
         if (!url) {
             showAdminToast('Tautan QR tidak tersedia untuk dibuatkan kartu.');
             return;
@@ -5028,11 +5342,18 @@
         }
     };
 
-    window.deleteQrHistory = function (id) {
+    window.deleteQrHistory = async function (id) {
         if (window.LrsAuth && !window.LrsAuth.assertPermission('qr.delete')) return;
         if (!confirm('Hapus riwayat tautan & QR ini?')) return;
         const history = JSON.parse(localStorage.getItem('lrs_qr_history') || '[]');
         const targetItem = history.find(h => h.id === id);
+        try {
+            await deleteQrRecordFromServer(targetItem?.short_code || targetItem?.qr_id || id);
+        } catch (error) {
+            console.error('Gagal menghapus QR dari registry server:', error);
+            showAdminToast('QR tidak dihapus karena registry server gagal diperbarui.');
+            return;
+        }
         const updated = history.filter(h => h.id !== id);
         localStorage.setItem('lrs_qr_history', JSON.stringify(updated));
         recordAdminAudit({
@@ -5189,7 +5510,12 @@
         renderQrHistoryTable();
         renderProjectsTable();
         if (activeQrActivityId) renderQrActivityModalContent(activeQrActivityId);
-        showAdminToast(`Masa berlaku ${target.qr_id || qrId} diperbarui (${newExpiryLabel}).`);
+        syncQrRecordsToServer([target]).then(() => {
+            showAdminToast(`Masa berlaku ${target.qr_id || qrId} diperbarui (${newExpiryLabel}).`);
+        }).catch(error => {
+            console.error('Gagal menyinkronkan masa berlaku QR:', error);
+            showAdminToast('Perubahan masa berlaku tersimpan lokal, tetapi gagal disinkronkan ke server.');
+        });
     };
 
     window.revokeQrLink = function (qrId, reason) {
@@ -5215,7 +5541,12 @@
         renderQrHistoryTable();
         renderProjectsTable();
         if (activeQrActivityId) renderQrActivityModalContent(activeQrActivityId);
-        showAdminToast(`Tautan ${target.qr_id || qrId} berhasil dicabut.`);
+        syncQrRecordsToServer([target]).then(() => {
+            showAdminToast(`Tautan ${target.qr_id || qrId} berhasil dicabut.`);
+        }).catch(error => {
+            console.error('Gagal menyinkronkan pencabutan QR:', error);
+            showAdminToast('Pencabutan tersimpan lokal, tetapi gagal disinkronkan ke server.');
+        });
     };
 
     /**
@@ -6629,6 +6960,18 @@
     document.addEventListener('DOMContentLoaded', function () {
         seedFallbackData();
         migrateQrHistoryShortLinks();
+        updateQrActivationUi();
+        syncSavedQrHistoryToServer()
+            .then(result => {
+                if (result.synced === 0) return;
+                renderQrHistoryTable();
+                renderProjectsTable();
+                showAdminToast(`${result.synced} tautan QR berhasil disinkronkan ke server.`);
+            })
+            .catch(error => {
+                console.error('Gagal menyinkronkan riwayat QR ke server:', error);
+                showAdminToast('Sinkronisasi riwayat QR gagal. Tautan belum aktif lintas browser.');
+            });
         initSidebarState();
         initAutoplayAudioUnlock();
         initGeneralSurveyLinkCard();
