@@ -17,6 +17,10 @@
         'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
         'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
     ];
+    const MONTH_SHORT = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+    ];
     const ROMAN_MONTHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
     const CSI_INTERPRETATION_SCALE = [
@@ -30,10 +34,27 @@
     const modalState = {
         reportType: 'annual',
         year: String(new Date().getFullYear()),
-        month: 'all',
+        monthFrom: 1,
+        monthTo: 12,
         projectKey: 'GENERAL',
         projectYear: String(new Date().getFullYear()),
-        projectMonth: 'all',
+        projectMonthFrom: 1,
+        projectMonthTo: 12,
+        rawSurveyScope: 'all',
+        rawSurveyCategory: 'all',
+        rawSurveyYear: String(new Date().getFullYear()),
+        rawSurveyMonthFrom: 1,
+        rawSurveyMonthTo: 12,
+        rawSurveyDateFrom: '',
+        rawSurveyDateTo: '',
+        rawComplaintStatus: 'all',
+        rawComplaintCategory: 'all',
+        rawComplaintSearch: '',
+        rawComplaintYear: 'all',
+        rawComplaintMonthFrom: 1,
+        rawComplaintMonthTo: 12,
+        rawComplaintDateFrom: '',
+        rawComplaintDateTo: '',
         isOpen: false,
         lastPreviewHasData: false
     };
@@ -148,33 +169,90 @@
         };
     }
 
-    function buildPeriodContext(year, monthFilter) {
-        const targetYear = String(year || new Date().getFullYear()).trim();
-        const rawMonth = String(monthFilter || 'all').trim();
-        const isFullYear = rawMonth === 'all' || rawMonth === '';
-        const monthNum = isFullYear ? 12 : Math.min(12, Math.max(1, parseInt(rawMonth, 10) || (new Date().getMonth() + 1)));
-        const monthName = MONTH_NAMES[monthNum - 1];
-        const romanMonth = ROMAN_MONTHS[monthNum - 1];
+    function matchesWithinRange(dateInput, year, monthFrom, monthTo) {
+        if (typeof window.isWithinSelectedPeriod === 'function') {
+            return window.isWithinSelectedPeriod(dateInput, year, monthFrom, monthTo);
+        }
+        const cleanYear = String(year || 'all').trim();
+        if (!cleanYear || cleanYear === 'all') return true;
+        if (!dateInput) return false;
+        const d = new Date(dateInput);
+        if (Number.isNaN(d.getTime())) return false;
+        const targetYear = parseInt(cleanYear, 10);
+        if (Number.isNaN(targetYear)) return true;
+        const mFrom = Math.min(12, Math.max(1, parseInt(monthFrom, 10) || 1));
+        const mTo = Math.min(12, Math.max(mFrom, parseInt(monthTo, 10) || 12));
+        const start = new Date(targetYear, mFrom - 1, 1, 0, 0, 0, 0);
+        const end = new Date(targetYear, mTo, 0, 23, 59, 59, 999);
+        const ts = d.getTime();
+        return ts >= start.getTime() && ts <= end.getTime();
+    }
+
+    function buildPeriodContext(year, monthFromOrLegacy, monthToArg) {
+        const rawYear = String(year || 'all').trim();
+        const isAllYears = rawYear === 'all' || rawYear === '';
+        const targetYear = isAllYears ? 'all' : rawYear;
+
+        let monthFrom = 1;
+        let monthTo = 12;
+
+        if (monthToArg !== undefined && monthToArg !== null && monthToArg !== '') {
+            monthFrom = Math.min(12, Math.max(1, parseInt(monthFromOrLegacy, 10) || 1));
+            monthTo = Math.min(12, Math.max(monthFrom, parseInt(monthToArg, 10) || 12));
+        } else {
+            const rawLegacy = String(monthFromOrLegacy || 'all').trim();
+            if (rawLegacy !== 'all' && rawLegacy !== '') {
+                const parsedM = Math.min(12, Math.max(1, parseInt(rawLegacy, 10) || 12));
+                monthFrom = 1;
+                monthTo = parsedM;
+            }
+        }
+
+        const isFullYear = isAllYears || (monthFrom === 1 && monthTo === 12);
+        const monthNum = monthTo;
+        const fromName = MONTH_NAMES[monthFrom - 1];
+        const toName = MONTH_NAMES[monthTo - 1];
+        const romanMonth = ROMAN_MONTHS[monthTo - 1];
+
+        let cumulativeLabel = 'Semua Tahun (Seluruh Periode)';
+        let monthlyLabel = 'Semua Tahun';
+        let periodSlug = 'Semua-Periode';
+
+        if (!isAllYears) {
+            if (monthFrom === 1 && monthTo === 12) {
+                cumulativeLabel = `Januari – Desember ${targetYear} (Penuh)`;
+                monthlyLabel = `Tahunan Penuh ${targetYear}`;
+                periodSlug = `${targetYear}-Full`;
+            } else if (monthFrom === monthTo) {
+                cumulativeLabel = `${toName} ${targetYear}`;
+                monthlyLabel = `${toName} ${targetYear}`;
+                periodSlug = `${targetYear}-${MONTH_SHORT[monthTo - 1]}`;
+            } else {
+                cumulativeLabel = `${fromName} – ${toName} ${targetYear}`;
+                monthlyLabel = `${toName} ${targetYear}`;
+                periodSlug = `${targetYear}-${MONTH_SHORT[monthFrom - 1]}-${MONTH_SHORT[monthTo - 1]}`;
+            }
+        }
 
         return {
             year: targetYear,
+            isAllYears,
             monthFilter: isFullYear ? 'all' : String(monthNum).padStart(2, '0'),
+            monthFrom,
+            monthTo,
             monthNum,
             isFullYear,
             romanMonth,
-            monthlyLabel: isFullYear ? `Tahunan Penuh ${targetYear}` : `${monthName} ${targetYear}`,
-            cumulativeLabel: isFullYear
-                ? `Januari – Desember ${targetYear}`
-                : (monthNum === 1 ? `Januari ${targetYear}` : `Januari – ${monthName} ${targetYear}`),
+            periodSlug,
+            monthlyLabel,
+            cumulativeLabel,
             isInMonthlyPeriod(dateInput) {
-                const ym = parseYearMonth(dateInput);
-                if (ym.year !== targetYear) return false;
-                return isFullYear ? true : ym.month === monthNum;
+                if (isAllYears) return true;
+                return matchesWithinRange(dateInput, targetYear, monthTo, monthTo);
             },
             isInCumulativePeriod(dateInput) {
-                const ym = parseYearMonth(dateInput);
-                if (ym.year !== targetYear) return false;
-                return isFullYear ? true : (ym.month >= 1 && ym.month <= monthNum);
+                if (isAllYears) return true;
+                return matchesWithinRange(dateInput, targetYear, monthFrom, monthTo);
             }
         };
     }
@@ -473,9 +551,9 @@
      * TEMPLATE A: BUILD DATASET RESUME PER PROYEK
      * =========================================================================
      */
-    function buildProjectReportData(projectKey, year, monthFilter) {
+    function buildProjectReportData(projectKey, year, monthFrom, monthTo) {
         const cleanKey = String(projectKey || 'GENERAL').trim();
-        const periodCtx = buildPeriodContext(year, monthFilter);
+        const periodCtx = buildPeriodContext(year, monthFrom, monthTo);
         const allSurveys = readArray(SURVEY_KEY);
         const allComplaints = readArray(COMPLAINT_KEY);
         const masterProjects = readArray(PROJECT_KEY);
@@ -621,8 +699,8 @@
      * TEMPLATE B: BUILD DATASET RESUME KESELURUHAN / TAHUNAN
      * =========================================================================
      */
-    function buildAnnualReportData(year, monthFilter) {
-        const periodCtx = buildPeriodContext(year, monthFilter);
+    function buildAnnualReportData(year, monthFrom, monthTo) {
+        const periodCtx = buildPeriodContext(year, monthFrom, monthTo);
         const allSurveys = readArray(SURVEY_KEY);
         const allComplaints = readArray(COMPLAINT_KEY);
         const masterProjects = readArray(PROJECT_KEY);
@@ -2244,17 +2322,329 @@
         });
     }
 
+    function matchesExactDateRange(dateInput, dateFrom, dateTo) {
+        if (typeof window.isWithinDateRange === 'function') {
+            return window.isWithinDateRange(dateInput, dateFrom, dateTo);
+        }
+        const f = String(dateFrom || '').trim();
+        const t = String(dateTo || '').trim();
+        if (!f && !t) return true;
+        if (!dateInput) return false;
+        const d = new Date(dateInput);
+        if (Number.isNaN(d.getTime())) return false;
+        const ts = d.getTime();
+        if (f) {
+            const p = f.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            const s = p ? new Date(Number(p[1]), Number(p[2]) - 1, Number(p[3]), 0, 0, 0, 0) : new Date(f);
+            if (!Number.isNaN(s.getTime()) && ts < s.getTime()) return false;
+        }
+        if (t) {
+            const p = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            const e = p ? new Date(Number(p[1]), Number(p[2]) - 1, Number(p[3]), 23, 59, 59, 999) : new Date(t);
+            if (!Number.isNaN(e.getTime()) && ts > e.getTime()) return false;
+        }
+        return true;
+    }
+
+    function buildDateRangeMeta(dateFrom, dateTo) {
+        const f = String(dateFrom || '').trim();
+        const t = String(dateTo || '').trim();
+        if (!f && !t) {
+            return { hasDateFilter: false, label: 'Semua Tanggal', slug: '' };
+        }
+        if (f && t) {
+            return {
+                hasDateFilter: true,
+                label: `${f} s/d ${t}`,
+                slug: `${f.replace(/-/g, '')}-${t.replace(/-/g, '')}`
+            };
+        }
+        if (f) {
+            return {
+                hasDateFilter: true,
+                label: `Mulai ${f}`,
+                slug: `Mulai-${f.replace(/-/g, '')}`
+            };
+        }
+        return {
+            hasDateFilter: true,
+            label: `Hingga ${t}`,
+            slug: `Hingga-${t.replace(/-/g, '')}`
+        };
+    }
+
+    function buildRawSurveyReportData(params) {
+        const p = (params && typeof params === 'object') ? params : {};
+        const scope = String(p.scope || modalState.rawSurveyScope || 'all').trim();
+        const categoryFilter = String(p.category || modalState.rawSurveyCategory || 'all').trim();
+        const year = p.year !== undefined ? p.year : modalState.rawSurveyYear;
+        const monthFrom = p.monthFrom !== undefined ? p.monthFrom : modalState.rawSurveyMonthFrom;
+        const monthTo = p.monthTo !== undefined ? p.monthTo : modalState.rawSurveyMonthTo;
+        const dateFrom = p.dateFrom !== undefined ? p.dateFrom : modalState.rawSurveyDateFrom;
+        const dateTo = p.dateTo !== undefined ? p.dateTo : modalState.rawSurveyDateTo;
+
+        const periodCtx = buildPeriodContext(year, monthFrom, monthTo);
+        const dateMeta = buildDateRangeMeta(dateFrom, dateTo);
+        const allSurveys = readArray(SURVEY_KEY);
+        const masterProjects = readArray(PROJECT_KEY);
+        const matchedMaster = (scope !== 'all' && scope !== 'GENERAL')
+            ? masterProjects.find(pr => pr && (String(pr.name || '').trim().toLowerCase() === scope.toLowerCase() || String(pr.code || '').trim().toLowerCase() === scope.toLowerCase()))
+            : null;
+
+        const filteredSurveys = allSurveys.filter(s => {
+            if (!s || typeof s !== 'object') return false;
+            if (scope === 'GENERAL' && !isGeneralRecord(s)) return false;
+            if (scope !== 'all' && scope !== 'GENERAL' && !matchesProjectKey(s, scope, matchedMaster, true)) return false;
+            if (categoryFilter !== 'all' && String(s.category_id || '').toUpperCase() !== categoryFilter.toUpperCase()) return false;
+            const dStr = s.submitted_at || s.created_at || s.date || '';
+            if (!periodCtx.isInCumulativePeriod(dStr)) return false;
+            if (!matchesExactDateRange(dStr, dateFrom, dateTo)) return false;
+            return true;
+        }).sort((a, b) => new Date(b.submitted_at || 0).getTime() - new Date(a.submitted_at || 0).getTime());
+
+        const { indicatorTextMap } = getCategoriesMetadata();
+        let totalActual = 0;
+        let totalPossible = 0;
+        let lowScoreCount = 0;
+        const answerRows = [];
+
+        const surveyRows = filteredSurveys.map((s, idx) => {
+            const answers = Array.isArray(s.answers) ? s.answers : [];
+            let sumImp = 0;
+            let sumSat = 0;
+            let cnt = 0;
+            const lowReasons = [];
+
+            answers.forEach(a => {
+                if (!a || typeof a !== 'object') return;
+                const imp = parseInt(a.kepentingan, 10) || 0;
+                const sat = parseInt(a.kepuasan, 10) || 0;
+                const qId = String(a.question_id || '').trim().toUpperCase();
+                if (sat > 0) {
+                    sumImp += imp;
+                    sumSat += sat;
+                    cnt++;
+                    totalActual += sat;
+                    totalPossible += 5;
+                    if (sat < 4) {
+                        lowScoreCount++;
+                        const reason = String(a.reason || 'Tanpa keterangan').trim();
+                        lowReasons.push(`[${qId || '-'} Skor ${sat}] ${reason}`);
+                    }
+                }
+                answerRows.push({
+                    referenceNo: s.reference_no || '-',
+                    submittedAt: formatWibDateTime(s.submitted_at || s.created_at || s.date),
+                    projectName: isGeneralRecord(s) ? 'Survei Umum (Non-Kontrak)' : (s.project_name || '-'),
+                    clientName: s.client_name || s.respondent_id || '-',
+                    questionId: qId || '-',
+                    categoryName: a.category || s.category_name || '-',
+                    questionText: indicatorTextMap[qId] || a.pertanyaan || a.indicator_text || qId || '-',
+                    kepentingan: imp || '-',
+                    kepuasan: sat || '-',
+                    reason: sat > 0 && sat < 4 ? String(a.reason || 'Tanpa keterangan').trim() : '-'
+                });
+            });
+
+            const avgImp = cnt > 0 ? (sumImp / cnt).toFixed(2) : '-';
+            const avgSat = cnt > 0 ? (sumSat / cnt).toFixed(2) : '-';
+            const satPct = cnt > 0 ? ((sumSat / (cnt * 5)) * 100).toFixed(1) : '0.0';
+
+            return {
+                no: idx + 1,
+                referenceNo: s.reference_no || '-',
+                submittedAt: formatWibDateTime(s.submitted_at || s.created_at || s.date),
+                submittedAtShort: formatWibDateOnly(s.submitted_at || s.created_at || s.date),
+                respondentId: s.respondent_id || '-',
+                clientName: s.client_name || s.respondent_id || '-',
+                clientRole: s.client_role || '-',
+                sourceLabel: isGeneralRecord(s) ? 'Survei Umum' : 'Proyek Kontrak',
+                projectCode: s.project_code || '-',
+                projectName: isGeneralRecord(s) ? 'Survei Umum (Non-Kontrak)' : (s.project_name || '-'),
+                category: s.category_name || `Kategori ${s.category_id || '-'}`,
+                personnel: s.accompanying_personnel || '-',
+                waStatus: s.personnel_wa_status || '-',
+                avgImp,
+                avgSat,
+                satPct,
+                lowCount: lowReasons.length,
+                lowReasons: lowReasons.length > 0 ? lowReasons.join('; ') : '-',
+                attachment: s.attachment_name || '-',
+                notes: s.general_notes || s.suggestion || '-'
+            };
+        });
+
+        const csiScore = totalPossible > 0 ? Math.round(((totalActual / totalPossible) * 100) * 10) / 10 : 0;
+        const hasSurveyData = filteredSurveys.length > 0 && totalPossible > 0;
+        const interpretation = interpretCsiScore(csiScore, hasSurveyData);
+
+        const scopeLabel = scope === 'all'
+            ? 'Tahunan / Keseluruhan (Semua Proyek)'
+            : (scope === 'GENERAL' ? 'Survei Umum (Non-Kontrak)' : scope);
+        const scopeSlug = scope === 'all'
+            ? 'Tahunan-Semua-Proyek'
+            : (scope === 'GENERAL' ? 'Survei-Umum' : slugifyFilename(scope).replace(/_/g, '-'));
+        const periodSlug = dateMeta.hasDateFilter ? dateMeta.slug : periodCtx.periodSlug;
+
+        return {
+            type: 'raw_survey',
+            reportDateWib: formatWibDateTime(),
+            periodCtx,
+            periodLabel: periodCtx.cumulativeLabel,
+            periodSlug,
+            dateRangeLabel: dateMeta.label,
+            scopeLabel,
+            scopeSlug,
+            categoryLabel: categoryFilter === 'all' ? 'Semua Kategori (A, B, C)' : `Kategori ${categoryFilter}`,
+            surveys: filteredSurveys,
+            surveyRows,
+            answerRows,
+            hasAnyData: filteredSurveys.length > 0,
+            kpi: {
+                csiScore,
+                csiDisplay: formatPctId(csiScore, hasSurveyData),
+                hasSurveyData,
+                interpretation,
+                totalRespondents: filteredSurveys.length,
+                lowScoreCount,
+                totalAnswers: answerRows.length
+            }
+        };
+    }
+
+    function buildRawComplaintReportData(params) {
+        const p = (params && typeof params === 'object') ? params : {};
+        const statusFilter = String(p.status !== undefined ? p.status : modalState.rawComplaintStatus || 'all').trim();
+        const categoryFilter = String(p.category !== undefined ? p.category : modalState.rawComplaintCategory || 'all').trim();
+        const searchQuery = String(p.search !== undefined ? p.search : modalState.rawComplaintSearch || '').trim();
+        const year = p.year !== undefined ? p.year : modalState.rawComplaintYear;
+        const monthFrom = p.monthFrom !== undefined ? p.monthFrom : modalState.rawComplaintMonthFrom;
+        const monthTo = p.monthTo !== undefined ? p.monthTo : modalState.rawComplaintMonthTo;
+        const dateFrom = p.dateFrom !== undefined ? p.dateFrom : modalState.rawComplaintDateFrom;
+        const dateTo = p.dateTo !== undefined ? p.dateTo : modalState.rawComplaintDateTo;
+
+        const periodCtx = buildPeriodContext(year, monthFrom, monthTo);
+        const dateMeta = buildDateRangeMeta(dateFrom, dateTo);
+        const allComplaints = readArray(COMPLAINT_KEY);
+        const q = searchQuery.toLowerCase();
+
+        const filtered = allComplaints.filter(c => {
+            if (!c || typeof c !== 'object') return false;
+            if (statusFilter !== 'all' && String(c.status || '').toLowerCase() !== statusFilter.toLowerCase()) return false;
+            if (categoryFilter !== 'all' && !String(c.category || '').toLowerCase().includes(categoryFilter.toLowerCase())) return false;
+            if (q) {
+                const target = `${c.ticket_id || ''} ${c.reporter_name || c.client_name || ''} ${c.project_name || ''} ${c.title || c.subject || ''} ${c.description || ''}`.toLowerCase();
+                if (!target.includes(q)) return false;
+            }
+            const dStr = c.created_at || c.submitted_at || c.date || '';
+            if (!periodCtx.isInCumulativePeriod(dStr)) return false;
+            if (!matchesExactDateRange(dStr, dateFrom, dateTo)) return false;
+            return true;
+        }).sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+
+        let openCount = 0;
+        let inProgressCount = 0;
+        let resolvedCount = 0;
+        let onTimeCount = 0;
+
+        const rows = filtered.map((c, idx) => {
+            const st = String(c.status || 'Open');
+            const stLower = st.toLowerCase();
+            if (stLower === 'resolved') resolvedCount++;
+            else if (stLower === 'in progress') inProgressCount++;
+            else openCount++;
+
+            const slaHours = safeNum(c.sla_hours, 24);
+            const createdMs = new Date(c.created_at || 0).getTime();
+            const endMs = stLower === 'resolved' && c.resolved_at ? new Date(c.resolved_at).getTime() : Date.now();
+            const elapsedHours = createdMs > 0 ? (endMs - createdMs) / (1000 * 3600) : 0;
+            const isOnTime = elapsedHours <= slaHours;
+            if (stLower === 'resolved' && isOnTime) onTimeCount++;
+
+            let slaStatus = 'Tepat Waktu';
+            if (stLower === 'resolved') {
+                slaStatus = isOnTime ? 'Selesai Tepat Waktu' : 'Selesai Melewati SLA';
+            } else if (!isOnTime) {
+                slaStatus = 'Melewati Batas SLA';
+            } else if (slaHours - elapsedHours <= 4) {
+                slaStatus = 'Mendekati Batas SLA';
+            }
+
+            return {
+                no: idx + 1,
+                ticketId: c.ticket_id || c.ticket_number || c.id || '-',
+                createdAt: formatWibDateTime(c.created_at || c.submitted_at || c.date),
+                createdAtShort: formatWibDateOnly(c.created_at || c.submitted_at || c.date),
+                inProgressAt: c.in_progress_at ? formatWibDateTime(c.in_progress_at) : '-',
+                resolvedAt: c.resolved_at ? formatWibDateTime(c.resolved_at) : '-',
+                projectCode: c.project_code || '-',
+                projectName: isGeneralRecord(c) ? 'Survei Umum (Non-Kontrak)' : (c.project_name || '-'),
+                reporterName: c.reporter_name || c.client_name || '-',
+                reporterContact: c.reporter_contact || '-',
+                category: c.category || '-',
+                urgency: c.urgency || 'Sedang',
+                status: st,
+                slaHours,
+                slaStatus,
+                title: c.title || c.subject || c.description || '-',
+                description: c.description || '-',
+                pic: c.pic_name || c.pic || 'Belum Ditugaskan',
+                rca: c.rca || c.root_cause || '-',
+                capa: c.capa || c.action_taken || '-',
+                attachment: c.attachment_name || '-'
+            };
+        });
+
+        const slaPct = filtered.length > 0 ? Math.round((onTimeCount / filtered.length) * 100) : 100;
+        const periodSlug = dateMeta.hasDateFilter ? dateMeta.slug : periodCtx.periodSlug;
+
+        return {
+            type: 'raw_complaint',
+            reportDateWib: formatWibDateTime(),
+            periodCtx,
+            periodLabel: periodCtx.cumulativeLabel,
+            periodSlug,
+            dateRangeLabel: dateMeta.label,
+            statusLabel: statusFilter === 'all' ? 'Semua Status' : statusFilter,
+            categoryLabel: categoryFilter === 'all' ? 'Semua Kategori' : categoryFilter,
+            searchQuery: searchQuery || '-',
+            rows,
+            hasAnyData: rows.length > 0,
+            kpi: {
+                csiDisplay: rows.length > 0 ? `${slaPct}%` : 'NIHIL',
+                hasSurveyData: rows.length > 0,
+                interpretation: {
+                    label: rows.length === 0 ? 'Data Kosong' : (slaPct >= 80 ? 'SLA Baik' : 'Perlu Perhatian'),
+                    tier: slaPct >= 80 ? 'good' : 'fair'
+                },
+                totalCount: rows.length,
+                openCount,
+                inProgressCount,
+                resolvedCount,
+                activeCount: openCount + inProgressCount
+            }
+        };
+    }
+
     function resolveReportDataset(type, params) {
         const p = (params && typeof params === 'object') ? params : {};
+        if (type === 'raw_survey') {
+            return buildRawSurveyReportData(p);
+        }
+        if (type === 'raw_complaint') {
+            return buildRawComplaintReportData(p);
+        }
         return type === 'project'
             ? buildProjectReportData(
                 p.projectKey || modalState.projectKey,
                 p.year || p.yearFilter || modalState.projectYear,
-                p.month || modalState.projectMonth
+                p.monthFrom !== undefined ? p.monthFrom : (p.month !== undefined ? p.month : modalState.projectMonthFrom),
+                p.monthTo !== undefined ? p.monthTo : (p.month !== undefined ? undefined : modalState.projectMonthTo)
             )
             : buildAnnualReportData(
                 p.year || modalState.year,
-                p.month || modalState.month
+                p.monthFrom !== undefined ? p.monthFrom : (p.month !== undefined ? p.month : modalState.monthFrom),
+                p.monthTo !== undefined ? p.monthTo : (p.month !== undefined ? undefined : modalState.monthTo)
             );
     }
 
@@ -2262,9 +2652,20 @@
         const dataset = resolveReportDataset(type, params);
         if (!dataset.hasAnyData) {
             if (typeof window.showAdminToast === 'function') {
-                window.showAdminToast('Data masih kosong untuk periode/proyek yang dipilih.');
+                window.showAdminToast('Tidak ada data pada periode terpilih untuk diunduh.');
             }
             return false;
+        }
+
+        if (window.LrsReportExporter && typeof window.LrsReportExporter.exportModalReportPdf === 'function') {
+            const pdfFilename = window.LrsReportExporter.exportModalReportPdf(dataset);
+            if (pdfFilename) {
+                recordExportAudit(dataset, 'PDF (.pdf)');
+                if (typeof window.showAdminToast === 'function') {
+                    window.showAdminToast(`Dokumen PDF ${pdfFilename} berhasil diunduh.`);
+                }
+                return true;
+            }
         }
 
         const htmlDoc = dataset.type === 'project'
@@ -2325,17 +2726,18 @@
         const dataset = resolveReportDataset(type, params);
         if (!dataset.hasAnyData) {
             if (typeof window.showAdminToast === 'function') {
-                window.showAdminToast('Data masih kosong untuk periode/proyek yang dipilih.');
+                window.showAdminToast('Tidak ada data pada periode terpilih untuk diunduh.');
             }
             return false;
         }
 
-        const periodSlug = dataset.periodCtx.isFullYear
-            ? `${dataset.periodCtx.year}_Full`
-            : `${dataset.periodCtx.year}_${dataset.periodCtx.monthFilter}`;
+        const periodSlug = dataset.periodCtx.periodSlug
+            || (dataset.periodCtx.isFullYear
+                ? `${dataset.periodCtx.year}-Full`
+                : `${dataset.periodCtx.year}-${dataset.periodCtx.monthFilter}`);
         const baseName = dataset.type === 'annual'
-            ? `Resume_Keseluruhan_CSI_PTLRS_${periodSlug}`
-            : `CSCM_Report_${slugifyFilename(dataset.profile.name)}_${periodSlug}`;
+            ? `Resume-Keseluruhan-PTLRS-${periodSlug}`
+            : `Resume-Proyek-${slugifyFilename(dataset.profile.name).replace(/_/g, '-')}-PTLRS-${periodSlug}`;
 
         const ExcelJS = window.ExcelJS;
         if (ExcelJS && typeof ExcelJS.Workbook === 'function') {
@@ -2355,7 +2757,7 @@
                 }
                 return { format: 'xlsx', filename, buffer };
             } catch (err) {
-                console.error('[LrsReportGenerator] Gagal menyusun ExcelJS, beralih ke fallback CSV:', err);
+                console.error('[LrsReportGenerator] Gagal menyusun ExcelJS, beralih ke fallback XLSX/CSV:', err);
             }
         }
 
@@ -2371,7 +2773,7 @@
     }
 
     function getAvailableYears() {
-        const yearSet = new Set([String(new Date().getFullYear())]);
+        const yearSet = new Set([String(new Date().getFullYear()), '2026', '2025']);
         readArray(SURVEY_KEY).forEach(s => {
             const ym = parseYearMonth(s && (s.submitted_at || s.created_at || s.date));
             if (ym.year) yearSet.add(ym.year);
@@ -2381,19 +2783,6 @@
             if (ym.year) yearSet.add(ym.year);
         });
         return Array.from(yearSet).sort((a, b) => Number(b) - Number(a));
-    }
-
-    function detectLatestMonthForYear(year) {
-        const yStr = String(year || '');
-        let maxMonth = 0;
-        readArray(SURVEY_KEY).concat(readArray(COMPLAINT_KEY)).forEach(rec => {
-            if (!rec) return;
-            const ym = parseYearMonth(rec.submitted_at || rec.created_at || rec.date);
-            if (ym.year === yStr && ym.month > maxMonth) {
-                maxMonth = ym.month;
-            }
-        });
-        return maxMonth > 0 ? String(maxMonth).padStart(2, '0') : 'all';
     }
 
     function getAvailableProjects() {
@@ -2424,39 +2813,152 @@
         return list;
     }
 
-    function buildMonthOptionsHtml() {
-        let html = '<option value="all">Tahunan Penuh (Jan–Des)</option>';
-        MONTH_NAMES.forEach((name, idx) => {
-            const val = String(idx + 1).padStart(2, '0');
-            html += `<option value="${val}">${name}</option>`;
-        });
-        return html;
+    function buildRangeMonthOptionsHtml() {
+        return MONTH_NAMES.map((name, idx) => `<option value="${idx + 1}">${name}</option>`).join('');
+    }
+
+    function getScopeElementMap(scope) {
+        if (scope === 'project') {
+            return {
+                yearId: 'report-project-year',
+                fromId: 'report-project-month',
+                toId: 'report-project-month-to',
+                dateFromId: null,
+                dateToId: null
+            };
+        }
+        if (scope === 'raw_survey') {
+            return {
+                yearId: 'report-raw-survey-year',
+                fromId: 'report-raw-survey-month',
+                toId: 'report-raw-survey-month-to',
+                dateFromId: 'report-raw-survey-date-from',
+                dateToId: 'report-raw-survey-date-to'
+            };
+        }
+        if (scope === 'raw_complaint') {
+            return {
+                yearId: 'report-raw-complaint-year',
+                fromId: 'report-raw-complaint-month',
+                toId: 'report-raw-complaint-month-to',
+                dateFromId: 'report-raw-complaint-date-from',
+                dateToId: 'report-raw-complaint-date-to'
+            };
+        }
+        return {
+            yearId: 'report-annual-year',
+            fromId: 'report-annual-month',
+            toId: 'report-annual-month-to',
+            dateFromId: null,
+            dateToId: null
+        };
+    }
+
+    function syncModalRangeControls(scope, changedField) {
+        const ids = getScopeElementMap(scope);
+        const yearEl = document.getElementById(ids.yearId);
+        const fromEl = document.getElementById(ids.fromId);
+        const toEl = document.getElementById(ids.toId);
+        const dateFromEl = ids.dateFromId ? document.getElementById(ids.dateFromId) : null;
+        const dateToEl = ids.dateToId ? document.getElementById(ids.dateToId) : null;
+
+        const year = yearEl ? String(yearEl.value || 'all') : 'all';
+        let mFrom = Math.min(12, Math.max(1, parseInt(fromEl?.value || '1', 10) || 1));
+        let mTo = Math.min(12, Math.max(1, parseInt(toEl?.value || '12', 10) || 12));
+
+        if (year === 'all') {
+            if (fromEl) fromEl.disabled = true;
+            if (toEl) toEl.disabled = true;
+        } else {
+            if (fromEl) fromEl.disabled = false;
+            if (toEl) toEl.disabled = false;
+            if (mFrom > mTo) {
+                if (changedField === 'to') {
+                    mFrom = mTo;
+                    if (fromEl) fromEl.value = String(mFrom);
+                } else {
+                    mTo = mFrom;
+                    if (toEl) toEl.value = String(mTo);
+                }
+            }
+        }
+
+        let dateFrom = dateFromEl ? String(dateFromEl.value || '').trim() : '';
+        let dateTo = dateToEl ? String(dateToEl.value || '').trim() : '';
+        if (dateFrom && dateTo && dateFrom > dateTo) {
+            if (changedField === 'dateTo') {
+                dateFrom = dateTo;
+                if (dateFromEl) dateFromEl.value = dateFrom;
+            } else {
+                dateTo = dateFrom;
+                if (dateToEl) dateToEl.value = dateTo;
+            }
+        }
+
+        if (scope === 'project') {
+            modalState.projectYear = year;
+            modalState.projectMonthFrom = mFrom;
+            modalState.projectMonthTo = mTo;
+        } else if (scope === 'raw_survey') {
+            modalState.rawSurveyYear = year;
+            modalState.rawSurveyMonthFrom = mFrom;
+            modalState.rawSurveyMonthTo = mTo;
+            modalState.rawSurveyDateFrom = dateFrom;
+            modalState.rawSurveyDateTo = dateTo;
+        } else if (scope === 'raw_complaint') {
+            modalState.rawComplaintYear = year;
+            modalState.rawComplaintMonthFrom = mFrom;
+            modalState.rawComplaintMonthTo = mTo;
+            modalState.rawComplaintDateFrom = dateFrom;
+            modalState.rawComplaintDateTo = dateTo;
+        } else {
+            modalState.year = year;
+            modalState.monthFrom = mFrom;
+            modalState.monthTo = mTo;
+        }
     }
 
     function syncOptions() {
         const years = getAvailableYears();
         const projects = getAvailableProjects();
-        const monthOptsHtml = buildMonthOptionsHtml();
+        const yearOptsHtml = '<option value="all">Semua Tahun</option>'
+            + years.map(y => `<option value="${escapeHtml(y)}">Tahun ${escapeHtml(y)}</option>`).join('');
+        const monthOptsHtml = buildRangeMonthOptionsHtml();
 
         const annualYearEl = document.getElementById('report-annual-year');
         const annualMonthEl = document.getElementById('report-annual-month');
+        const annualMonthToEl = document.getElementById('report-annual-month-to');
         const projEl = document.getElementById('report-project-select');
         const projYearEl = document.getElementById('report-project-year');
         const projMonthEl = document.getElementById('report-project-month');
+        const projMonthToEl = document.getElementById('report-project-month-to');
+
+        const rawSurveyScopeEl = document.getElementById('report-raw-survey-scope');
+        const rawSurveyYearEl = document.getElementById('report-raw-survey-year');
+        const rawSurveyMonthEl = document.getElementById('report-raw-survey-month');
+        const rawSurveyMonthToEl = document.getElementById('report-raw-survey-month-to');
+
+        const rawCompYearEl = document.getElementById('report-raw-complaint-year');
+        const rawCompMonthEl = document.getElementById('report-raw-complaint-month');
+        const rawCompMonthToEl = document.getElementById('report-raw-complaint-month-to');
 
         if (annualYearEl) {
             const prev = annualYearEl.value || modalState.year;
-            annualYearEl.innerHTML = years.map(y => `<option value="${escapeHtml(y)}">Tahun ${escapeHtml(y)}</option>`).join('');
-            annualYearEl.value = years.includes(prev) ? prev : years[0];
+            annualYearEl.innerHTML = yearOptsHtml;
+            annualYearEl.value = (prev === 'all' || years.includes(prev)) ? prev : years[0];
             modalState.year = annualYearEl.value;
         }
 
         if (annualMonthEl) {
-            const hadPrev = Boolean(annualMonthEl.options && annualMonthEl.options.length > 0 && annualMonthEl.value);
-            const prevM = hadPrev ? annualMonthEl.value : detectLatestMonthForYear(modalState.year);
+            const prevFrom = annualMonthEl.value || String(modalState.monthFrom || 1);
             annualMonthEl.innerHTML = monthOptsHtml;
-            annualMonthEl.value = prevM;
-            modalState.month = annualMonthEl.value || 'all';
+            annualMonthEl.value = String(Math.min(12, Math.max(1, parseInt(prevFrom, 10) || 1)));
+        }
+
+        if (annualMonthToEl) {
+            const prevTo = annualMonthToEl.value || String(modalState.monthTo || 12);
+            annualMonthToEl.innerHTML = monthOptsHtml;
+            annualMonthToEl.value = String(Math.min(12, Math.max(1, parseInt(prevTo, 10) || 12)));
         }
 
         if (projEl) {
@@ -2469,28 +2971,86 @@
 
         if (projYearEl) {
             const prevPy = projYearEl.value || modalState.projectYear;
-            projYearEl.innerHTML = years.map(y => `<option value="${escapeHtml(y)}">Tahun ${escapeHtml(y)}</option>`).join('');
-            projYearEl.value = years.includes(prevPy) ? prevPy : years[0];
+            projYearEl.innerHTML = yearOptsHtml;
+            projYearEl.value = (prevPy === 'all' || years.includes(prevPy)) ? prevPy : years[0];
             modalState.projectYear = projYearEl.value;
         }
 
         if (projMonthEl) {
-            const hadPrev = Boolean(projMonthEl.options && projMonthEl.options.length > 0 && projMonthEl.value);
-            const prevPm = hadPrev ? projMonthEl.value : detectLatestMonthForYear(modalState.projectYear);
+            const prevPFrom = projMonthEl.value || String(modalState.projectMonthFrom || 1);
             projMonthEl.innerHTML = monthOptsHtml;
-            projMonthEl.value = prevPm;
-            modalState.projectMonth = projMonthEl.value || 'all';
+            projMonthEl.value = String(Math.min(12, Math.max(1, parseInt(prevPFrom, 10) || 1)));
         }
+
+        if (projMonthToEl) {
+            const prevPTo = projMonthToEl.value || String(modalState.projectMonthTo || 12);
+            projMonthToEl.innerHTML = monthOptsHtml;
+            projMonthToEl.value = String(Math.min(12, Math.max(1, parseInt(prevPTo, 10) || 12)));
+        }
+
+        if (rawSurveyScopeEl) {
+            const prevRs = rawSurveyScopeEl.value || modalState.rawSurveyScope || 'all';
+            rawSurveyScopeEl.innerHTML = '<option value="all">Tahunan / Keseluruhan (Semua Proyek)</option>'
+                + projects.map(pr => `<option value="${escapeHtml(pr.key)}">${escapeHtml(pr.label)}</option>`).join('');
+            rawSurveyScopeEl.value = (prevRs === 'all' || projects.some(pr => pr.key === prevRs)) ? prevRs : 'all';
+            modalState.rawSurveyScope = rawSurveyScopeEl.value;
+        }
+
+        if (rawSurveyYearEl) {
+            const prevRsy = rawSurveyYearEl.value || modalState.rawSurveyYear;
+            rawSurveyYearEl.innerHTML = yearOptsHtml;
+            rawSurveyYearEl.value = (prevRsy === 'all' || years.includes(prevRsy)) ? prevRsy : years[0];
+            modalState.rawSurveyYear = rawSurveyYearEl.value;
+        }
+
+        if (rawSurveyMonthEl) {
+            const prevRsf = rawSurveyMonthEl.value || String(modalState.rawSurveyMonthFrom || 1);
+            rawSurveyMonthEl.innerHTML = monthOptsHtml;
+            rawSurveyMonthEl.value = String(Math.min(12, Math.max(1, parseInt(prevRsf, 10) || 1)));
+        }
+
+        if (rawSurveyMonthToEl) {
+            const prevRst = rawSurveyMonthToEl.value || String(modalState.rawSurveyMonthTo || 12);
+            rawSurveyMonthToEl.innerHTML = monthOptsHtml;
+            rawSurveyMonthToEl.value = String(Math.min(12, Math.max(1, parseInt(prevRst, 10) || 12)));
+        }
+
+        if (rawCompYearEl) {
+            const prevRcy = rawCompYearEl.value || modalState.rawComplaintYear || 'all';
+            rawCompYearEl.innerHTML = yearOptsHtml;
+            rawCompYearEl.value = (prevRcy === 'all' || years.includes(prevRcy)) ? prevRcy : 'all';
+            modalState.rawComplaintYear = rawCompYearEl.value;
+        }
+
+        if (rawCompMonthEl) {
+            const prevRcf = rawCompMonthEl.value || String(modalState.rawComplaintMonthFrom || 1);
+            rawCompMonthEl.innerHTML = monthOptsHtml;
+            rawCompMonthEl.value = String(Math.min(12, Math.max(1, parseInt(prevRcf, 10) || 1)));
+        }
+
+        if (rawCompMonthToEl) {
+            const prevRct = rawCompMonthToEl.value || String(modalState.rawComplaintMonthTo || 12);
+            rawCompMonthToEl.innerHTML = monthOptsHtml;
+            rawCompMonthToEl.value = String(Math.min(12, Math.max(1, parseInt(prevRct, 10) || 12)));
+        }
+
+        syncModalRangeControls('annual');
+        syncModalRangeControls('project');
+        syncModalRangeControls('raw_survey');
+        syncModalRangeControls('raw_complaint');
     }
 
     function updatePreview() {
-        const isProject = modalState.reportType === 'project';
-        const dataset = isProject
-            ? buildProjectReportData(modalState.projectKey, modalState.projectYear, modalState.projectMonth)
-            : buildAnnualReportData(modalState.year, modalState.month);
+        const type = modalState.reportType;
+        const dataset = resolveReportDataset(type);
 
         modalState.lastPreviewHasData = dataset.hasAnyData;
 
+        const elHeading = document.getElementById('report-preview-heading');
+        const elLbl1 = document.getElementById('report-preview-label-1');
+        const elLbl2 = document.getElementById('report-preview-label-2');
+        const elLbl3 = document.getElementById('report-preview-label-3');
+        const elLbl4 = document.getElementById('report-preview-label-4');
         const elCsi = document.getElementById('report-preview-csi');
         const elResp = document.getElementById('report-preview-respondents');
         const elLow = document.getElementById('report-preview-low-score');
@@ -2500,10 +3060,37 @@
         const btnPdf = document.getElementById('btn-download-report-pdf');
         const btnExcel = document.getElementById('btn-download-report-excel');
 
-        if (elCsi) elCsi.textContent = dataset.kpi.csiDisplay;
-        if (elResp) elResp.textContent = String(isProject ? dataset.kpi.totalRespondents : dataset.kpi.cumulativeRespondents);
-        if (elLow) elLow.textContent = String(dataset.kpi.lowScoreCount);
-        if (elComplaints) elComplaints.textContent = String(dataset.kpi.totalComplaints);
+        if (type === 'raw_survey') {
+            if (elHeading) elHeading.textContent = '3. Pratinjau Data Mentah Survei (Hanya Survei)';
+            if (elLbl1) elLbl1.textContent = 'Skor Kepuasan';
+            if (elLbl2) elLbl2.textContent = 'Responden Survei';
+            if (elLbl3) elLbl3.textContent = 'Skor < 4';
+            if (elLbl4) elLbl4.textContent = 'Baris Jawaban A1–C5';
+            if (elCsi) elCsi.textContent = dataset.kpi.csiDisplay;
+            if (elResp) elResp.textContent = String(dataset.kpi.totalRespondents);
+            if (elLow) elLow.textContent = String(dataset.kpi.lowScoreCount);
+            if (elComplaints) elComplaints.textContent = String(dataset.kpi.totalAnswers);
+        } else if (type === 'raw_complaint') {
+            if (elHeading) elHeading.textContent = '3. Pratinjau Data Mentah Keluhan (Hanya Keluhan)';
+            if (elLbl1) elLbl1.textContent = 'Kepatuhan SLA';
+            if (elLbl2) elLbl2.textContent = 'Total Keluhan';
+            if (elLbl3) elLbl3.textContent = 'Belum Selesai';
+            if (elLbl4) elLbl4.textContent = 'Selesai (Resolved)';
+            if (elCsi) elCsi.textContent = dataset.kpi.csiDisplay;
+            if (elResp) elResp.textContent = String(dataset.kpi.totalCount);
+            if (elLow) elLow.textContent = String(dataset.kpi.activeCount);
+            if (elComplaints) elComplaints.textContent = String(dataset.kpi.resolvedCount);
+        } else {
+            if (elHeading) elHeading.textContent = '3. Pratinjau Ringkas Data Akumulasi';
+            if (elLbl1) elLbl1.textContent = 'CSI Akumulasi';
+            if (elLbl2) elLbl2.textContent = 'Responden';
+            if (elLbl3) elLbl3.textContent = 'Skor < 4';
+            if (elLbl4) elLbl4.textContent = 'Tiket Keluhan';
+            if (elCsi) elCsi.textContent = dataset.kpi.csiDisplay;
+            if (elResp) elResp.textContent = String(type === 'project' ? dataset.kpi.totalRespondents : dataset.kpi.cumulativeRespondents);
+            if (elLow) elLow.textContent = String(dataset.kpi.lowScoreCount);
+            if (elComplaints) elComplaints.textContent = String(dataset.kpi.totalComplaints);
+        }
 
         if (elStatusBadge) {
             if (!dataset.hasAnyData) {
@@ -2534,53 +3121,125 @@
     }
 
     function setReportType(type) {
-        modalState.reportType = type === 'project' ? 'project' : 'annual';
-        const isProject = modalState.reportType === 'project';
+        const validTypes = ['annual', 'project', 'raw_survey', 'raw_complaint'];
+        modalState.reportType = validTypes.includes(type) ? type : 'annual';
 
-        const cardAnnual = document.getElementById('report-type-card-annual');
-        const cardProject = document.getElementById('report-type-card-project');
-        const paramsAnnual = document.getElementById('report-params-annual');
-        const paramsProject = document.getElementById('report-params-project');
+        const cardMap = {
+            annual: document.getElementById('report-type-card-annual'),
+            project: document.getElementById('report-type-card-project'),
+            raw_survey: document.getElementById('report-type-card-raw-survey'),
+            raw_complaint: document.getElementById('report-type-card-raw-complaint')
+        };
+        const panelMap = {
+            annual: document.getElementById('report-params-annual'),
+            project: document.getElementById('report-params-project'),
+            raw_survey: document.getElementById('report-params-raw-survey'),
+            raw_complaint: document.getElementById('report-params-raw-complaint')
+        };
 
         const activeCardCls = ['border-[#003B73]', 'bg-blue-50/60', 'ring-2', 'ring-blue-100'];
         const inactiveCardCls = ['border-slate-200', 'bg-white', 'hover:border-slate-300'];
 
-        if (cardAnnual && cardProject) {
-            cardAnnual.setAttribute('aria-pressed', isProject ? 'false' : 'true');
-            cardProject.setAttribute('aria-pressed', isProject ? 'true' : 'false');
-            if (isProject) {
-                cardAnnual.classList.remove(...activeCardCls);
-                cardAnnual.classList.add(...inactiveCardCls);
-                cardProject.classList.remove(...inactiveCardCls);
-                cardProject.classList.add(...activeCardCls);
-            } else {
-                cardProject.classList.remove(...activeCardCls);
-                cardProject.classList.add(...inactiveCardCls);
-                cardAnnual.classList.remove(...inactiveCardCls);
-                cardAnnual.classList.add(...activeCardCls);
+        Object.keys(cardMap).forEach(key => {
+            const card = cardMap[key];
+            const isSelected = key === modalState.reportType;
+            if (card) {
+                card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                if (isSelected) {
+                    card.classList.remove(...inactiveCardCls);
+                    card.classList.add(...activeCardCls);
+                } else {
+                    card.classList.remove(...activeCardCls);
+                    card.classList.add(...inactiveCardCls);
+                }
             }
-        }
-
-        if (paramsAnnual) paramsAnnual.classList.toggle('hidden', isProject);
-        if (paramsProject) paramsProject.classList.toggle('hidden', !isProject);
+            if (panelMap[key]) {
+                panelMap[key].classList.toggle('hidden', !isSelected);
+            }
+        });
 
         updatePreview();
     }
 
-    function onParamChange() {
-        const annualY = document.getElementById('report-annual-year');
-        const annualM = document.getElementById('report-annual-month');
+    function onParamChange(scope, changedField) {
         const projEl = document.getElementById('report-project-select');
-        const projY = document.getElementById('report-project-year');
-        const projM = document.getElementById('report-project-month');
-
-        if (annualY && annualY.value) modalState.year = annualY.value;
-        if (annualM && annualM.value) modalState.month = annualM.value;
         if (projEl && projEl.value) modalState.projectKey = projEl.value;
-        if (projY && projY.value) modalState.projectYear = projY.value;
-        if (projM && projM.value) modalState.projectMonth = projM.value;
 
+        const rsScopeEl = document.getElementById('report-raw-survey-scope');
+        const rsCatEl = document.getElementById('report-raw-survey-category');
+        if (rsScopeEl && rsScopeEl.value) modalState.rawSurveyScope = rsScopeEl.value;
+        if (rsCatEl && rsCatEl.value) modalState.rawSurveyCategory = rsCatEl.value;
+
+        const rcStatusEl = document.getElementById('report-raw-complaint-status');
+        const rcCatEl = document.getElementById('report-raw-complaint-category');
+        const rcSearchEl = document.getElementById('report-raw-complaint-search');
+        if (rcStatusEl && rcStatusEl.value) modalState.rawComplaintStatus = rcStatusEl.value;
+        if (rcCatEl && rcCatEl.value) modalState.rawComplaintCategory = rcCatEl.value;
+        if (rcSearchEl) modalState.rawComplaintSearch = rcSearchEl.value || '';
+
+        const targetScope = scope || modalState.reportType || 'annual';
+        syncModalRangeControls(targetScope, changedField);
         updatePreview();
+    }
+
+    function resetDateFilter(scope) {
+        const targetScope = scope || modalState.reportType;
+        const ids = getScopeElementMap(targetScope);
+        const fromEl = ids.dateFromId ? document.getElementById(ids.dateFromId) : null;
+        const toEl = ids.dateToId ? document.getElementById(ids.dateToId) : null;
+        if (fromEl) fromEl.value = '';
+        if (toEl) toEl.value = '';
+        syncModalRangeControls(targetScope);
+        updatePreview();
+    }
+
+    function applyInitialPeriodToModal(source) {
+        const srcPrefix = source === 'overview'
+            ? 'filter-overview'
+            : (document.getElementById('tab-btn-surveys-csi')?.getAttribute('aria-selected') === 'true' ? 'csi-filter' : 'filter-surveys');
+        const yVal = document.getElementById(`${srcPrefix}-year`)?.value;
+        const mFromVal = document.getElementById(`${srcPrefix}-month-from`)?.value;
+        const mToVal = document.getElementById(`${srcPrefix}-month-to`)?.value;
+
+        if (yVal) {
+            ['annual', 'project', 'raw_survey'].forEach(scope => {
+                const ids = getScopeElementMap(scope);
+                const yEl = document.getElementById(ids.yearId);
+                const fromEl = document.getElementById(ids.fromId);
+                const toEl = document.getElementById(ids.toId);
+                if (yEl && Array.from(yEl.options).some(o => o.value === yVal)) {
+                    yEl.value = yVal;
+                }
+                if (fromEl && mFromVal) fromEl.value = mFromVal;
+                if (toEl && mToVal) toEl.value = mToVal;
+                syncModalRangeControls(scope);
+            });
+        }
+
+        // Sinkronkan filter aktif keluhan yang sedang dipakai user
+        const activeComplaintFilters = (typeof window.getActiveComplaintFilters === 'function')
+            ? window.getActiveComplaintFilters()
+            : {
+                status: 'all',
+                category: document.getElementById('filter-kanban-category')?.value || 'all',
+                search: document.getElementById('filter-kanban-search')?.value || ''
+            };
+
+        const rcStatusEl = document.getElementById('report-raw-complaint-status');
+        const rcCatEl = document.getElementById('report-raw-complaint-category');
+        const rcSearchEl = document.getElementById('report-raw-complaint-search');
+        if (rcStatusEl && Array.from(rcStatusEl.options).some(o => o.value === activeComplaintFilters.status)) {
+            rcStatusEl.value = activeComplaintFilters.status;
+            modalState.rawComplaintStatus = activeComplaintFilters.status;
+        }
+        if (rcCatEl && Array.from(rcCatEl.options).some(o => o.value === activeComplaintFilters.category)) {
+            rcCatEl.value = activeComplaintFilters.category;
+            modalState.rawComplaintCategory = activeComplaintFilters.category;
+        }
+        if (rcSearchEl) {
+            rcSearchEl.value = activeComplaintFilters.search || '';
+            modalState.rawComplaintSearch = activeComplaintFilters.search || '';
+        }
     }
 
     function openModal(initialOpts) {
@@ -2592,27 +3251,55 @@
         const opts = (initialOpts && typeof initialOpts === 'object') ? initialOpts : {};
         let targetType = opts.type || null;
 
-        if (!targetType && opts.source === 'overview') {
+        if (opts.source) {
+            applyInitialPeriodToModal(opts.source);
+        } else {
+            applyInitialPeriodToModal('overview');
+        }
+
+        if (!targetType && opts.source === 'complaints') {
+            targetType = 'raw_complaint';
+        }
+
+        if (opts.source === 'overview') {
             const ovProj = document.getElementById('filter-overview-project')?.value;
             if (ovProj && ovProj !== 'all') {
-                targetType = 'project';
+                if (!targetType) targetType = 'project';
                 modalState.projectKey = ovProj;
+                modalState.rawSurveyScope = ovProj;
+            } else {
+                modalState.rawSurveyScope = 'all';
             }
         }
 
-        if (!targetType && opts.source === 'surveys') {
+        if (opts.source === 'surveys') {
+            const isCsiTab = document.getElementById('tab-btn-surveys-csi')?.getAttribute('aria-selected') === 'true';
             const csiProj = document.getElementById('csi-filter-project')?.value;
             const recapProj = document.getElementById('filter-surveys-project')?.value;
-            const activeProj = (csiProj && csiProj !== 'all') ? csiProj : ((recapProj && recapProj !== 'all') ? recapProj : null);
-            if (activeProj) {
-                targetType = 'project';
+            const recapCat = document.getElementById('filter-surveys-category')?.value;
+            const csiCat = document.getElementById('csi-filter-category')?.value;
+            const activeProj = isCsiTab ? (csiProj || 'all') : (recapProj || 'all');
+            const activeCat = isCsiTab ? (csiCat || 'all') : (recapCat || 'all');
+
+            if (activeProj !== 'all') {
+                if (!targetType) targetType = 'project';
                 modalState.projectKey = activeProj;
             }
+            modalState.rawSurveyScope = activeProj;
+            modalState.rawSurveyCategory = activeCat;
         }
 
         const projSelect = document.getElementById('report-project-select');
         if (projSelect && modalState.projectKey && Array.from(projSelect.options).some(o => o.value === modalState.projectKey)) {
             projSelect.value = modalState.projectKey;
+        }
+        const rawSurveyScopeEl = document.getElementById('report-raw-survey-scope');
+        if (rawSurveyScopeEl && modalState.rawSurveyScope && Array.from(rawSurveyScopeEl.options).some(o => o.value === modalState.rawSurveyScope)) {
+            rawSurveyScopeEl.value = modalState.rawSurveyScope;
+        }
+        const rawSurveyCatEl = document.getElementById('report-raw-survey-category');
+        if (rawSurveyCatEl && modalState.rawSurveyCategory && Array.from(rawSurveyCatEl.options).some(o => o.value === modalState.rawSurveyCategory)) {
+            rawSurveyCatEl.value = modalState.rawSurveyCategory;
         }
 
         setReportType(targetType || modalState.reportType || 'annual');
@@ -2631,13 +3318,49 @@
     }
 
     function triggerExport(format) {
-        if (!modalState.lastPreviewHasData) return false;
+        if (!modalState.lastPreviewHasData) {
+            if (typeof window.showAdminToast === 'function') {
+                window.showAdminToast('Tidak ada data pada periode/filter terpilih untuk diunduh.');
+            }
+            return false;
+        }
         const type = modalState.reportType;
-        const params = type === 'project'
-            ? { projectKey: modalState.projectKey, year: modalState.projectYear, month: modalState.projectMonth }
-            : { year: modalState.year, month: modalState.month };
+        const fmt = (format === 'excel' || format === 'csv') ? 'xlsx' : 'pdf';
 
-        if (format === 'excel' || format === 'csv') {
+        if (type === 'raw_survey') {
+            const dataset = buildRawSurveyReportData();
+            if (window.LrsReportExporter && typeof window.LrsReportExporter.exportRawSurveys === 'function') {
+                const ok = window.LrsReportExporter.exportRawSurveys(dataset, fmt);
+                if (ok) closeModal();
+                return Boolean(ok);
+            }
+            return false;
+        }
+
+        if (type === 'raw_complaint') {
+            const dataset = buildRawComplaintReportData();
+            if (window.LrsReportExporter && typeof window.LrsReportExporter.exportRawComplaints === 'function') {
+                const ok = window.LrsReportExporter.exportRawComplaints(dataset, fmt);
+                if (ok) closeModal();
+                return Boolean(ok);
+            }
+            return false;
+        }
+
+        const params = type === 'project'
+            ? {
+                projectKey: modalState.projectKey,
+                year: modalState.projectYear,
+                monthFrom: modalState.projectMonthFrom,
+                monthTo: modalState.projectMonthTo
+            }
+            : {
+                year: modalState.year,
+                monthFrom: modalState.monthFrom,
+                monthTo: modalState.monthTo
+            };
+
+        if (fmt === 'xlsx') {
             Promise.resolve(exportExcelReport(type, params)).then(res => {
                 if (res) closeModal();
             });
@@ -2670,6 +3393,8 @@
         interpretCsiScore,
         buildAnnualReportData,
         buildProjectReportData,
+        buildRawSurveyReportData,
+        buildRawComplaintReportData,
         exportPdfReport,
         exportExcelReport,
         exportCsvReport: exportExcelReport,
@@ -2680,6 +3405,7 @@
         closeModal,
         setReportType,
         onParamChange,
+        resetDateFilter,
         updatePreview,
         triggerExport
     };

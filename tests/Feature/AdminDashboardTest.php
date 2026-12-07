@@ -364,8 +364,9 @@ class AdminDashboardTest extends TestCase
         $response->assertSee('id="csi-filter-project"', false);
         $response->assertSee('id="csi-filter-category"', false);
         $response->assertSee('id="csi-filter-search"', false);
-        $response->assertSee('id="btn-export-csi-csv"', false);
-        $response->assertSee('Ekspor Matriks CSI (CSV)');
+        $response->assertSee('id="btn-download-summary-csi"', false);
+        $response->assertSee('id="btn-export-csi-xlsx"', false);
+        $response->assertSee('id="btn-export-csi-pdf"', false);
 
         // Struktur Tabel Matriks CSI 2 Baris Header & Kolom Sticky
         $response->assertSee('id="csi-matrix-table"', false);
@@ -473,5 +474,65 @@ class AdminDashboardTest extends TestCase
         $response->assertSee('id="btn-download-report-excel"', false);
         $response->assertSee('Unduh Excel (.xlsx)');
         $response->assertSee('id="btn-download-report-pdf"', false);
+    }
+
+    /**
+     * Test ketersediaan filter rentang tahun & bulan serta opsi ekspor Excel (.xlsx) & PDF (.pdf) pada seluruh titik summary & modal.
+     */
+    public function test_admin_dashboard_has_period_range_filters_and_excel_pdf_summary_exports(): void
+    {
+        $response = $this->get(route('admin.dashboard'));
+
+        $response->assertStatus(200);
+        $response->assertSee('js/admin/report-exporter.js', false);
+
+        // 1. Ringkasan Eksekutif (#ringkasan)
+        $response->assertSee('id="filter-overview-year"', false);
+        $response->assertSee('id="filter-overview-month-from"', false);
+        $response->assertSee('id="filter-overview-month-to"', false);
+        $response->assertSee('id="btn-open-report-overview"', false);
+        $response->assertDontSee('id="filter-overview-period"', false);
+
+        // 2. Rekap Responden (#data-survei Tab 1)
+        $response->assertSee('id="filter-surveys-year"', false);
+        $response->assertSee('id="filter-surveys-month-from"', false);
+        $response->assertSee('id="filter-surveys-month-to"', false);
+        $response->assertSee('id="btn-open-report-surveys"', false);
+
+        // 3. Matriks Perhitungan CSI (#data-survei Tab 2)
+        $response->assertSee('id="csi-filter-year"', false);
+        $response->assertSee('id="csi-filter-month-from"', false);
+        $response->assertSee('id="csi-filter-month-to"', false);
+        $response->assertSee('id="btn-download-summary-csi"', false);
+        $response->assertSee('id="btn-export-csi-xlsx"', false);
+        $response->assertSee('id="btn-export-csi-pdf"', false);
+
+        // 4. Modal Unduh Laporan Resmi & Data Mentah (download-report-modal.blade.php)
+        $response->assertSee('id="report-annual-year"', false);
+        $response->assertSee('id="report-annual-month"', false);
+        $response->assertSee('id="report-annual-month-to"', false);
+        $response->assertSee('id="report-project-year"', false);
+        $response->assertSee('id="report-project-month"', false);
+        $response->assertSee('id="report-project-month-to"', false);
+        $response->assertSee('id="report-type-card-raw-survey"', false);
+        $response->assertSee('id="report-type-card-raw-complaint"', false);
+        $response->assertSee('Data Mentah Survei');
+        $response->assertSee('Data Mentah Keluhan');
+        $response->assertSee('id="report-raw-survey-scope"', false);
+        $response->assertSee('id="report-raw-survey-year"', false);
+        $response->assertSee('id="report-raw-survey-month"', false);
+        $response->assertSee('id="report-raw-survey-month-to"', false);
+        $response->assertSee('id="report-raw-survey-date-from"', false);
+        $response->assertSee('id="report-raw-survey-date-to"', false);
+        $response->assertSee('id="report-raw-complaint-status"', false);
+        $response->assertSee('id="report-raw-complaint-category"', false);
+        $response->assertSee('id="report-raw-complaint-search"', false);
+        $response->assertSee('id="report-raw-complaint-year"', false);
+        $response->assertSee('id="report-raw-complaint-month"', false);
+        $response->assertSee('id="report-raw-complaint-month-to"', false);
+        $response->assertSee('id="report-raw-complaint-date-from"', false);
+        $response->assertSee('id="report-raw-complaint-date-to"', false);
+        $response->assertSee('Excel (.xlsx)');
+        $response->assertSee('PDF (.pdf)');
     }
 }

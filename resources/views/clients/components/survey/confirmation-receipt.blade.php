@@ -19,7 +19,7 @@
     </div>
 
     {{-- Pill Nomor Referensi / Nomor Tiket dengan Tombol Salin --}}
-    <div class="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+    {{-- <div class="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
         <div class="min-w-0">
             <span id="{{ $isComplaint ? 'txt-confirm-ticket-lbl' : 'txt-ref-label' }}" class="text-[10px] sm:text-[11px] font-bold text-slate-400 block uppercase tracking-wider">
                 {{ $isComplaint ? 'Nomor Tiket Resmi' : 'Nomor Referensi:' }}
@@ -40,7 +40,7 @@
             </svg>
             <span id="{{ $isComplaint ? 'txt-btn-copy-ticket' : 'txt-copy-ref' }}">Salin</span>
         </button>
-    </div>
+    </div> --}}
 
     {{-- Detail Metadata Dinamis (Semantic dl/dt/dd) --}}
     @if ($isComplaint)

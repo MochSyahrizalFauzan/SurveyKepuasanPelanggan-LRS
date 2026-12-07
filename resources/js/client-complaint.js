@@ -67,9 +67,9 @@
             backToSurvey: 'Survei Kepuasan',
             heroPill: 'Layanan Tanggap Keluhan',
             heroTitle: 'Pusat Keluhan & Pelacakan Status Keluhan',
-            heroSubtitle: 'Laporkan kendala teknis, pelaksanaan proyek, atau layanan pemeliharaan kapan saja. Setiap laporan diterbitkan nomor tiket resmi untuk dipantau progres penyelesaiannya oleh PT Len Railway Systems.',
+            heroSubtitle: 'Laporkan kendala teknis, pelaksanaan proyek, atau layanan pemeliharaan kapan saja. Setiap laporan dipantau progres penyelesaiannya oleh PT Len Railway Systems.',
             tabSubmit: 'Buat Laporan Keluhan',
-            tabTrack: 'Lacak Status Keluhan',
+            // tabTrack: 'Lacak Status Keluhan',
 
             // Form Tab 1
             sessionPrefill: 'Identitas proyek & pelapor diisi otomatis dari sesi aktif Anda (tetap dapat diubah).',
@@ -111,8 +111,8 @@
 
             // Konfirmasi
             confirmTitle: 'Laporan Keluhan Berhasil Diterbitkan!',
-            confirmSubtitle: 'Simpan nomor tiket di bawah ini untuk memantau perkembangan investigasi dan langkah perbaikan oleh tim PT Len Railway Systems.',
-            confirmTicketLbl: 'Nomor Tiket Resmi',
+            confirmSubtitle: '',
+            confirmTicketLbl: '',
             btnCopy: 'Salin',
             btnCopied: 'Tersalin!',
             sumReporter: 'Pelapor',

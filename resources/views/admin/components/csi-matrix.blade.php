@@ -112,9 +112,7 @@
                     <option value="all">Semua Proyek</option>
                     <option value="GENERAL">Survei Umum</option>
                 </select>
-                <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
+                <x-ri-arrow-down-s-line class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
             </div>
 
             {{-- Filter Fasa / Kategori --}}
@@ -130,22 +128,126 @@
                         </option>
                     @endforeach
                 </select>
-                <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
+                <x-ri-arrow-down-s-line class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
             </div>
 
             {{-- Pencarian Atribut / Indikator Real-Time --}}
-            <div class="relative w-full min-w-0 @xl:col-span-1 @5xl:col-span-3">
+            <div class="relative w-full min-w-0 @xl:col-span-1 @5xl:col-span-4">
                 <label for="csi-filter-search" class="sr-only">Cari Atribut atau Kode Indikator</label>
                 <input type="text"
                        id="csi-filter-search"
                        oninput="onCsiFilterChange()"
                        placeholder="Cari kode atau atribut (B8, K3L)..."
                        class="w-full min-w-0 bg-slate-50/90 border border-slate-200/90 rounded-xl pl-10 pr-3 h-10 text-sm font-semibold text-slate-700 placeholder-slate-400 shadow-2xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all">
-                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
+                <x-ri-search-line class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            {{-- Dropdown Unduh Summary Matriks CSI (Excel .xlsx / PDF .pdf) --}}
+            <div class="relative w-full @xl:col-span-1 @5xl:col-span-2 @5xl:justify-self-end" data-summary-dropdown-root>
+                <button type="button"
+                        id="btn-download-summary-csi"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        aria-controls="menu-summary-csi"
+                        onclick="toggleSummaryDropdown('menu-summary-csi', event)"
+                        data-summary-dropdown-trigger
+                        data-permission="reports.export"
+                        data-permission-mode="disable"
+                        class="w-full @5xl:w-auto whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#003B73] hover:bg-[#002B54] text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#003B73]/20 hover:shadow-md active:scale-95 focus:outline-none cursor-pointer">
+                    <x-ri-download-2-line class="w-4 h-4 shrink-0" />
+                    <span>Unduh Summary</span>
+                    <x-ri-arrow-down-s-line class="w-4 h-4 shrink-0 opacity-90" />
+                </button>
+
+                <div id="menu-summary-csi"
+                     data-summary-dropdown-menu
+                     role="menu"
+                     aria-labelledby="btn-download-summary-csi"
+                     class="hidden absolute right-0 mt-2 w-52 bg-white rounded-xl border border-slate-200/90 shadow-xl py-1.5 z-40">
+                    <button type="button"
+                            role="menuitem"
+                            id="btn-export-csi-xlsx"
+                            onclick="LrsReportExporter.exportCsiMatrix('xlsx')"
+                            class="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 flex items-center gap-2.5 transition-colors cursor-pointer">
+                        <x-ri-file-excel-2-line class="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>Excel (.xlsx)</span>
+                    </button>
+                    <button type="button"
+                            role="menuitem"
+                            id="btn-export-csi-pdf"
+                            onclick="LrsReportExporter.exportCsiMatrix('pdf')"
+                            class="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-800 flex items-center gap-2.5 transition-colors cursor-pointer">
+                        <x-ri-file-pdf-2-line class="w-4 h-4 text-rose-600 shrink-0" />
+                        <span>PDF (.pdf)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Baris 2: Filter Rentang Periode (Tahun, Dari Bulan, Hingga Bulan) --}}
+        <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 @md:grid-cols-3 @5xl:grid-cols-12 gap-3 items-center">
+            <div class="flex items-center gap-2 @md:col-span-3 @5xl:col-span-3">
+                <x-ri-calendar-2-line class="w-4 h-4 text-slate-400 shrink-0" />
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Filter Periode</span>
+            </div>
+
+            {{-- Tahun --}}
+            <div class="relative w-full min-w-0 @5xl:col-span-3">
+                <label for="csi-filter-year" class="sr-only">Filter Tahun CSI</label>
+                <select id="csi-filter-year"
+                        onchange="onCsiPeriodChange('year')"
+                        class="w-full min-w-0 truncate appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
+                    <option value="all" selected>Semua Tahun</option>
+                    <option value="2026">2026</option>
+                    <option value="2025">2025</option>
+                </select>
+                <x-ri-arrow-down-s-line class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+            </div>
+
+            {{-- Dari Bulan --}}
+            <div class="relative w-full min-w-0 @5xl:col-span-3">
+                <label for="csi-filter-month-from" class="sr-only">Dari Bulan CSI</label>
+                <select id="csi-filter-month-from"
+                        onchange="onCsiPeriodChange('from')"
+                        disabled
+                        class="w-full min-w-0 truncate appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-100">
+                    <option value="1" selected>Dari: Januari</option>
+                    <option value="2">Dari: Februari</option>
+                    <option value="3">Dari: Maret</option>
+                    <option value="4">Dari: April</option>
+                    <option value="5">Dari: Mei</option>
+                    <option value="6">Dari: Juni</option>
+                    <option value="7">Dari: Juli</option>
+                    <option value="8">Dari: Agustus</option>
+                    <option value="9">Dari: September</option>
+                    <option value="10">Dari: Oktober</option>
+                    <option value="11">Dari: November</option>
+                    <option value="12">Dari: Desember</option>
+                </select>
+                <x-ri-arrow-down-s-line class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+            </div>
+
+            {{-- Hingga Bulan --}}
+            <div class="relative w-full min-w-0 @5xl:col-span-3">
+                <label for="csi-filter-month-to" class="sr-only">Hingga Bulan CSI</label>
+                <select id="csi-filter-month-to"
+                        onchange="onCsiPeriodChange('to')"
+                        disabled
+                        class="w-full min-w-0 truncate appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-100">
+                    <option value="1">Hingga: Januari</option>
+                    <option value="2">Hingga: Februari</option>
+                    <option value="3">Hingga: Maret</option>
+                    <option value="4">Hingga: April</option>
+                    <option value="5">Hingga: Mei</option>
+                    <option value="6">Hingga: Juni</option>
+                    <option value="7">Hingga: Juli</option>
+                    <option value="8">Hingga: Agustus</option>
+                    <option value="9">Hingga: September</option>
+                    <option value="10">Hingga: Oktober</option>
+                    <option value="11">Hingga: November</option>
+                    <option value="12" selected>Hingga: Desember</option>
+                </select>
+                <x-ri-arrow-down-s-line class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
             </div>
         </div>
     </div>

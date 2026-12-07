@@ -77,7 +77,7 @@
             </section>
 
             {{-- Navigasi 2 Tab Utama (Touch-Friendly) --}}
-            <nav id="complaint-tab-nav" class="bg-white rounded-2xl border border-slate-200/90 p-2 shadow-[0_2px_12px_rgba(15,23,42,0.04)] grid grid-cols-2 gap-2" role="tablist" aria-label="Navigasi Pusat Keluhan">
+            {{-- <nav id="complaint-tab-nav" class="bg-white rounded-2xl border border-slate-200/90 p-2 shadow-[0_2px_12px_rgba(15,23,42,0.04)] grid grid-cols-2 gap-2" role="tablist" aria-label="Navigasi Pusat Keluhan">
                 <button type="button"
                         id="tab-btn-submit"
                         role="tab"
@@ -98,7 +98,7 @@
          
                     <span id="txt-tab-track">Lacak Status Tiket</span>
                 </button>
-            </nav>
+            </nav> --}}
 
             {{-- =================================================================
                  TAB 1: FORMULIR BUAT LAPORAN KELUHAN

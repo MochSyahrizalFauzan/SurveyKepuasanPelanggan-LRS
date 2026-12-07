@@ -107,22 +107,74 @@
     }
 
     /**
-     * Cek kesesuaian periode tanggal ISO terhadap filter periode
+     * Delegasi filter rentang periode ke modul terpusat window.LrsPeriodFilter (report-exporter.js)
      */
-    function matchesPeriodFilter(isoDate, periodFilter) {
-        if (!periodFilter || periodFilter === 'all') return true;
-        if (!isoDate) return periodFilter === '2026-YTD';
-        const d = new Date(isoDate);
-        if (Number.isNaN(d.getTime())) return true;
+    function getPeriodFilterHelper() {
+        if (window.LrsPeriodFilter) return window.LrsPeriodFilter;
+        return {
+            getAvailableYears: (surveys, complaints) => {
+                const set = new Set([new Date().getFullYear(), 2026, 2025]);
+                (surveys || []).concat(complaints || []).forEach(r => {
+                    const d = new Date((r && (r.submitted_at || r.created_at)) || '');
+                    if (!Number.isNaN(d.getTime())) set.add(d.getFullYear());
+                });
+                return Array.from(set).sort((a, b) => b - a);
+            },
+            populateYearSelect: (el, years, def) => {
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = '<option value="all">Semua Tahun</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+                el.value = (prev === 'all' || years.map(String).includes(prev)) ? prev : (def || 'all');
+            },
+            syncPeriodRangeControls: (yId, fId, tId, changed) => {
+                const yEl = document.getElementById(yId);
+                const fEl = document.getElementById(fId);
+                const tEl = document.getElementById(tId);
+                const year = yEl ? String(yEl.value || 'all') : 'all';
+                let monthFrom = Math.min(12, Math.max(1, parseInt(fEl?.value || '1', 10) || 1));
+                let monthTo = Math.min(12, Math.max(1, parseInt(tEl?.value || '12', 10) || 12));
+                if (year === 'all') {
+                    if (fEl) fEl.disabled = true;
+                    if (tEl) tEl.disabled = true;
+                } else {
+                    if (fEl) fEl.disabled = false;
+                    if (tEl) tEl.disabled = false;
+                    if (monthFrom > monthTo) {
+                        if (changed === 'to') { monthFrom = monthTo; if (fEl) fEl.value = String(monthFrom); }
+                        else { monthTo = monthFrom; if (tEl) tEl.value = String(monthTo); }
+                    }
+                }
+                return { year, monthFrom, monthTo };
+            },
+            matchesPeriodRange: (iso, st) => {
+                if (!st || !st.year || st.year === 'all') return true;
+                if (typeof window.isWithinSelectedPeriod === 'function') {
+                    return window.isWithinSelectedPeriod(iso, st.year, st.monthFrom, st.monthTo);
+                }
+                if (!iso) return false;
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return false;
+                const start = new Date(Number(st.year), (st.monthFrom || 1) - 1, 1, 0, 0, 0, 0);
+                const end = new Date(Number(st.year), st.monthTo || 12, 0, 23, 59, 59, 999);
+                return d.getTime() >= start.getTime() && d.getTime() <= end.getTime();
+            }
+        };
+    }
 
-        const year = d.getUTCFullYear();
-        const month = d.getUTCMonth() + 1;
+    function syncAllPeriodYearDropdowns() {
+        const helper = getPeriodFilterHelper();
+        const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
+        const complaints = JSON.parse(localStorage.getItem('lrs_complaint_data') || '[]');
+        const years = helper.getAvailableYears(surveys, complaints);
 
-        if (periodFilter === '2025') return year === 2025;
-        if (periodFilter === '2026-YTD') return year === 2026;
-        if (periodFilter === '2026-Q1') return year === 2026 && month >= 1 && month <= 3;
-        if (periodFilter === '2026-Q2') return year === 2026 && month >= 4 && month <= 6;
-        return true;
+        helper.populateYearSelect(document.getElementById('filter-overview-year'), years, '2026');
+        helper.syncPeriodRangeControls('filter-overview-year', 'filter-overview-month-from', 'filter-overview-month-to');
+
+        helper.populateYearSelect(document.getElementById('filter-surveys-year'), years, 'all');
+        helper.syncPeriodRangeControls('filter-surveys-year', 'filter-surveys-month-from', 'filter-surveys-month-to');
+
+        helper.populateYearSelect(document.getElementById('csi-filter-year'), years, 'all');
+        helper.syncPeriodRangeControls('csi-filter-year', 'csi-filter-month-from', 'csi-filter-month-to');
     }
 
     // Mapping Kategori Sesuai PRD.md
@@ -1083,23 +1135,53 @@
         renderOverviewData();
     };
 
+    window.onOverviewPeriodChange = function (changedField) {
+        getPeriodFilterHelper().syncPeriodRangeControls(
+            'filter-overview-year',
+            'filter-overview-month-from',
+            'filter-overview-month-to',
+            changedField
+        );
+        renderOverviewData();
+    };
+
+    window.onSurveyPeriodChange = function (changedField) {
+        getPeriodFilterHelper().syncPeriodRangeControls(
+            'filter-surveys-year',
+            'filter-surveys-month-from',
+            'filter-surveys-month-to',
+            changedField
+        );
+        if (typeof window.onSurveyFilterChange === 'function') {
+            window.onSurveyFilterChange();
+        }
+    };
+
     function renderOverviewData() {
+        const helper = getPeriodFilterHelper();
         const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
         const complaints = JSON.parse(localStorage.getItem('lrs_complaint_data') || '[]');
         const settings = JSON.parse(localStorage.getItem('lrs_admin_settings') || '{}');
         const targetMutuPercent = parseFloat(settings.target_score) || DEFAULT_TARGET_SCORE;
 
         const selectedProject = document.getElementById('filter-overview-project')?.value || 'all';
-        const selectedPeriod = document.getElementById('filter-overview-period')?.value || 'all';
+        const periodState = helper.syncPeriodRangeControls(
+            'filter-overview-year',
+            'filter-overview-month-from',
+            'filter-overview-month-to'
+        );
 
-        // Filter Survei berdasarkan Proyek dan Periode
+        // Filter Survei & Keluhan berdasarkan Proyek dan Rentang Periode (Tahun + Dari/Hingga Bulan)
         const filteredSurveys = surveys.filter(s => {
-            const matchPeriod = matchesPeriodFilter(s.submitted_at, selectedPeriod);
+            const matchPeriod = helper.matchesPeriodRange(s.submitted_at || s.created_at || s.date, periodState);
             if (!matchPeriod) return false;
             if (selectedProject === 'all') return true;
             if (selectedProject === 'GENERAL') return isGeneralSurveyItem(s);
             return (s.project_name || '').toLowerCase() === selectedProject.toLowerCase();
         });
+        const periodFilteredComplaints = complaints.filter(c =>
+            helper.matchesPeriodRange(c.created_at || c.submitted_at || c.date, periodState)
+        );
 
         let totalScorePossible = 0;
         let totalScoreActual = 0;
@@ -1312,7 +1394,7 @@
         // Update Charts
         renderCsiGaugeChart(csiPercentage);
         renderIpaComboChart(dimStats);
-        renderPemantauanDanTindakLanjut(complaints, lowSatisfactionIndicators, selectedProject);
+        renderPemantauanDanTindakLanjut(periodFilteredComplaints, lowSatisfactionIndicators, selectedProject);
     }
 
     function renderPriorityIndicators(surveys) {
@@ -1340,13 +1422,13 @@
             list.push({ ...meta, avg: avg, count: scores[qId].count });
         });
 
-        // Fallback realistis jika belum ada data
         if (list.length === 0) {
-            list.push(
-                { code: 'B6', cat: 'Pelaksanaan Proyek', title: 'Kemampuan Koordinasi Lapangan', avg: 3.4, count: 6 },
-                { code: 'C2', cat: 'Masa Pemeliharaan', title: 'Ketersediaan Suku Cadang', avg: 3.6, count: 6 },
-                { code: 'B7', cat: 'Pelaksanaan Proyek', title: 'Kecepatan Penanganan Kendala Proyek', avg: 3.7, count: 6 }
-            );
+            container.innerHTML = `
+                <div class="col-span-full p-6 rounded-xl border border-slate-200/80 bg-slate-50/70 text-center">
+                    <p class="text-xs font-semibold text-slate-500">Belum ada data survei pada periode/proyek ini.</p>
+                </div>
+            `;
+            return;
         }
 
         // Urutkan nilai terendah pertama (ascending)
@@ -1633,45 +1715,12 @@
         `).join('');
     }
 
-    window.exportOverviewCsv = function () {
-        const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
-        if (surveys.length === 0) {
-            showAdminToast('Tidak ada data survei untuk diekspor.');
-            return;
+    window.exportOverviewCsv = function (format) {
+        if (window.LrsReportExporter && typeof window.LrsReportExporter.exportExecutiveSummary === 'function') {
+            return window.LrsReportExporter.exportExecutiveSummary(format === 'pdf' ? 'pdf' : 'xlsx');
         }
-
-        let csv = '\uFEFF';
-        csv += 'PT Len Railway Systems - Laporan Kepentingan dan Kepuasan Pelanggan\n';
-        csv += 'No,Nomor Referensi,Tanggal,Klien,Proyek,Sumber Survei,Kategori,Personel Pendamping,Tingkat Kepuasan (%),Tingkat Kepentingan (%),Selisih Kepentingan & Kepuasan (%),Catatan\n';
-
-        surveys.forEach((s, idx) => {
-            const dateStr = s.submitted_at ? new Date(s.submitted_at).toLocaleDateString('id-ID') : '-';
-            const cleanNotes = (s.general_notes || '').replace(/"/g, '""');
-            let sumImp = 0, sumSat = 0, cnt = 0;
-            (s.answers || []).forEach(a => {
-                if (a.kepentingan > 0 && a.kepuasan > 0) {
-                    sumImp += parseFloat(a.kepentingan);
-                    sumSat += parseFloat(a.kepuasan);
-                    cnt++;
-                }
-            });
-            const satPct = cnt > 0 ? ((sumSat / (cnt * 5)) * 100).toFixed(1) : '80.0';
-            const impPct = cnt > 0 ? ((sumImp / (cnt * 5)) * 100).toFixed(1) : '80.0';
-            const gapPctNum = parseFloat(satPct) - parseFloat(impPct);
-            const gapPct = (gapPctNum >= 0 ? '+' : '') + gapPctNum.toFixed(1) + '%';
-            const sourceLabel = isGeneralSurveyItem(s) ? 'Survei Umum' : 'Proyek Kontrak';
-
-            csv += `${idx + 1},"${s.reference_no || '-'}","${dateStr}","${s.client_name || s.respondent_id || '-'}","${s.project_name || '-'}","${sourceLabel}","${s.category_name || s.category_id || '-'}","${s.accompanying_personnel || '-'}","${satPct}%","${impPct}%","${gapPct}","${cleanNotes}"\n`;
-        });
-
-        downloadCsvFile(csv, 'laporan-kepentingan-dan-kepuasan-lrs.csv');
-        recordAdminAudit({
-            module: 'Ekspor',
-            action: 'Ekspor Laporan Overview CSV',
-            target_ref: 'OVERVIEW',
-            reason: `Ekspor ringkasan laporan ${surveys.length} responden survei ke CSV`
-        });
-        showAdminToast('Laporan CSV PT Len Railway Systems berhasil diunduh.');
+        showAdminToast('Modul ekspor laporan belum siap.');
+        return false;
     };
     window.exportIsoReport = window.exportOverviewCsv;
 
@@ -1688,6 +1737,7 @@
     window.refreshAdminSurveyViews = function () {
         populateOverviewProjectFilter();
         populateSurveysProjectFilter();
+        syncAllPeriodYearDropdowns();
         renderSurveysTable();
         renderOverviewData();
         updateNotificationBell();
@@ -1708,22 +1758,22 @@
         renderSurveysTable();
     };
 
-    function renderSurveysTable() {
-        const tableBody = document.getElementById('table-surveys-body') || document.getElementById('surveys-table-body');
-        const emptyState = document.getElementById('table-surveys-empty') || document.getElementById('surveys-empty-state');
-        const pagBar = document.getElementById('surveys-recap-pagination-bar');
-        const pagInfo = document.getElementById('surveys-recap-pagination-info');
-        const pagControls = document.getElementById('surveys-recap-pagination-controls');
-        if (!tableBody) return;
-
-        const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
+    function getFilteredSurveysForRecap(surveys) {
+        const helper = getPeriodFilterHelper();
         const searchInput = ((document.getElementById('filter-surveys-search') || document.getElementById('filter-survey-search'))?.value || '').toLowerCase().trim();
         const categoryFilter = (document.getElementById('filter-surveys-category') || document.getElementById('filter-survey-category'))?.value || 'all';
         const projectFilter = document.getElementById('filter-surveys-project')?.value || 'all';
         const lowScoreFilter = document.getElementById('filter-surveys-low-score')?.value || 'all';
+        const surveyPeriodState = helper.syncPeriodRangeControls(
+            'filter-surveys-year',
+            'filter-surveys-month-from',
+            'filter-surveys-month-to'
+        );
 
-        const filtered = surveys
+        return surveys
             .filter(s => {
+                const matchPeriod = helper.matchesPeriodRange(s.submitted_at || s.created_at || s.date, surveyPeriodState);
+                if (!matchPeriod) return false;
                 const matchCat = categoryFilter === 'all' || s.category_id === categoryFilter;
                 let matchProj = true;
                 if (projectFilter === 'GENERAL') {
@@ -1746,6 +1796,18 @@
                 if (timeB !== timeA) return timeB - timeA;
                 return surveys.indexOf(b) - surveys.indexOf(a);
             });
+    }
+
+    function renderSurveysTable() {
+        const tableBody = document.getElementById('table-surveys-body') || document.getElementById('surveys-table-body');
+        const emptyState = document.getElementById('table-surveys-empty') || document.getElementById('surveys-empty-state');
+        const pagBar = document.getElementById('surveys-recap-pagination-bar');
+        const pagInfo = document.getElementById('surveys-recap-pagination-info');
+        const pagControls = document.getElementById('surveys-recap-pagination-controls');
+        if (!tableBody) return;
+
+        const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
+        const filtered = getFilteredSurveysForRecap(surveys);
 
         // Update Counter Cards
         let totalSurveys = surveys.length;
@@ -2215,45 +2277,12 @@
         }
     };
 
-    window.exportSurveysCsv = function () {
-        const surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
-        if (surveys.length === 0) {
-            showAdminToast('Belum ada data survei untuk diekspor.');
-            return;
+    window.exportSurveysCsv = function (format) {
+        if (window.LrsReportExporter && typeof window.LrsReportExporter.exportSurveysRecap === 'function') {
+            return window.LrsReportExporter.exportSurveysRecap(format === 'pdf' ? 'pdf' : 'xlsx');
         }
-
-        let csv = '\uFEFF';
-        csv += 'PT Len Railway Systems - Rekap Data Survei Kepentingan dan Kepuasan\n';
-        csv += 'Nomor Referensi,Tanggal,Klien,Role,Proyek,Sumber Survei,Kategori,Personel Pendamping,Tingkat Kepuasan (%),Tingkat Kepentingan (%),Selisih Kepentingan & Kepuasan (%),Catatan,Lampiran\n';
-
-        surveys.forEach(s => {
-            const dateStr = s.submitted_at ? new Date(s.submitted_at).toLocaleString('id-ID') : '-';
-            const cleanNotes = (s.general_notes || '').replace(/"/g, '""');
-            let sumImp = 0, sumSat = 0, cnt = 0;
-            (s.answers || []).forEach(a => {
-                if (a.kepentingan > 0 && a.kepuasan > 0) {
-                    sumImp += parseFloat(a.kepentingan);
-                    sumSat += parseFloat(a.kepuasan);
-                    cnt++;
-                }
-            });
-            const satPct = cnt > 0 ? ((sumSat / (cnt * 5)) * 100).toFixed(1) : '80.0';
-            const impPct = cnt > 0 ? ((sumImp / (cnt * 5)) * 100).toFixed(1) : '80.0';
-            const gapNum = parseFloat(satPct) - parseFloat(impPct);
-            const gapPct = (gapNum >= 0 ? '+' : '') + gapNum.toFixed(1) + '%';
-            const sourceLabel = isGeneralSurveyItem(s) ? 'Survei Umum' : 'Proyek Kontrak';
-
-            csv += `"${s.reference_no || '-'}","${dateStr}","${s.client_name || s.respondent_id || '-'}","${s.client_role || '-'}","${s.project_name || '-'}","${sourceLabel}","${s.category_name || s.category_id || '-'}","${s.accompanying_personnel || '-'}","${satPct}%","${impPct}%","${gapPct}","${cleanNotes}","${s.attachment_name || '-'}"\n`;
-        });
-
-        downloadCsvFile(csv, 'rekap-survei-kepentingan-dan-kepuasan-lrs.csv');
-        recordAdminAudit({
-            module: 'Ekspor',
-            action: 'Ekspor Rekap Survei CSV',
-            target_ref: 'SURVEYS',
-            reason: `Ekspor data rekap ${surveys.length} responden survei ke CSV`
-        });
-        showAdminToast('Data survei berhasil diekspor ke CSV.');
+        showAdminToast('Modul ekspor laporan belum siap.');
+        return false;
     };
 
     /**
@@ -2309,6 +2338,16 @@
         renderComplaintsView();
     };
     window.onKanbanFilterChange = window.onComplaintFilterChange;
+
+    window.getActiveComplaintFilters = function () {
+        const search = ((document.getElementById('filter-kanban-search') || document.getElementById('filter-complaint-search'))?.value || '').trim();
+        const category = (document.getElementById('filter-kanban-category') || document.getElementById('filter-complaint-category'))?.value || 'all';
+        return {
+            status: currentComplaintFilterStatus || 'all',
+            category,
+            search
+        };
+    };
 
     window.onComplaintsPerPageChange = function () {
         const el = document.getElementById('complaints-per-page');
@@ -3951,7 +3990,7 @@
                 ctx.textAlign = 'center';
                 ctx.fillStyle = '#94a3b8';
                 ctx.font = '500 14px Arial, sans-serif';
-                ctx.fillText('PT Len Railway Systems — Divisi Jaminan Mutu & Layanan Klien', cx, attributionY);
+                ctx.fillText('PT Len Railway Systems', cx, attributionY);
 
                 const safeProjectSlug = (projTitle || 'Proyek-LRS').replace(/[^a-zA-Z0-9_-]+/g, '-');
                 const link = document.createElement('a');
@@ -6456,6 +6495,7 @@
         migrateQrHistoryShortLinks();
         populateOverviewProjectFilter();
         populateSurveysProjectFilter();
+        syncAllPeriodYearDropdowns();
         populateQrDropdowns();
         renderOverviewData();
         renderSurveysTable();
@@ -6839,6 +6879,7 @@
                     });
 
                     updateNotificationBell();
+                    syncAllPeriodYearDropdowns();
                     renderOverviewData();
                     renderSurveysTable();
                     renderProjectsTable();
@@ -6880,6 +6921,7 @@
 
                     updateNotificationBell();
                     updateComplaintTabBadge();
+                    syncAllPeriodYearDropdowns();
                     renderComplaintsView();
                     renderOverviewData();
                 } catch (err) {
@@ -7008,9 +7050,11 @@
         initGeneralSurveyLinkCard();
         populateOverviewProjectFilter();
         populateSurveysProjectFilter();
+        syncAllPeriodYearDropdowns();
         populateQrDropdowns();
         renderQrHistoryTable();
         renderOverviewData();
+        renderSurveysTable();
         renderComplaintsView();
         updateNotificationBell();
         updateComplaintTabBadge();

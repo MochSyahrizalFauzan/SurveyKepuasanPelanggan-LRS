@@ -128,17 +128,73 @@
                     </svg>
                 </div>
 
-                {{-- Tombol Ekspor CSV --}}
-                <button type="button"
-                        onclick="exportSurveysCsv()"
-                        data-permission="reports.export"
-                        data-permission-mode="disable"
-                        class="w-full @xl:col-span-1 @5xl:col-span-2 @5xl:w-auto @5xl:justify-self-end whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#003B73] hover:bg-[#002B54] text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#003B73]/20 hover:shadow-md hover:shadow-[#003B73]/30 active:scale-95 focus:outline-none cursor-pointer">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                    </svg>
-                    <span>Ekspor CSV</span>
-                </button>
+            </div>
+
+            {{-- Baris 2: Filter Rentang Periode (Tahun, Dari Bulan, Hingga Bulan) --}}
+            <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 @md:grid-cols-3 @5xl:grid-cols-12 gap-3 items-center">
+                <div class="flex items-center gap-2 @md:col-span-3 @5xl:col-span-3">
+                    <x-ri-calendar-2-line class="w-4 h-4 text-slate-400 shrink-0" />
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Filter Periode</span>
+                </div>
+
+                {{-- Tahun --}}
+                <div class="relative w-full min-w-0 @5xl:col-span-3">
+                    <label for="filter-surveys-year" class="sr-only">Filter Tahun Rekap Responden</label>
+                    <select id="filter-surveys-year"
+                            onchange="onSurveyPeriodChange('year')"
+                            class="w-full min-w-0 truncate appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer">
+                        <option value="all" selected>Semua Tahun</option>
+                        <option value="2026">2026</option>
+                        <option value="2025">2025</option>
+                    </select>
+                    <x-ri-arrow-down-s-line class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                </div>
+
+                {{-- Dari Bulan --}}
+                <div class="relative w-full min-w-0 @5xl:col-span-3">
+                    <label for="filter-surveys-month-from" class="sr-only">Dari Bulan Rekap Responden</label>
+                    <select id="filter-surveys-month-from"
+                            onchange="onSurveyPeriodChange('from')"
+                            disabled
+                            class="w-full min-w-0 truncate appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-100">
+                        <option value="1" selected>Dari: Januari</option>
+                        <option value="2">Dari: Februari</option>
+                        <option value="3">Dari: Maret</option>
+                        <option value="4">Dari: April</option>
+                        <option value="5">Dari: Mei</option>
+                        <option value="6">Dari: Juni</option>
+                        <option value="7">Dari: Juli</option>
+                        <option value="8">Dari: Agustus</option>
+                        <option value="9">Dari: September</option>
+                        <option value="10">Dari: Oktober</option>
+                        <option value="11">Dari: November</option>
+                        <option value="12">Dari: Desember</option>
+                    </select>
+                    <x-ri-arrow-down-s-line class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                </div>
+
+                {{-- Hingga Bulan --}}
+                <div class="relative w-full min-w-0 @5xl:col-span-3">
+                    <label for="filter-surveys-month-to" class="sr-only">Hingga Bulan Rekap Responden</label>
+                    <select id="filter-surveys-month-to"
+                            onchange="onSurveyPeriodChange('to')"
+                            disabled
+                            class="w-full min-w-0 truncate appearance-none bg-slate-50/90 hover:bg-white border border-slate-200/90 rounded-xl px-3.5 pr-9 h-10 text-sm font-semibold text-slate-700 shadow-2xs hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-100">
+                        <option value="1">Hingga: Januari</option>
+                        <option value="2">Hingga: Februari</option>
+                        <option value="3">Hingga: Maret</option>
+                        <option value="4">Hingga: April</option>
+                        <option value="5">Hingga: Mei</option>
+                        <option value="6">Hingga: Juni</option>
+                        <option value="7">Hingga: Juli</option>
+                        <option value="8">Hingga: Agustus</option>
+                        <option value="9">Hingga: September</option>
+                        <option value="10">Hingga: Oktober</option>
+                        <option value="11">Hingga: November</option>
+                        <option value="12" selected>Hingga: Desember</option>
+                    </select>
+                    <x-ri-arrow-down-s-line class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                </div>
             </div>
         </div>
 

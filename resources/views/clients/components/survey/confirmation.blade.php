@@ -78,12 +78,12 @@
                 @endif
 
                 <h2 id="{{ $titleId }}" class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    {{ $isComplaint ? 'Laporan Keluhan Berhasil Diterbitkan!' : 'Terima Kasih!' }}
+                    {{ $isComplaint ? 'Laporan Keluhan Berhasil Disimpan!' : 'Terima Kasih!' }}
                 </h2>
                 @if ($isComplaint)
-                    <p id="{{ $subtitleId }}" class="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto leading-relaxed pt-1">
-                        Simpan nomor tiket di bawah ini untuk memantau perkembangan investigasi dan langkah perbaikan oleh tim PT Len Railway Systems.
-                    </p>
+                    {{-- <p id="{{ $subtitleId }}" class="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto leading-relaxed pt-1">
+                        
+                    </p> --}}
                 @else
                     <p id="{{ $subtitleId }}" class="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto leading-relaxed pt-1">
                         Penilaian Anda untuk kategori <strong id="success-category-name" class="text-slate-800 font-bold">Layanan &amp; Dukungan</strong> telah berhasil disimpan dalam sistem kami.
@@ -100,15 +100,6 @@
             @if ($isComplaint)
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2 border-t border-slate-100 no-print">
                     <button type="button"
-                            id="btn-track-created-ticket"
-                            onclick="trackCreatedTicket()"
-                            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                        <span id="txt-btn-track-created">Lacak Tiket Ini</span>
-                    </button>
-                    <button type="button"
                             id="btn-create-another-complaint"
                             onclick="resetToComplaintForm()"
                             class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
@@ -120,24 +111,6 @@
                 </div>
             @else
                 <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2 border-t border-slate-100 no-print">
-                    <button type="button"
-                            id="btn-save-pdf-receipt"
-                            onclick="window.print()"
-                            class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
-                        <svg class="w-4 h-4 shrink-0 text-[#003B73]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                        </svg>
-                        <span id="txt-btn-save-pdf">Simpan PDF</span>
-                    </button>
-                    <button type="button"
-                            id="btn-download-json-receipt"
-                            onclick="downloadSurveyReceiptJSON()"
-                            class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
-                        <svg class="w-4 h-4 shrink-0 text-[#003B73]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
-                        <span id="txt-btn-download-json">Unduh JSON</span>
-                    </button>
                     <button type="button"
                             id="btn-fill-other-category"
                             onclick="actionFillOtherCategory()"
@@ -175,11 +148,9 @@
             surveyTitle: 'Terima Kasih!',
             surveyTitleAwesome: 'Terima Kasih Banyak!',
             surveyTitleNeedsCare: 'Terima Kasih atas Masukan Anda',
-            complaintTitle: 'Laporan Keluhan Berhasil Diterbitkan!',
+            complaintTitle: 'Laporan Keluhan Berhasil Tersimpan dalam Sistem!',
             surveyMsgPrefix: 'Penilaian Anda untuk kategori ',
             surveyMsgSuffix: ' telah berhasil disimpan dalam sistem kami.',
-            complaintSubtitlePrefix: 'Simpan nomor tiket ',
-            complaintSubtitleSuffix: 'di bawah ini untuk memantau perkembangan investigasi dan langkah perbaikan oleh tim PT Len Railway Systems.',
             summaryTitle: 'Ringkasan Data Survei',
             refLabel: 'Nomor Referensi:',
             lblRespId: 'ID RESPONDEN',
@@ -189,8 +160,6 @@
             noAttachment: 'Tidak ada lampiran',
             copy: 'Salin',
             copied: 'Tersalin!',
-            btnSavePdf: 'Simpan PDF',
-            btnDownloadJson: 'Unduh JSON',
             btnFillOther: 'Isi Kategori Lain',
             btnBackHome: 'Kembali ke Beranda',
             btnTrackCreated: 'Lacak Tiket Ini',
@@ -215,8 +184,6 @@
             complaintTitle: 'Complaint Report Successfully Issued!',
             surveyMsgPrefix: 'Your evaluation for ',
             surveyMsgSuffix: ' has been successfully recorded in our system.',
-            complaintSubtitlePrefix: 'Please save ticket number ',
-            complaintSubtitleSuffix: 'below to monitor investigation progress and corrective actions by the PT Len Railway Systems team.',
             summaryTitle: 'Survey Summary',
             refLabel: 'Reference Number:',
             lblRespId: 'RESPONDENT ID',
@@ -227,7 +194,6 @@
             copy: 'Copy',
             copied: 'Copied!',
             btnSavePdf: 'Save PDF',
-            btnDownloadJson: 'Download JSON',
             btnFillOther: 'Fill Another Category',
             btnBackHome: 'Back to Home',
             btnTrackCreated: 'Track This Ticket',

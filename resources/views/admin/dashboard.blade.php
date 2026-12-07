@@ -449,6 +449,7 @@
     </script>
     <script src="{{ asset('js/qr-tracker.js') }}"></script>
     <script src="{{ asset('js/admin/notification-center.js') }}"></script>
+    <script src="{{ asset('js/admin/report-exporter.js') }}"></script>
     <script src="{{ asset('js/admin/csi-engine.js') }}"></script>
     <script src="{{ asset('js/admin/report-generator.js') }}"></script>
     <script src="{{ asset('js/admin/survey-metadata-modal.js') }}"></script>

@@ -3,57 +3,73 @@
      ========================================================================= --}}
 <div id="section-complaints" class="admin-section space-y-6 hidden">
 
-    {{-- 1. HEADER KONTROL INLINE --}}
-    <div class="bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2">
-                <h1 class="text-xl md:text-2xl font-extrabold text-slate-800 tracking-tight">
-                    Daftar & Progres Keluhan
-                </h1>
-            </div>
-            <p class="text-xs md:text-sm text-slate-500 mt-1">
-                Pantau dan kelola tindak lanjut setiap keluhan atau kendala dari klien, status penyelesaian, dan kepatuhan batas waktu (SLA).
-            </p>
-        </div>
-
-        {{-- Switcher Tampilan (Tabel vs Kanban) & SLA Ringkasan --}}
-        <div class="flex flex-wrap items-center gap-3">
-            {{-- Pill Switcher Tampilan Tabel / Kanban --}}
-            <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200" role="tablist">
-                <button type="button"
-                        id="btn-view-complaint-table"
-                        onclick="switchComplaintView('table')"
-                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-[#003B73] text-white shadow-xs flex items-center gap-1.5 cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
-                    </svg>
-                    <span>Tabel</span>
-                </button>
-                <button type="button"
-                        id="btn-view-complaint-kanban"
-                        onclick="switchComplaintView('kanban')"
-                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 flex items-center gap-1.5 cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"></path>
-                    </svg>
-                    <span>Papan Kanban</span>
-                </button>
+    {{-- 1. HEADER KONTROL INLINE (UJUNG KIRI & UJUNG KANAN PROPORSIONAL) --}}
+    <div class="@container bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 p-5 md:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
+        <div class="flex flex-col @4xl:flex-row @4xl:items-center justify-between gap-4 w-full">
+            {{-- Ujung Kiri: Judul & Deskripsi --}}
+            <div class="min-w-0 flex-1 max-w-xl">
+                <div class="flex items-center gap-2">
+                    <h1 class="text-xl md:text-2xl font-extrabold text-slate-800 tracking-tight">
+                        Daftar & Progres Keluhan
+                    </h1>
+                </div>
+                <p class="text-xs md:text-sm text-slate-500 mt-1">
+                    Pantau dan kelola tindak lanjut setiap keluhan atau kendala dari klien, status penyelesaian, dan kepatuhan batas waktu (SLA).
+                </p>
             </div>
 
-            {{-- Ringkasan Status Batas Waktu SLA --}}
-            <div class="flex items-center gap-1.5">
-                <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs">
-                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-                    <span id="sla-pill-overdue">0 Melewati Batas</span>
-                </span>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs">
-                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                    <span id="sla-pill-warning">0 Mendekati Batas</span>
-                </span>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span id="sla-pill-ontrack">0 Tepat Waktu</span>
-                </span>
+            {{-- Ujung Kanan: Switcher Tampilan + Unduh Laporan + Ringkasan SLA --}}
+            <div class="w-full @4xl:w-auto flex flex-col items-stretch @sm:items-end gap-2.5 shrink-0 @4xl:ml-auto">
+                {{-- Baris Atas Kanan: Switcher Tabel/Kanban & Unduh Laporan --}}
+                <div class="flex flex-wrap items-center justify-between @sm:justify-end gap-2.5">
+                    {{-- Pill Switcher Tampilan Tabel / Kanban --}}
+                    <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0" role="tablist">
+                        <button type="button"
+                                id="btn-view-complaint-table"
+                                onclick="switchComplaintView('table')"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-[#003B73] text-white shadow-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
+                            </svg>
+                            <span>Tabel</span>
+                        </button>
+                        <button type="button"
+                                id="btn-view-complaint-kanban"
+                                onclick="switchComplaintView('kanban')"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"></path>
+                            </svg>
+                            <span>Papan Kanban</span>
+                        </button>
+                    </div>
+
+                    <button type="button"
+                            id="btn-open-report-complaints"
+                            onclick="LrsReportGenerator.openModal({ source: 'complaints', type: 'raw_complaint' })"
+                            data-permission="reports.export"
+                            data-permission-mode="disable"
+                            class="whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#003B73] hover:bg-[#002B54] text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#003B73]/20 hover:shadow-md active:scale-95 focus:outline-none cursor-pointer">
+                        <x-ri-download-2-line class="w-4 h-4 shrink-0" />
+                        <span>Unduh Laporan</span>
+                    </button>
+                </div>
+
+                {{-- Baris Bawah Kanan: Ringkasan Status Batas Waktu SLA --}}
+                <div class="flex flex-wrap items-center justify-start @sm:justify-end gap-1.5">
+                    <span class="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
+                        <span id="sla-pill-overdue">0 Melewati Batas</span>
+                    </span>
+                    <span class="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs">
+                        <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                        <span id="sla-pill-warning">0 Mendekati Batas</span>
+                    </span>
+                    <span class="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                        <span id="sla-pill-ontrack">0 Tepat Waktu</span>
+                    </span>
+                </div>
             </div>
         </div>
     </div>

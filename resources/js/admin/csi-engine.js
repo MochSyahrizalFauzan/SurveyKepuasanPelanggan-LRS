@@ -58,10 +58,68 @@
         projectFilter: 'all',
         categoryFilter: 'all',
         searchQuery: '',
+        year: 'all',
+        monthFrom: 1,
+        monthTo: 12,
         page: 1,
         perPage: 10,
         lastComputed: null
     };
+
+    function syncPeriodRangeState(changedField) {
+        if (window.LrsPeriodFilter && typeof window.LrsPeriodFilter.syncPeriodRangeControls === 'function') {
+            const synced = window.LrsPeriodFilter.syncPeriodRangeControls(
+                'csi-filter-year',
+                'csi-filter-month-from',
+                'csi-filter-month-to',
+                changedField
+            );
+            state.year = synced.year;
+            state.monthFrom = synced.monthFrom;
+            state.monthTo = synced.monthTo;
+            return synced;
+        }
+
+        const yearEl = document.getElementById('csi-filter-year');
+        const fromEl = document.getElementById('csi-filter-month-from');
+        const toEl = document.getElementById('csi-filter-month-to');
+
+        const year = yearEl ? String(yearEl.value || 'all') : 'all';
+        let monthFrom = Math.min(12, Math.max(1, parseInt(fromEl?.value || '1', 10) || 1));
+        let monthTo = Math.min(12, Math.max(1, parseInt(toEl?.value || '12', 10) || 12));
+
+        if (year === 'all') {
+            if (fromEl) fromEl.disabled = true;
+            if (toEl) toEl.disabled = true;
+        } else {
+            if (fromEl) fromEl.disabled = false;
+            if (toEl) toEl.disabled = false;
+            if (monthFrom > monthTo) {
+                if (changedField === 'to') {
+                    monthFrom = monthTo;
+                    if (fromEl) fromEl.value = String(monthFrom);
+                } else {
+                    monthTo = monthFrom;
+                    if (toEl) toEl.value = String(monthTo);
+                }
+            }
+        }
+
+        state.year = year;
+        state.monthFrom = monthFrom;
+        state.monthTo = monthTo;
+        return { year, monthFrom, monthTo };
+    }
+
+    function matchesCsiPeriod(isoDate, periodState) {
+        if (window.LrsPeriodFilter && typeof window.LrsPeriodFilter.matchesPeriodRange === 'function') {
+            return window.LrsPeriodFilter.matchesPeriodRange(isoDate, periodState);
+        }
+        if (typeof window.isWithinSelectedPeriod === 'function') {
+            return window.isWithinSelectedPeriod(isoDate, periodState?.year, periodState?.monthFrom, periodState?.monthTo);
+        }
+        return true;
+    }
 
     function escapeHtml(str) {
         if (str === null || str === undefined) return '';
@@ -224,10 +282,16 @@
 
         const activeProjFilter = opts.projectFilter !== undefined ? String(opts.projectFilter || 'all') : state.projectFilter;
         const targetCatFilter = String(opts.categoryFilter !== undefined ? opts.categoryFilter : (state.categoryFilter || 'all')).trim().toUpperCase();
+        const activePeriodState = opts.periodState || {
+            year: state.year || 'all',
+            monthFrom: state.monthFrom || 1,
+            monthTo: state.monthTo || 12
+        };
 
-        // Filter proyek terlebih dahulu
+        // Filter proyek & rentang periode terlebih dahulu
         const projectMatchedSurveys = allSurveys.filter(s => {
             if (!s || typeof s !== 'object') return false;
+            if (!matchesCsiPeriod(s.submitted_at || s.created_at || s.date, activePeriodState)) return false;
             if (activeProjFilter === 'all') return true;
             if (activeProjFilter === 'GENERAL') return isGeneralSurveyItem(s);
             return String(s.project_name || '').trim().toLowerCase() === activeProjFilter.trim().toLowerCase();
@@ -680,8 +744,23 @@
         }
     }
 
+    function syncCsiYearDropdown() {
+        const yearEl = document.getElementById('csi-filter-year');
+        if (!yearEl || !window.LrsPeriodFilter) return;
+        let surveys = [];
+        try {
+            surveys = JSON.parse(localStorage.getItem('lrs_survey_data') || '[]');
+        } catch (_) {
+            surveys = [];
+        }
+        const years = window.LrsPeriodFilter.getAvailableYears(surveys, []);
+        window.LrsPeriodFilter.populateYearSelect(yearEl, years, 'all');
+    }
+
     function refresh() {
         syncProjectFilterOptions();
+        syncCsiYearDropdown();
+        syncPeriodRangeState();
         const dataset = computeCsiDataset();
         state.lastComputed = dataset;
         renderKpiCards(dataset);
@@ -735,11 +814,17 @@
         }
     };
 
+    window.onCsiPeriodChange = function (changedField) {
+        syncPeriodRangeState(changedField);
+        window.onCsiFilterChange();
+    };
+
     window.onCsiFilterChange = function () {
         const elProj = document.getElementById('csi-filter-project');
         const elCat = document.getElementById('csi-filter-category');
         const elSearch = document.getElementById('csi-filter-search');
 
+        syncPeriodRangeState();
         state.projectFilter = elProj ? elProj.value : 'all';
         state.categoryFilter = elCat ? elCat.value : 'all';
         state.searchQuery = elSearch ? elSearch.value : '';
@@ -763,7 +848,10 @@
         }
     };
 
-    window.exportCsiMatrixCsv = function () {
+    window.exportCsiMatrixCsv = function (format) {
+        if (window.LrsReportExporter && typeof window.LrsReportExporter.exportCsiMatrix === 'function') {
+            return window.LrsReportExporter.exportCsiMatrix(format === 'pdf' ? 'pdf' : 'xlsx');
+        }
         const dataset = state.lastComputed || computeCsiDataset();
         if (!dataset || dataset.respondentCount === 0) {
             if (typeof window.showAdminToast === 'function') {
