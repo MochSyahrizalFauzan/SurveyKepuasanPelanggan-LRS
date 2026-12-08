@@ -35,3 +35,164 @@
         filter: blur(0px);
     }
 }
+
+/* =========================================================================
+   KAWAN LRS Gateway — Animasi Background Sistem Perkeretaapian PT LRS
+   Compositor-friendly (transform, opacity, stroke-dashoffset) 60fps
+   ========================================================================= */
+@keyframes kawan-orb-float {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(-22px, 16px, 0) scale(1.05); }
+    100% { transform: translate3d(16px, -14px, 0) scale(0.98); }
+}
+
+@keyframes kawan-orb-float-reverse {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(20px, -18px, 0) scale(1.04); }
+    100% { transform: translate3d(-14px, 12px, 0) scale(0.97); }
+}
+
+/* Aliran blok sinyal / moving block sepanjang kurva */
+@keyframes kawan-block-flow {
+    from { stroke-dashoffset: 1000; }
+    to { stroke-dashoffset: 0; }
+}
+
+/* Denyut titik persimpangan wesel / interlocking node */
+@keyframes kawan-node-pulse {
+    0% { transform: scale(0.9); opacity: 0.45; }
+    70% { transform: scale(2.4); opacity: 0; }
+    100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* Pancaran gelombang komunikasi CBTC / wayside telemetry */
+@keyframes kawan-rf-wave {
+    0%, 100% { opacity: 0.08; }
+    45% { opacity: 0.55; }
+    75% { opacity: 0.14; }
+}
+
+/* Kedipan halus indikator aspek sinyal aktif */
+@keyframes kawan-aspect-glow {
+    0%, 100% { opacity: 0.95; }
+    50% { opacity: 0.35; }
+}
+
+.kawan-orb-1 {
+    animation: kawan-orb-float 20s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+.kawan-orb-2 {
+    animation: kawan-orb-float-reverse 24s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+.kawan-orb-3 {
+    animation: kawan-orb-float 28s ease-in-out infinite alternate-reverse;
+    will-change: transform;
+}
+
+/* Total dash + gap = 1000 (sesuai pathLength="1000") agar loop mulus tanpa putus */
+.kawan-train-block-1 {
+    stroke-dasharray: 64 10 16 910;
+    animation: kawan-block-flow 9.5s linear infinite;
+}
+
+.kawan-train-block-2 {
+    stroke-dasharray: 48 10 12 930;
+    animation: kawan-block-flow 12.5s linear infinite;
+}
+
+.kawan-train-block-3 {
+    stroke-dasharray: 54 12 14 920;
+    animation: kawan-block-flow 14s linear infinite;
+}
+
+.kawan-ribbon-pulse {
+    stroke-dasharray: 110 890;
+    animation: kawan-block-flow 11.5s linear infinite;
+}
+
+.kawan-node-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kawan-node-pulse 3.8s ease-out infinite;
+}
+
+.kawan-rf-1 { animation: kawan-rf-wave 3.6s ease-in-out infinite; }
+.kawan-rf-2 { animation: kawan-rf-wave 3.6s ease-in-out 0.45s infinite; }
+.kawan-rf-3 { animation: kawan-rf-wave 3.6s ease-in-out 0.9s infinite; }
+
+.kawan-aspect-green {
+    animation: kawan-aspect-glow 2.8s ease-in-out infinite;
+}
+
+@keyframes kawan-ic-breathe {
+    0%, 100% {
+        opacity: 0.30;
+        transform: scale(0.92);
+    }
+    50% {
+        opacity: 0.78;
+        transform: scale(1.14);
+    }
+}
+
+.kawan-pcb-pulse-1 {
+    stroke-dasharray: 40 960;
+    animation: kawan-block-flow 8.5s linear infinite;
+}
+
+.kawan-pcb-pulse-2 {
+    stroke-dasharray: 34 966;
+    animation: kawan-block-flow 11s linear infinite;
+}
+
+.kawan-pcb-pulse-3 {
+    stroke-dasharray: 28 972;
+    animation: kawan-block-flow 9.5s linear infinite;
+}
+
+.kawan-ic-core {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kawan-ic-breathe 3.4s ease-in-out infinite;
+}
+
+/* Pola grid titik teknikal yang memudar natural ke latar putih */
+.kawan-dot-grid {
+    background-image: radial-gradient(rgba(46, 49, 146, 0.14) 1px, transparent 1px);
+    background-size: 28px 28px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 75% at 78% 50%, #000 10%, transparent 80%);
+    mask-image: radial-gradient(ellipse 75% 75% at 78% 50%, #000 10%, transparent 80%);
+}
+
+@media (max-width: 767px) {
+    .kawan-dot-grid {
+        -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 32%, transparent 68%, #000 100%);
+        mask-image: linear-gradient(to bottom, #000 0%, transparent 32%, transparent 68%, #000 100%);
+    }
+}
+
+/* Hormati preferensi pengurangan gerak sistem pengguna */
+@media (prefers-reduced-motion: reduce) {
+    .kawan-orb-1,
+    .kawan-orb-2,
+    .kawan-orb-3,
+    .kawan-train-block-1,
+    .kawan-train-block-2,
+    .kawan-train-block-3,
+    .kawan-ribbon-pulse,
+    .kawan-node-ring,
+    .kawan-rf-1,
+    .kawan-rf-2,
+    .kawan-rf-3,
+    .kawan-aspect-green,
+    .kawan-pcb-pulse-1,
+    .kawan-pcb-pulse-2,
+    .kawan-pcb-pulse-3,
+    .kawan-ic-core {
+        animation: none !important;
+    }
+}

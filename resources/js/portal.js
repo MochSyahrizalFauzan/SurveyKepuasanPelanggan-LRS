@@ -215,6 +215,7 @@
             portalTitle: 'Portal Survei Kepuasan Klien · PT Len Railway Systems',
             portalBadge: 'Portal Klien',
             portalSubtitle: 'Survei Kepuasan, Masukan & Pelaporan Kendala',
+            backToGateway: '← Kembali',
             adminPage: 'Admin Page',
 
             // Tab Nav
@@ -237,6 +238,7 @@
 
             // Step 2
             btnChangeCat: 'Ganti Kategori',
+            btnBackToGatewayFromForm: 'Kembali',
             step2Badge: 'Langkah 2:',
             progressLabel: 'Progress:',
             filledSuffix: 'Terisi',
@@ -350,6 +352,7 @@
             portalTitle: 'Client Satisfaction Survey Portal · PT Len Railway Systems',
             portalBadge: 'Client Portal',
             portalSubtitle: 'Satisfaction Survey, Feedback & Incident Reporting',
+            backToGateway: '← Back',
             adminPage: 'Admin Page',
 
             // Tab Nav
@@ -372,6 +375,7 @@
 
             // Step 2
             btnChangeCat: 'Change Category',
+            btnBackToGatewayFromForm: 'Back',
             step2Badge: 'Step 2:',
             progressLabel: 'Progress:',
             filledSuffix: 'Completed',
@@ -504,11 +508,33 @@
             .replace(/'/g, '&#39;');
     }
 
+    function normalizeCategoryCode(raw) {
+        if (window.LrsQrTracker && typeof window.LrsQrTracker.normalizeCategoryCode === 'function') {
+            return window.LrsQrTracker.normalizeCategoryCode(raw);
+        }
+        if (raw === null || raw === undefined) return null;
+        const val = String(raw).trim().toLowerCase();
+        if (!val || val === 'all' || val === 'semua' || val === 'semua_lingkup') return null;
+        const normalized = val.replace(/[&\s-]+/g, '_').replace(/_+/g, '_');
+        if (['a', 'layanan_dukungan', 'layanan_dan_dukungan', 'layanan', 'services_support', 'services_and_support'].includes(normalized)) return 'A';
+        if (['b', 'pelaksanaan_proyek', 'proyek', 'project_execution'].includes(normalized)) return 'B';
+        if (['c', 'masa_pemeliharaan', 'pemeliharaan', 'maintenance_period', 'maintenance'].includes(normalized)) return 'C';
+        return null;
+    }
+
+    function buildGatewayUrl() {
+        const params = new URLSearchParams(window.location.search);
+        params.delete('auto_category');
+        const qs = params.toString();
+        return '/' + (qs ? `?${qs}` : '');
+    }
+
     function updateQrCategoryLockUI() {
         const banner = document.getElementById('qr-category-lock-banner');
         const message = document.getElementById('qr-category-lock-message');
         const category = lockedCategory ? CATEGORY_MAP[lockedCategory] : null;
         const isLocked = Boolean(category);
+        const t = I18N[currentLang] || I18N.id;
 
         if (banner) {
             banner.classList.toggle('hidden', !isLocked);
@@ -540,11 +566,17 @@
         const fillOtherButton = document.getElementById('btn-fill-other-category');
         if (fillOtherButton) fillOtherButton.classList.toggle('hidden', isLocked);
         const changeCategoryButton = document.getElementById('btn-change-category');
+        const changeCategoryText = document.getElementById('txt-btn-change-cat');
         if (changeCategoryButton) {
-            changeCategoryButton.disabled = isLocked;
-            changeCategoryButton.classList.toggle('pointer-events-none', isLocked);
-            changeCategoryButton.classList.toggle('opacity-50', isLocked);
-            changeCategoryButton.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
+            changeCategoryButton.disabled = false;
+            changeCategoryButton.classList.remove('pointer-events-none', 'opacity-50');
+            changeCategoryButton.setAttribute('aria-disabled', 'false');
+            changeCategoryButton.title = isLocked
+                ? (currentLang === 'en' ? 'Back to KAWAN LRS Gateway' : 'Kembali ke Halaman Gerbang KAWAN LRS')
+                : t.btnChangeCat;
+        }
+        if (changeCategoryText) {
+            changeCategoryText.textContent = isLocked ? t.btnBackToGatewayFromForm : t.btnChangeCat;
         }
     }
 
@@ -579,12 +611,24 @@
     /**
      * BILINGUAL: Set Bahasa Aktif (ID / EN) secara Instan Tanpa Reload
      */
-    window.setLanguage = function (lang) {
+    window.setLanguage = function (lang, skipServerSync) {
         currentLang = (lang === 'en') ? 'en' : 'id';
 
         try {
             localStorage.setItem('lrs_client_lang', currentLang);
         } catch (e) {}
+
+        if (!skipServerSync && typeof window.fetch === 'function' && /^https?:$/i.test(window.location.protocol || '')) {
+            try {
+                const syncUrl = new URL(window.location.href);
+                syncUrl.searchParams.set('lang', currentLang);
+                window.fetch(syncUrl.toString(), {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                }).catch(() => {});
+            } catch (e) {}
+        }
 
         // 1. Update State Toggle Switcher Bendera ID | EN
         const pill = document.getElementById('lang-switcher-pill');
@@ -632,9 +676,11 @@
         document.title = t.portalTitle;
         const elPortalBadge = document.getElementById('txt-portal-badge');
         const elPortalSubtitle = document.getElementById('txt-portal-subtitle');
+        const elBackGateway = document.getElementById('txt-btn-back-gateway');
         const elHeaderComplaint = document.getElementById('txt-btn-header-complaint');
         if (elPortalBadge) elPortalBadge.textContent = t.portalBadge;
         if (elPortalSubtitle) elPortalSubtitle.textContent = t.portalSubtitle;
+        if (elBackGateway) elBackGateway.textContent = t.backToGateway;
         if (elHeaderComplaint) elHeaderComplaint.textContent = t.btnGotoComplaint;
 
         // 3. Update Nav Tab Labels
@@ -999,10 +1045,13 @@
     };
 
     /**
-     * LANGKAH 2 -> LANGKAH 1: Tombol "Ganti Kategori"
+     * LANGKAH 2 -> LANGKAH 1: Tombol "Ganti Kategori" (atau kembali ke Gateway '/' bila kategori terkunci QR Proyek)
      */
     window.backToCategorySelection = function () {
-        if (lockedCategory) return;
+        if (lockedCategory) {
+            window.location.href = buildGatewayUrl();
+            return;
+        }
         const step1 = document.getElementById('survey-step-1-category');
         const step2 = document.getElementById('survey-step-2-form');
         const successContainer = document.getElementById('survey-success-container');
@@ -1675,13 +1724,20 @@
      * Aksi Tombol Sukses: "Sampaikan Keluhan" (Pintasan Langsung ke Halaman /keluhan)
      */
     window.actionGotoComplaint = function () {
-        window.location.href = '/keluhan';
+        const params = new URLSearchParams(window.location.search);
+        params.delete('auto_category');
+        const qs = params.toString();
+        window.location.href = '/keluhan' + (qs ? `?${qs}` : '');
     };
 
     /**
      * Aksi Tombol Sukses: "Kembali ke Beranda"
      */
     window.actionBackToHome = function () {
+        if (lockedCategory) {
+            window.location.href = buildGatewayUrl();
+            return;
+        }
         window.actionFillOtherCategory();
         window.switchTab('survei');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2149,8 +2205,13 @@
             const clientPhone = params.get('phone') || shortRecord?.client_phone || '';
             const personel = params.get('pic') || params.get('personel')
                 || shortRecord?.pic_name || shortRecord?.personnel_name || shortRecord?.personnel || '';
-            const kategori = params.get('category') || params.get('kategori')
-                || shortRecord?.category_id || shortRecord?.category || '';
+            const kategori = params.get('auto_category')
+                || params.get('category')
+                || params.get('kategori')
+                || shortRecord?.locked_category
+                || shortRecord?.category_id
+                || shortRecord?.category
+                || '';
             const lang = params.get('lang');
             let qrId = shortRecord?.qr_id || directQrRecord?.qr_id || urlQrId;
             if (!qrId && (params.get('mode') === 'general' || shortRecord?.qr_type === 'general')) {
@@ -2217,13 +2278,14 @@
                 }
             }
 
-            const rawCategory = String(kategori || '').trim().toUpperCase();
+            const normalizedCategory = normalizeCategoryCode(kategori);
+            const rawCategory = normalizedCategory || String(kategori || '').trim().toUpperCase();
             const resolvedMode = params.get('mode') || record?.mode
                 || ((record?.qr_type || params.get('type')) === 'general' ? 'general' : 'project');
             const isGeneralMode = resolvedMode === 'general'
                 || record?.qr_type === 'general'
                 || String(effectiveQrId || '').toUpperCase() === 'QR-GENERAL';
-            lockedCategory = !isGeneralMode && ['A', 'B', 'C'].includes(rawCategory) ? rawCategory : null;
+            lockedCategory = !isGeneralMode && normalizedCategory ? normalizedCategory : null;
             const metadata = {
                 ...(record || {}),
                 qr_id: effectiveQrId,
@@ -2347,8 +2409,8 @@
 
             if (lockedCategory) {
                 window.selectCategory(lockedCategory);
-            } else if (kategori && CATEGORY_MAP[String(kategori).toUpperCase()]) {
-                window.selectCategory(String(kategori).toUpperCase());
+            } else if (normalizedCategory && CATEGORY_MAP[normalizedCategory]) {
+                window.selectCategory(normalizedCategory);
             }
         } catch (e) {
             console.error('Error saat memeriksa parameter query URL:', e);
@@ -2362,12 +2424,17 @@
         setupFeedbackForm();
         setupComplaintForm();
 
-        // Inisialisasi bahasa dari localStorage jika ada
+        // Sinkronisasi bahasa antara parameter URL, session Laravel (SetLocale), & localStorage
         let savedLang = 'id';
         try {
             savedLang = localStorage.getItem('lrs_client_lang') || 'id';
         } catch (e) {}
-        window.setLanguage(savedLang);
+        const urlLang = new URLSearchParams(window.location.search).get('lang');
+        const serverLocale = document.documentElement?.dataset?.serverLocale;
+        const resolvedLang = (urlLang === 'en' || urlLang === 'id')
+            ? urlLang
+            : ((serverLocale === 'en' || serverLocale === 'id') ? serverLocale : savedLang);
+        window.setLanguage(resolvedLang, true);
 
         qrAccessResolution = checkUrlQueryParams();
     });

@@ -11,7 +11,7 @@ class SurveyConfirmationTest extends TestCase
      */
     public function test_confirmation_component_is_rendered_on_survey_portal(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
@@ -35,7 +35,7 @@ class SurveyConfirmationTest extends TestCase
      */
     public function test_confirmation_receipt_component_contains_print_and_download_actions(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
@@ -96,7 +96,7 @@ class SurveyConfirmationTest extends TestCase
      */
     public function test_confirmation_smap_ticker_component_renders_modern_marquee_and_smap_link(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
@@ -122,7 +122,7 @@ class SurveyConfirmationTest extends TestCase
      */
     public function test_confirmation_component_has_event_listener_for_survey_submitted(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 

@@ -64,6 +64,7 @@
             pageTitle: 'Portal Keluhan Klien · PT Len Railway Systems',
             headerBadge: 'PORTAL KELUHAN KLIEN',
             headerSubtitle: 'Pelaporan Kendala Layanan, Proyek & Pelacakan Status Tiket',
+            backToGateway: '← Kembali',
             backToSurvey: 'Survei Kepuasan',
             heroPill: 'Layanan Tanggap Keluhan',
             heroTitle: 'Pusat Keluhan & Pelacakan Status Keluhan',
@@ -185,6 +186,7 @@
             pageTitle: 'Client Complaint Center · PT Len Railway Systems',
             headerBadge: 'CLIENT COMPLAINT CENTER',
             headerSubtitle: 'Service & Project Issue Reporting and Ticket Status Tracking',
+            backToGateway: '← Back',
             backToSurvey: 'Satisfaction Survey',
             heroPill: 'Responsive Complaint Service · Zero-Login',
             heroTitle: 'Complaint Center & Ticket Tracking',
@@ -424,11 +426,23 @@
     /**
      * Pengalih Bahasa Bilingual (ID | EN) Instan Tanpa Reload
      */
-    window.setLanguage = function (lang) {
+    window.setLanguage = function (lang, skipServerSync) {
         currentLang = (lang === 'en') ? 'en' : 'id';
         try {
             localStorage.setItem('lrs_client_lang', currentLang);
         } catch (e) {}
+
+        if (!skipServerSync && typeof window.fetch === 'function' && /^https?:$/i.test(window.location.protocol || '')) {
+            try {
+                const syncUrl = new URL(window.location.href);
+                syncUrl.searchParams.set('lang', currentLang);
+                window.fetch(syncUrl.toString(), {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                }).catch(() => {});
+            } catch (e) {}
+        }
 
         const pill = document.getElementById('lang-switcher-pill');
         const knob = document.getElementById('lang-flag-knob');
@@ -486,6 +500,7 @@
         // Header & Hero & Tabs
         setText('txt-complaint-header-badge', t.headerBadge);
         setText('txt-complaint-header-subtitle', t.headerSubtitle);
+        setText('txt-btn-back-gateway', t.backToGateway);
         setText('txt-link-back-survey', t.backToSurvey);
         const heroPillSpan = document.querySelector('#txt-hero-pill span:last-child');
         if (heroPillSpan) heroPillSpan.textContent = t.heroPill;
@@ -772,8 +787,17 @@
             const ticketId = 'TKT-' + String(Math.floor(1000 + Math.random() * 9000));
             const createdIso = new Date().toISOString();
 
+            const urlParams = new URLSearchParams(window.location.search);
+            const activeQrId = sessionMeta.qr_id
+                || (window.LrsQrTracker && typeof window.LrsQrTracker.getActiveQrId === 'function' ? window.LrsQrTracker.getActiveQrId() : null)
+                || urlParams.get('qr_id')
+                || urlParams.get('qr')
+                || null;
+
             const payload = {
                 ticket_id: ticketId,
+                qr_id: activeQrId,
+                short_code: sessionMeta.short_code || urlParams.get('short_code') || null,
                 reporter_name: reporterName,
                 client_name: reporterName,
                 reporter_contact: contactVal || null,
@@ -1308,17 +1332,66 @@
         }
     });
 
+    async function hydrateQrContextOnComplaintPage(params) {
+        try {
+            const tracker = window.LrsQrTracker;
+            const qrLookup = params.get('short_code') || params.get('qr') || params.get('qr_id') || '';
+            if (!qrLookup && params.get('mode') !== 'general') return;
+
+            let record = qrLookup && tracker
+                ? (tracker.findQrRecord?.(qrLookup) || tracker.findQrRecordByShortCode?.(qrLookup))
+                : null;
+
+            if (qrLookup && !record && typeof window.fetch === 'function' && /^https?:$/i.test(window.location.protocol || '')) {
+                try {
+                    const res = await fetch(new URL(`/api/qr-links/${encodeURIComponent(qrLookup)}`, window.location.origin), {
+                        headers: { Accept: 'application/json' },
+                        credentials: 'same-origin'
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data?.item) {
+                            record = data.item;
+                            if (data.valid !== false) {
+                                tracker?.upsertQrRecord?.(data.item);
+                            }
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            const resolvedQrId = record?.qr_id || (params.get('mode') === 'general' ? 'QR-GENERAL' : qrLookup);
+            if (resolvedQrId && tracker?.hydrateProjectSession) {
+                tracker.hydrateProjectSession(resolvedQrId, {
+                    ...(record || {}),
+                    qr_id: resolvedQrId,
+                    project_name: params.get('prj') || params.get('proyek') || record?.project_name || record?.project || '',
+                    contract_number: params.get('ctr') || record?.contract_number || record?.project_code || '',
+                    client_institution: params.get('cln') || record?.client_institution || record?.client_name || '',
+                    respondent_name: params.get('name') || record?.respondent_name || record?.client_name || ''
+                });
+                prefillFromActiveSession();
+            }
+        } catch (e) {}
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         let savedLang = 'id';
         try {
             savedLang = localStorage.getItem('lrs_client_lang') || 'id';
         } catch (e) {}
+        const params = new URLSearchParams(window.location.search);
+        const urlLang = params.get('lang');
+        const serverLocale = document.documentElement?.dataset?.serverLocale;
+        const resolvedLang = (urlLang === 'en' || urlLang === 'id')
+            ? urlLang
+            : ((serverLocale === 'en' || serverLocale === 'id') ? serverLocale : savedLang);
 
         prefillFromActiveSession();
+        hydrateQrContextOnComplaintPage(params);
         setupComplaintForm();
-        window.setLanguage(savedLang);
+        window.setLanguage(resolvedLang, true);
 
-        const params = new URLSearchParams(window.location.search);
         const tabParam = params.get('tab');
         const ticketParam = params.get('tiket');
         if (tabParam === 'track' || ticketParam) {

@@ -214,17 +214,6 @@
             {{-- Top Bar Langkah 2: Tombol Ganti Kategori & Info Kategori Terpilih (Sticky Header) --}}
             <div class="bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 p-4 sm:p-5 md:p-6 shadow-[0_4px_20px_-4px_rgba(0,43,85,0.08)] sticky top-[104px] sm:top-[66px] md:top-[74px] z-20 transition-all">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                    {{-- Tombol Ganti Kategori --}}
-                    <button type="button"
-                            id="btn-change-category"
-                            onclick="backToCategorySelection()"
-                            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold text-[#003B73] bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-all self-start sm:self-auto shadow-2xs active:scale-95">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-                        </svg>
-                        <span id="txt-btn-change-cat">Ganti Kategori</span>
-                    </button>
-
                     {{-- Badge Status Kategori Aktif --}}
                     <div class="flex items-center gap-2 self-start sm:self-auto">
                         <span id="txt-step-2-badge" class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Langkah 2:</span>

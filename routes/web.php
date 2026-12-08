@@ -8,20 +8,24 @@ use App\Http\Controllers\SecurityContextController;
 use Illuminate\Support\Facades\Route;
 
 /*
- * Portal Klien — Halaman Beranda & Formulir Survei
+ * Portal Klien — Gerbang Pemilihan (Gateway), Survei Kepuasan, & Keluhan
  */
-Route::get('/', [ClientPortalController::class, 'index'])->name('form');
-Route::get('/form', [ClientPortalController::class, 'index']);
+Route::get('/', [ClientPortalController::class, 'gateway'])->name('portal.gateway');
+Route::get('/survei', [ClientPortalController::class, 'index'])->name('survey.index');
+Route::get('/form', [ClientPortalController::class, 'index'])->name('form');
 Route::get('/dashboard', [ClientPortalController::class, 'index'])->name('dashboard');
 Route::get('/clients', [ClientPortalController::class, 'index']);
 Route::get('/clients/form', [ClientPortalController::class, 'index']);
 Route::get('/q/{code}', [ClientPortalController::class, 'shortQr'])
     ->where('code', '[A-Za-z0-9_-]{4,64}')
     ->name('client.qr.short');
+Route::get('/qr/{code}', [ClientPortalController::class, 'shortQr'])
+    ->where('code', '[A-Za-z0-9_-]{4,64}')
+    ->name('client.qr.legacy');
 
 Route::get('/verify', [ClientPortalController::class, 'verify'])->name('verify');
 
-Route::get('/keluhan', [ClientPortalController::class, 'complaint'])->name('client.complaint');
+Route::get('/keluhan', [ClientPortalController::class, 'complaint'])->name('complaint.create');
 
 /*
  * Endpoint Keamanan Ringan (Stateless IP & Waktu WIB)

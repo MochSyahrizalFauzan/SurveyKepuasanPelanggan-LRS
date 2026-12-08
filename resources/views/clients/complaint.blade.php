@@ -1,7 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Pusat Keluhan Klien · PT Len Railway Systems')
-@section('meta_description', 'Pusat Keluhan Klien & Pelacakan Tiket Layanan — PT Len Railway Systems')
+@php
+    $isEn = app()->getLocale() === 'en';
+    $gatewayQuery = \Illuminate\Support\Arr::except(request()->query(), ['auto_category']);
+    $gatewayUrl = route('portal.gateway', $gatewayQuery);
+    $surveyUrl = route('survey.index', request()->query());
+@endphp
+
+@section('title', $isEn ? 'Client Complaint Center · PT Len Railway Systems' : 'Pusat Keluhan Klien · PT Len Railway Systems')
+@section('meta_description', $isEn ? 'Client Complaint Center & Service Ticket Tracking — PT Len Railway Systems' : 'Pusat Keluhan Klien & Pelacakan Tiket Layanan — PT Len Railway Systems')
 
 @section('content')
 <div id="complaint-page-root" class="min-h-screen bg-transparent flex flex-col justify-between antialiased text-slate-800 w-full">
@@ -15,9 +22,11 @@
 
         <div class="max-w-7xl mx-auto px-4 py-3 md:px-6 md:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
 
-            {{-- Kiri: Logo PT Len Railway Systems + Badge PUSAT KELUHAN KLIEN --}}
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="h-10 md:h-11 px-2.5 rounded-xl bg-white flex items-center justify-center shrink-0 border border-slate-200 shadow-xs">
+            {{-- Kiri: Logo PT Len Railway Systems (Klik kembali ke Gateway '/') + Badge PUSAT KELUHAN KLIEN --}}
+            <a href="{{ $gatewayUrl }}"
+               id="link-header-logo-gateway"
+               class="flex items-center gap-3 min-w-0 group focus:outline-none">
+                <div class="h-10 md:h-11 px-2.5 rounded-xl bg-white flex items-center justify-center shrink-0 border border-slate-200 shadow-xs group-hover:border-blue-200 transition-colors">
                     <img src="{{ asset('images/logo.png') }}"
                          alt="Logo PT Len Railway Systems"
                          class="h-7 w-auto object-contain">
@@ -26,26 +35,22 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-sm md:text-base font-black text-[#003B73] tracking-tight">PT Len Railway Systems</span>
                         <span id="txt-complaint-header-badge" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
-                            PORTAL KELUHAN KLIEN
+                            {{ $isEn ? 'CLIENT COMPLAINT PORTAL' : 'PUSAT KELUHAN KLIEN' }}
                         </span>
                     </div>
                     <div id="txt-complaint-header-subtitle" class="text-[11px] font-semibold text-slate-400 hidden sm:block truncate">
-                        Pelaporan Kendala Layanan, Proyek &amp; Pelacakan Status Tiket
+                        {{ $isEn ? 'Service & Project Issue Reporting & Ticket Tracking' : 'Pelaporan Kendala Layanan, Proyek & Pelacakan Status Tiket' }}
                     </div>
                 </div>
-            </div>
+            </a>
 
-            {{-- Kanan: Tautan Kembali ke Survei Kepuasan (/form) & Switcher Bahasa ID | EN --}}
-            <div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
-                <a href="{{ route('form') }}"
-                   id="link-back-survey"
-                   class="text-xs px-3.5 py-2 rounded-xl font-bold transition-all bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#003B73] border border-slate-200 hover:border-blue-200 flex items-center gap-1.5 shadow-2xs">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    <span id="txt-link-back-survey">Survei Kepuasan</span>
+            {{-- Kanan: Tombol Kembali ke Gateway (/), Pintasan Survei (/survei) & Switcher Bahasa ID | EN --}}
+            <div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2 shrink-0 flex-wrap">
+                <a href="{{ $gatewayUrl }}"
+                   id="btn-back-gateway"
+                   class="text-xs px-3 py-2 rounded-xl font-bold transition-all bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200 flex items-center gap-1.5 shadow-2xs">
+                    <span id="txt-btn-back-gateway">{{ $isEn ? '← Back' : '← Kembali' }}</span>
                 </a>
-
                 {{-- Switcher Bahasa ID | EN (Toggle Bendera) --}}
                 <x-clients::language-switcher />
             </div>
@@ -495,5 +500,6 @@
 
 @push('scripts')
     <script src="{{ asset('js/rate-limiter.js') }}"></script>
+    <script src="{{ asset('js/qr-tracker.js') }}"></script>
     <script src="{{ asset('js/client-complaint.js') }}"></script>
 @endpush

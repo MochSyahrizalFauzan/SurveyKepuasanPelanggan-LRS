@@ -303,7 +303,31 @@
     }
 
     function buildShortUrl(code) {
-        return new URL(`/q/${encodeURIComponent(String(code || ''))}`, window.location.origin).toString();
+        const url = new URL('/', window.location.origin);
+        const cleanCode = String(code || '').trim();
+        if (cleanCode) {
+            url.searchParams.set('qr', cleanCode);
+        }
+        return url.toString();
+    }
+
+    function normalizeCategoryCode(raw) {
+        if (raw === null || raw === undefined) return null;
+        const val = String(raw).trim().toLowerCase();
+        if (!val || val === 'all' || val === 'semua' || val === 'semua_lingkup' || val === 'semua lingkup') {
+            return null;
+        }
+        const normalized = val.replace(/[&\s-]+/g, '_').replace(/_+/g, '_');
+        if (normalized === 'a' || normalized === 'layanan_dukungan' || normalized === 'layanan_dan_dukungan' || normalized === 'layanan' || normalized === 'services_support' || normalized === 'services_and_support') {
+            return 'A';
+        }
+        if (normalized === 'b' || normalized === 'pelaksanaan_proyek' || normalized === 'proyek' || normalized === 'project_execution') {
+            return 'B';
+        }
+        if (normalized === 'c' || normalized === 'masa_pemeliharaan' || normalized === 'pemeliharaan' || normalized === 'maintenance_period' || normalized === 'maintenance') {
+            return 'C';
+        }
+        return null;
     }
 
     function ensureQrShortLinks(history) {
@@ -505,7 +529,8 @@
         const contractNumber = record?.contract_number || record?.project_code || (matchesUrlQr ? params.get('ctr') : '') || '';
         const clientName = record?.client_name || (matchesUrlQr ? params.get('cln') : '') || '';
         const picName = record?.pic_name || record?.personnel_name || (matchesUrlQr ? params.get('pic') || params.get('personel') : '') || '';
-        const category = record?.category_id || record?.category || (matchesUrlQr ? params.get('category') || params.get('kategori') : '') || '';
+        const category = record?.category_id || record?.category || (matchesUrlQr ? params.get('auto_category') || params.get('category') || params.get('kategori') : '') || '';
+        const normalizedCategory = normalizeCategoryCode(category);
         const mode = record?.mode || (matchesUrlQr ? params.get('mode') : '') || '';
         const expiryDate = Number.isFinite(expiresAtMs) ? new Date(expiresAtMs) : null;
         const hasValidExpiry = expiryDate && Number.isFinite(expiryDate.getTime());
@@ -517,9 +542,9 @@
             contract_number: contractNumber,
             client_name: clientName,
             pic_name: picName,
-            category_id: category,
-            category,
-            locked_category: record?.locked_category || (['A', 'B', 'C'].includes(String(category).toUpperCase()) ? String(category).toUpperCase() : null),
+            category_id: normalizedCategory || category,
+            category: normalizedCategory || category,
+            locked_category: normalizeCategoryCode(record?.locked_category) || normalizedCategory,
             mode,
             short_code: record?.short_code || '',
             short_url: record?.short_url || '',
@@ -699,7 +724,7 @@
             category_id: 'all',
             category: 'all',
             category_name: 'Semua Lingkup',
-            url: `${origin}/q/qr-general`,
+            url: `${origin}/?qr=qr-general`,
             type: 'general',
             created_at: new Date().toISOString(),
             expires_at: null,
@@ -837,11 +862,13 @@
             session.personnel_name = project.pic_name;
             session.accompanying_personnel = project.pic_name;
         }
-        const category = String(project.locked_category || project.category_id || project.category || '').trim().toUpperCase();
+        const rawCatVal = project.locked_category || project.category_id || project.category || '';
+        const normalizedCat = normalizeCategoryCode(rawCatVal);
+        const category = normalizedCat || String(rawCatVal).trim().toUpperCase();
         const isGeneral = project.qr_type === 'general'
             || project.mode === 'general'
             || String(cleanId || '').toUpperCase() === 'QR-GENERAL';
-        const lockedCategory = !isGeneral && ['A', 'B', 'C'].includes(category) ? category : null;
+        const lockedCategory = !isGeneral && normalizedCat ? normalizedCat : null;
         if (category) {
             session.category = category;
             session.category_id = category.toLowerCase() === 'all' ? 'all' : category;
@@ -1056,6 +1083,7 @@
         getActiveVisitId,
         clearActiveQrSession,
         hydrateProjectSession,
+        normalizeCategoryCode,
         normalizeVisitLogs,
         ensureQrTrackingFields,
         computeExpiryIso,

@@ -6,21 +6,31 @@ use Tests\TestCase;
 
 class ClientPortalTest extends TestCase
 {
-    public function test_short_qr_code_redirects_to_the_form_with_only_the_code(): void
+    public function test_short_qr_code_redirects_to_the_gateway_with_only_the_code(): void
     {
         $response = $this->get(route('client.qr.short', ['code' => 'AbC123xy']));
 
-        $response->assertRedirect(route('form', ['short_code' => 'AbC123xy']));
+        $response->assertRedirect(route('portal.gateway', ['short_code' => 'AbC123xy']));
     }
 
     public function test_short_qr_code_preserves_expiry_fallback_context(): void
     {
         $response = $this->get('/q/AbC123xy?qr_id=QR-123&exp=1780000000000');
 
-        $response->assertRedirect(route('form', [
+        $response->assertRedirect(route('portal.gateway', [
             'short_code' => 'AbC123xy',
             'qr_id' => 'QR-123',
             'exp' => '1780000000000',
+        ]));
+    }
+
+    public function test_legacy_qr_route_redirects_to_the_gateway(): void
+    {
+        $response = $this->get('/qr/AbC123xy?visit=VST-001');
+
+        $response->assertRedirect(route('portal.gateway', [
+            'short_code' => 'AbC123xy',
+            'visit' => 'VST-001',
         ]));
     }
 
@@ -33,7 +43,7 @@ class ClientPortalTest extends TestCase
 
     public function test_general_identity_fields_have_unique_ids_and_matching_labels(): void
     {
-        $response = $this->get('/?mode=general');
+        $response = $this->get(route('survey.index', ['mode' => 'general']));
 
         $response->assertOk();
         $content = $response->getContent();

@@ -526,7 +526,7 @@
                     personnel_name: 'Layanan Umum LRS',
                     category_id: 'all',
                     category_name: 'Semua Lingkup',
-                    url: `${origin}/q/qr-general`,
+                    url: `${origin}/?qr=qr-general`,
                     created_at: '2026-02-10T08:00:00Z',
                     open_count: 2,
                     submit_count: 1,
@@ -565,7 +565,7 @@
                     personnel_name: 'Ir. Dwi Suryanto, S.T.',
                     category_id: 'all',
                     category_name: 'Semua Lingkup',
-                    url: `${origin}/q/qr-demo-001`,
+                    url: `${origin}/?qr=qr-demo-001`,
                     created_at: '2026-02-10T07:00:00Z',
                     open_count: 10,
                     submit_count: 7,
@@ -594,7 +594,7 @@
                     personnel_name: 'Annisa Rahmadani, M.T.',
                     category_id: 'B',
                     category_name: 'Pelaksanaan Proyek',
-                    url: `${origin}/q/qr-demo-002`,
+                    url: `${origin}/?qr=qr-demo-002`,
                     created_at: '2026-02-12T15:30:00Z',
                     open_count: 3,
                     submit_count: 0,
@@ -616,7 +616,7 @@
                     personnel_name: 'Fajar Nugraha, S.T.',
                     category_id: 'C',
                     category_name: 'Masa Pemeliharaan',
-                    url: `${origin}/q/qr-demo-003`,
+                    url: `${origin}/?qr=qr-demo-003`,
                     created_at: '2026-02-16T08:00:00Z',
                     open_count: 0,
                     submit_count: 0,
@@ -646,7 +646,7 @@
                             personnel_name: 'Layanan Umum LRS',
                             category_id: 'all',
                             category_name: 'Semua Lingkup',
-                            url: `${origin}/q/qr-general`,
+                            url: `${origin}/?qr=qr-general`,
                             created_at: new Date().toISOString(),
                             open_count: 0,
                             submit_count: 0,
@@ -2855,7 +2855,7 @@
     function getGeneralSurveyUrl() {
         const generalQr = window.LrsQrTracker?.findQrRecord('QR-GENERAL');
         return window.LrsQrTracker?.buildShortUrl(generalQr?.short_code || 'qr-general')
-            || `${window.location.origin}/q/qr-general`;
+            || `${window.location.origin}/?qr=qr-general`;
     }
 
     function getNextQrId() {

@@ -222,7 +222,7 @@ class AdminDashboardTest extends TestCase
         foreach (['card-preview-qr-id', 'card-preview-respondent', 'card-preview-section', 'card-preview-position', 'card-preview-phone', 'card-preview-category'] as $hiddenCardFieldId) {
             $response->assertDontSee('id="'.$hiddenCardFieldId.'"', false);
         }
-        $response->assertSee('/q/qr-general', false);
+        $response->assertSee('?qr=qr-general', false);
         foreach (['qr-output-url', 'btn-copy-qr-url', 'btn-download-qr-card', 'btn-preview-qr-card'] as $actionId) {
             $pattern = '/<(?:input|button)\b(?=[^>]*\bid="'.preg_quote($actionId, '/').'")(?=[^>]*\sdisabled(?:\s|>))[^>]*>/';
             $this->assertMatchesRegularExpression($pattern, $response->getContent());

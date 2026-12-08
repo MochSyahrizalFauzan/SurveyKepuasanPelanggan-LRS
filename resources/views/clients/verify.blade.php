@@ -81,7 +81,7 @@
                     Pembatasan akses ini mendukung pengendalian dokumen dan integritas proses sesuai ISO 9001 dan SMAP ISO 37001.
                 </p>
                 <div class="pt-1 flex flex-col gap-2">
-                    <a href="{{ route('client.complaint') }}"
+                    <a href="{{ route('complaint.create', request()->query()) }}"
                        class="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-bold text-xs shadow-sm transition-all">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
@@ -367,10 +367,10 @@ function handleVerification(event) {
         console.error('Error saving session:', e);
     }
 
-    // Arahkan langsung ke portal klien sambil membawa parameter qr_id / kategori jika ada
-    const targetUrl = new URL("{{ route('form') }}", window.location.origin);
+    // Arahkan langsung ke portal survei sambil membawa parameter qr_id / kategori jika ada
+    const targetUrl = new URL("{{ route('survey.index') }}", window.location.origin);
     if (activeQrId) targetUrl.searchParams.set('qr_id', activeQrId);
-    ['kategori', 'personel', 'type', 'prj', 'ctr', 'cln', 'pic', 'exp'].forEach(key => {
+    ['kategori', 'personel', 'type', 'prj', 'ctr', 'cln', 'pic', 'exp', 'source', 'session', 'visit', 'lang'].forEach(key => {
         const value = params.get(key);
         if (value) targetUrl.searchParams.set(key, value);
     });

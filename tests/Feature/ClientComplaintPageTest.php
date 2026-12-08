@@ -11,14 +11,14 @@ class ClientComplaintPageTest extends TestCase
      */
     public function test_complaint_page_is_accessible_directly_without_redirect(): void
     {
-        $response = $this->get(route('client.complaint'));
+        $response = $this->get(route('complaint.create'));
 
         $response->assertStatus(200);
         $response->assertSee('PT Len Railway Systems');
         $response->assertDontSee('PT. Len Railways Systems');
         $response->assertSee('PUSAT KELUHAN KLIEN');
         $response->assertSee('Survei Kepuasan');
-        $response->assertSee(route('form'), false);
+        $response->assertSee(route('survey.index'), false);
         $response->assertSee('id="btn-lang-id"', false);
         $response->assertSee('id="btn-lang-en"', false);
     }
@@ -28,7 +28,7 @@ class ClientComplaintPageTest extends TestCase
      */
     public function test_complaint_page_contains_submission_form_and_tracking_tab(): void
     {
-        $response = $this->get(route('client.complaint'));
+        $response = $this->get(route('complaint.create'));
 
         $response->assertStatus(200);
 
@@ -94,6 +94,6 @@ class ClientComplaintPageTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('id="btn-header-complaint"', false);
-        $response->assertSee(route('client.complaint'), false);
+        $response->assertSee(route('complaint.create'), false);
     }
 }

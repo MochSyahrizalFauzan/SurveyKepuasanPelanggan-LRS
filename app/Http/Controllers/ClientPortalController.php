@@ -2,12 +2,87 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\QrLinkRegistryStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ClientPortalController extends Controller
 {
+    /**
+     * Normalisasi berbagai representasi kode/slug kategori survei menjadi A, B, atau C.
+     */
+    private function normalizeCategoryCode(?string $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        $value = mb_strtolower(trim($raw));
+        if ($value === '' || $value === 'all' || $value === 'semua' || $value === 'semua_lingkup') {
+            return null;
+        }
+
+        $normalized = str_replace([' ', '-', '&'], '_', $value);
+        $normalized = preg_replace('/_+/', '_', $normalized) ?? $normalized;
+
+        return match ($normalized) {
+            'a', 'layanan_dukungan', 'layanan_dan_dukungan', 'layanan', 'services_support', 'services_and_support' => 'A',
+            'b', 'pelaksanaan_proyek', 'proyek', 'project_execution' => 'B',
+            'c', 'masa_pemeliharaan', 'pemeliharaan', 'maintenance_period', 'maintenance' => 'C',
+            default => null,
+        };
+    }
+
+    /**
+     * Tampilkan halaman gerbang pemilihan awal (Decision Gate) KAWAN LRS.
+     */
+    public function gateway(Request $request, QrLinkRegistryStore $registry): View
+    {
+        $queryParams = $request->query();
+        $qrLookup = $request->query('short_code') ?? $request->query('qr') ?? $request->query('qr_id');
+        $qrRecord = null;
+        if ((is_string($qrLookup) || is_numeric($qrLookup)) && trim((string) $qrLookup) !== '') {
+            $qrRecord = $registry->find(trim((string) $qrLookup));
+        }
+
+        $modeValue = mb_strtolower(trim((string) (
+            $request->query('mode')
+            ?? $request->query('type')
+            ?? ($qrRecord['mode'] ?? $qrRecord['qr_type'] ?? $qrRecord['type'] ?? '')
+        )));
+        $resolvedQrId = strtoupper(trim((string) ($qrRecord['qr_id'] ?? $qrLookup ?? '')));
+        $resolvedShortCode = mb_strtolower(trim((string) ($qrRecord['short_code'] ?? $qrLookup ?? '')));
+        $isGeneral = $modeValue === 'general'
+            || $resolvedQrId === 'QR-GENERAL'
+            || $resolvedShortCode === 'qr-general';
+
+        $rawCategory = $request->query('auto_category')
+            ?? $request->query('category')
+            ?? $request->query('kategori')
+            ?? ($qrRecord['category_id'] ?? $qrRecord['category'] ?? null);
+        $presetCategory = ! $isGeneral
+            ? $this->normalizeCategoryCode(is_string($rawCategory) || is_numeric($rawCategory) ? (string) $rawCategory : null)
+            : null;
+
+        $surveyQuery = $queryParams;
+        if ($presetCategory !== null) {
+            $surveyQuery['auto_category'] = $presetCategory;
+        } else {
+            unset($surveyQuery['auto_category']);
+        }
+
+        return view('clients.gateway', [
+            'locale' => app()->getLocale(),
+            'queryParams' => $queryParams,
+            'surveyUrl' => route('survey.index', $surveyQuery),
+            'complaintUrl' => route('complaint.create', $queryParams),
+            'presetCategory' => $presetCategory,
+            'isGeneralQr' => $isGeneral,
+            'qrRecord' => $qrRecord,
+        ]);
+    }
+
     /**
      * Tampilkan halaman portal klien (Survei, Masukan, dan Keluhan).
      *
@@ -64,6 +139,11 @@ class ClientPortalController extends Controller
             'personel',
             'category',
             'kategori',
+            'auto_category',
+            'lang',
+            'source',
+            'session',
+            'visit',
         ];
 
         foreach ($allowedQueryParameters as $key) {
@@ -73,7 +153,7 @@ class ClientPortalController extends Controller
             }
         }
 
-        return redirect()->route('form', $query);
+        return redirect()->route('portal.gateway', $query);
     }
 
     /**

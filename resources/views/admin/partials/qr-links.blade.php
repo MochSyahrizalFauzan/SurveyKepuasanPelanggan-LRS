@@ -134,7 +134,7 @@
                         <input type="text"
                                id="general-survey-url"
                                readonly
-                               value="{{ route('client.qr.short', ['code' => 'qr-general']) }}"
+                               value="{{ route('portal.gateway', ['qr' => 'qr-general']) }}"
                                aria-label="URL Tautan Survei Umum"
                                class="flex-1 min-w-0 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-700 select-all cursor-text focus:outline-none">
                         <button type="button"

@@ -1,12 +1,19 @@
 @extends('layouts.app')
 
-@section('title', 'Portal Survei Kepuasan Klien · PT Len Railway Systems')
+@php
+    $isEn = app()->getLocale() === 'en';
+    $gatewayQuery = \Illuminate\Support\Arr::except(request()->query(), ['auto_category']);
+    $gatewayUrl = route('portal.gateway', $gatewayQuery);
+    $complaintUrl = route('complaint.create', $gatewayQuery);
+@endphp
+
+@section('title', $isEn ? 'Client Satisfaction Survey Portal · PT Len Railway Systems' : 'Portal Survei Kepuasan Klien · PT Len Railway Systems')
 
 @section('content')
 <div class="min-h-screen bg-transparent flex flex-col antialiased text-slate-800 w-full">
 
     {{-- =========================================================================
-         1. TOP BAR UTAMA: BRAND, IDENTITAS & TAUTAN ADMIN
+         1. TOP BAR UTAMA: BRAND, NAVIGASI KEMBALI & TAUTAN KELUHAN
          Sticky top-0 z-40 agar seluruh konten di bawahnya terdorong rapi tanpa overlap.
          ========================================================================= --}}
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/70 shadow-xs">
@@ -15,9 +22,11 @@
 
         <div class="max-w-7xl mx-auto px-4 py-3 md:px-6 md:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
 
-            {{-- Brand & Identitas Client Portal --}}
-            <div class="flex items-center gap-3">
-                <div class="h-10 md:h-11 px-2.5 rounded-xl bg-white flex items-center justify-center shrink-0 border border-slate-200 shadow-xs">
+            {{-- Brand & Identitas Client Portal (Klik Logo kembali ke Gateway '/') --}}
+            <a href="{{ $gatewayUrl }}"
+               id="link-header-logo-gateway"
+               class="flex items-center gap-3 group focus:outline-none">
+                <div class="h-10 md:h-11 px-2.5 rounded-xl bg-white flex items-center justify-center shrink-0 border border-slate-200 shadow-xs group-hover:border-blue-200 transition-colors">
                     <img src="{{ asset('images/logo.png') }}"
                          alt="Logo PT Len Railway Systems"
                          class="h-7 w-auto object-contain">
@@ -25,26 +34,24 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="text-sm md:text-base font-black text-[#003B73] tracking-tight">PT Len Railway Systems</span>
-                        <span id="txt-portal-badge" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-blue-50 text-[#003B73] border border-blue-100">Portal Klien</span>
+                        <span id="txt-portal-badge" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-blue-50 text-[#003B73] border border-blue-100">{{ $isEn ? 'Client Portal' : 'Portal Klien' }}</span>
                     </div>
                     <div id="txt-portal-subtitle" class="text-[11px] font-semibold text-slate-400 hidden sm:block">
-                        Survei Kepuasan, Masukan & Pelaporan Kendala
+                        {{ $isEn ? 'Satisfaction Survey, Feedback & Issue Reporting' : 'Survei Kepuasan, Masukan & Pelaporan Kendala' }}
                     </div>
                 </div>
-            </div>
+            </a>
 
-            {{-- Tautan Singkat ke Admin Dashboard & Switcher Bahasa ID | EN --}}
-            <div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2.5">
+            {{-- Tautan Kembali, Keluhan & Switcher Bahasa ID | EN --}}
+            <div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2 flex-wrap">
+                <a href="{{ $gatewayUrl }}"
+                   id="btn-back-gateway"
+                   class="text-xs px-3 py-1.5 justify-center rounded-xl font-bold transition-all bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200 shadow-2xs flex items-center gap-1.5">
+                    <span id="txt-btn-back-gateway">{{ $isEn ? '← Back' : '← Kembali' }}</span>
+                </a>
+
                 {{-- Switcher Bahasa ID | EN (Toggle Bendera) --}}
                 <x-clients::language-switcher />
-
-                <div class="flex items-center gap-2">
-                    <a href="{{ route('client.complaint') }}"
-                       id="btn-header-complaint"
-                       class="text-xs px-3 py-1.5 justify-center rounded-xl font-bold transition-all bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 shadow-2xs flex items-center gap-1.5">
-                        <span id="txt-btn-header-complaint" class="truncate">Sampaikan Keluhan</span>
-                    </a>
-                </div>
             </div>
         </div>
     </header>
@@ -82,7 +89,7 @@
                     </p>
                 </div>
                 <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <a href="{{ route('client.complaint') }}"
+                    <a href="{{ $complaintUrl }}"
                        id="qr-blocked-complaint-btn"
                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#003B73] hover:bg-[#002B54] text-white font-extrabold text-xs sm:text-sm shadow-sm transition-all">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">

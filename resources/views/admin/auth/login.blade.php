@@ -19,22 +19,9 @@
                         <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-blue-50 text-[#003B73] border border-blue-100">PORTAL ADMIN</span>
                     </div>
                     <p class="text-[11px] font-medium text-slate-400 hidden sm:block">
-                        Autentikasi RBAC (ISO 9001 &amp; SMAP ISO 37001)
+                        Autentikasi RBAC    
                     </p>
                 </div>
-            </div>
-
-            <div class="flex items-center gap-2 shrink-0">
-                <span id="login-ip-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                    <svg class="w-3.5 h-3.5 text-[#003B73] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
-                    </svg>
-                    <span>IP: <span id="login-detected-ip">{{ request()->ip() ?? '127.0.0.1' }}</span></span>
-                </span>
-                <a href="{{ route('form') }}"
-                   class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-[#003B73] hover:bg-slate-100 border border-slate-200 transition-colors">
-                    Portal Klien
-                </a>
             </div>
         </div>
     </header>
@@ -46,14 +33,6 @@
             {{-- Kolom Kiri (5 Kolom): Form Login --}}
             <section class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 shadow-[0_10px_35px_-10px_rgba(0,59,115,0.14)] p-6 sm:p-7 space-y-5">
                 <div class="space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blue-50 text-[#003B73] border border-blue-200/80">
-                            Akses Terkendali
-                        </span>
-                        <span id="login-rl-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            Rate Limit: Aktif
-                        </span>
-                    </div>
                     <h1 class="text-xl font-black text-slate-900 tracking-tight">
                         Masuk ke Portal Admin
                     </h1>

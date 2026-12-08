@@ -11,7 +11,7 @@ class ProgressiveSurveyTest extends TestCase
      */
     public function test_client_portal_loads_progressive_survey_page_with_3_categories(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
@@ -36,7 +36,7 @@ class ProgressiveSurveyTest extends TestCase
      */
     public function test_progressive_survey_renders_all_21_indicators_within_their_category_groups(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
@@ -97,7 +97,7 @@ class ProgressiveSurveyTest extends TestCase
      */
     public function test_indicators_have_dual_metric_and_scale_guide(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
@@ -116,7 +116,7 @@ class ProgressiveSurveyTest extends TestCase
      */
     public function test_indicators_have_conditional_explanation_block_and_no_legacy_textarea(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
@@ -142,7 +142,7 @@ class ProgressiveSurveyTest extends TestCase
      */
     public function test_step_2_has_change_category_dummy_upload_and_submit(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
@@ -165,7 +165,7 @@ class ProgressiveSurveyTest extends TestCase
      */
     public function test_category_cards_have_header_images_and_floating_badges(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
@@ -189,7 +189,7 @@ class ProgressiveSurveyTest extends TestCase
      */
     public function test_success_view_has_required_action_buttons_and_smap_card(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
@@ -197,7 +197,7 @@ class ProgressiveSurveyTest extends TestCase
         $response->assertSee('Terima Kasih!');
         $response->assertSee('id="btn-header-complaint"', false);
         $response->assertSee('Sampaikan Keluhan');
-        $response->assertSee(route('client.complaint'), false);
+        $response->assertSee(route('complaint.create'), false);
 
         // Komitmen SMAP ISO 37001
         $response->assertSee('Sistem Manajemen Anti Penyuapan (SMAP) ISO 37001');
@@ -222,7 +222,7 @@ class ProgressiveSurveyTest extends TestCase
      */
     public function test_client_portal_has_bilingual_switcher_and_attributes(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
@@ -246,7 +246,7 @@ class ProgressiveSurveyTest extends TestCase
      */
     public function test_client_portal_has_standardized_company_name(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 

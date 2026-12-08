@@ -11,7 +11,7 @@ class GlobalFooterTest extends TestCase
      */
     public function test_global_footer_renders_on_client_portal_page(): void
     {
-        $response = $this->get(route('form'));
+        $response = $this->get(route('survey.index'));
 
         $response->assertStatus(200);
 
