@@ -19,6 +19,8 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/app/kawan/*.json
+/storage/app/private/kawan/*.json
 /vendor
 _ide_helper.php
 Homestead.json

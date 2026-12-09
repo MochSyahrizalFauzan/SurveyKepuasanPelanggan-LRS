@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'mailtarget' => [
+        'api_key' => env('MAILTARGET_API_KEY'),
+        'endpoint' => env('MAILTARGET_API_ENDPOINT', 'https://transmission.mailtarget.co/v1/layang/transmissions'),
+        'timeout' => (int) env('MAILTARGET_API_TIMEOUT', 15),
+    ],
+
 ];

@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\NotificationSettingController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\ClientPortalController;
+use App\Http\Controllers\NotificationDispatchController;
 use App\Http\Controllers\QrLinkController;
 use App\Http\Controllers\SecurityContextController;
 use Illuminate\Support\Facades\Route;
@@ -61,3 +63,32 @@ Route::get('/admin/forgot-password', [AdminAuthController::class, 'forgotPasswor
 
 Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
 Route::get('/admin/dashboard', [AdminDashboardController::class, 'index']);
+
+/*
+ * Notifikasi Email Dinamis Berbasis File JSON Server (Tanpa Database)
+ */
+Route::post('/api/notifications/dispatch', [NotificationDispatchController::class, 'dispatch'])
+    ->middleware('throttle:30,1')
+    ->name('api.notifications.dispatch');
+
+Route::prefix('/api/admin')->group(function (): void {
+    Route::get('/notification-recipients', [NotificationSettingController::class, 'index'])
+        ->name('api.admin.notifications.index');
+    Route::post('/notification-recipients', [NotificationSettingController::class, 'store'])
+        ->name('api.admin.notifications.store');
+    Route::put('/notification-recipients/{id}', [NotificationSettingController::class, 'update'])
+        ->where('id', '[A-Za-z0-9_-]{3,64}')
+        ->name('api.admin.notifications.update');
+    Route::patch('/notification-recipients/{id}/toggle', [NotificationSettingController::class, 'toggle'])
+        ->where('id', '[A-Za-z0-9_-]{3,64}')
+        ->name('api.admin.notifications.toggle');
+    Route::delete('/notification-recipients/{id}', [NotificationSettingController::class, 'destroy'])
+        ->where('id', '[A-Za-z0-9_-]{3,64}')
+        ->name('api.admin.notifications.destroy');
+    Route::post('/notification-recipients/{id}/test', [NotificationSettingController::class, 'sendTest'])
+        ->where('id', '[A-Za-z0-9_-]{3,64}')
+        ->middleware('throttle:15,1')
+        ->name('api.admin.notifications.test');
+    Route::delete('/notification-logs', [NotificationSettingController::class, 'clearLogs'])
+        ->name('api.admin.notifications.logs.clear');
+});

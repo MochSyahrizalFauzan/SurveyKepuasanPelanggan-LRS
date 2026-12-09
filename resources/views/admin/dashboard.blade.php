@@ -198,7 +198,20 @@
                 </div>
             </div>
 
-            {{-- Tab 6: Pengaturan --}}
+            {{-- Tab 6: Notifikasi Email --}}
+            <button type="button"
+                    id="tab-btn-notifikasi"
+                    data-tab-name="notifikasi"
+                    data-permission="settings.manage"
+                    data-permission-mode="hide"
+                    onclick="switchAdminSection('notifikasi'); onSidebarNavClick();"
+                    title="Pengaturan Notifikasi Email Dinamis"
+                    class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center gap-3 cursor-pointer group text-left">
+                <x-ri-mail-settings-line class="w-5 h-5 shrink-0" />
+                <span class="sidebar-nav-text whitespace-nowrap overflow-hidden transition-all duration-200">Notifikasi Email</span>
+            </button>
+
+            {{-- Tab 7: Pengaturan --}}
             <button type="button"
                     id="tab-btn-pengaturan"
                     data-tab-name="pengaturan"
@@ -394,7 +407,10 @@
             {{-- Section 5: Kelola Proyek & Personel Pendamping LRS --}}
             @include('admin.partials.projects-personnel')
 
-            {{-- Section 6: Pengaturan & Preferensi Sistem --}}
+            {{-- Section 6: Pengaturan Notifikasi Email Dinamis (File JSON Server) --}}
+            <x-notification.panel />
+
+            {{-- Section 7: Pengaturan & Preferensi Sistem --}}
             @include('admin.partials.settings')
         </main>
     </div>
@@ -452,6 +468,7 @@
     </script>
     <script src="{{ asset('js/qr-tracker.js') }}"></script>
     <script src="{{ asset('js/admin/notification-center.js') }}"></script>
+    <script src="{{ asset('js/admin/email-notifications.js') }}"></script>
     <script src="{{ asset('js/admin/report-exporter.js') }}"></script>
     <script src="{{ asset('js/admin/csi-engine.js') }}"></script>
     <script src="{{ asset('js/admin/report-generator.js') }}"></script>

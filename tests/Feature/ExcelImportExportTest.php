@@ -12,7 +12,7 @@ class ExcelImportExportTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('btn-open-excel-import', false);
-        $response->assertSee('btn-export-combined-excel', false);
+        $response->assertSee('btn-open-report-overview', false);
         $response->assertSee('btn-open-excel-import-complaints', false);
         $response->assertSee('kawan-excel-import-modal', false);
         $response->assertSee('kawan-import-tab-survey', false);
@@ -20,7 +20,6 @@ class ExcelImportExportTest extends TestCase
         $response->assertSee('kawan-import-dropzone', false);
         $response->assertSee('kawan-import-batch-list', false);
         $response->assertSee('Import Excel');
-        $response->assertSee('Export Excel (.xlsx)');
     }
 
     public function test_public_pages_do_not_load_admin_excel_import_or_xlsx_bundle(): void

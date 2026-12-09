@@ -879,6 +879,8 @@
         'qr': 'section-qr',
         'proyek-personel': 'section-projects-personnel',
         'projects': 'section-projects-personnel',
+        'notifikasi': 'section-notifications',
+        'notifications': 'section-notifications',
         'pengaturan': 'section-settings',
         'settings': 'section-settings'
     };
@@ -891,6 +893,7 @@
             if (targetSectionId === 'section-complaints') return 'keluhan';
             if (targetSectionId === 'section-qr') return 'qr-tautan';
             if (targetSectionId === 'section-projects-personnel') return 'proyek-personel';
+            if (targetSectionId === 'section-notifications') return 'notifikasi';
             if (targetSectionId === 'section-settings') return 'pengaturan';
             return 'ringkasan';
         })();
@@ -925,6 +928,7 @@
             'keluhan': { title: 'Daftar & Progres Keluhan', subtitle: 'Pencatatan Tiket, Eskalasi Masalah & Rencana Tindak Lanjut' },
             'qr-tautan': { title: 'Generator QR Code & Tautan Survei', subtitle: 'Buat Tautan Langsung & QR Code Per Proyek dan Personel' },
             'proyek-personel': { title: 'Proyek & Personel Pendamping', subtitle: 'Master Data Kontrak Proyek & Personel Pendamping LRS' },
+            'notifikasi': { title: 'Pengaturan Notifikasi Email', subtitle: 'Daftar Penerima Dinamis Berbasis File JSON Server & Riwayat Pengiriman' },
             'pengaturan': { title: 'Pengaturan & Preferensi Sistem', subtitle: 'Target Mutu Perusahaan, Nada Notifikasi & Simulasi' }
         };
         const titleInfo = SECTION_TITLES[canonicalKey] || SECTION_TITLES['ringkasan'];
@@ -959,6 +963,10 @@
         } else if (targetSectionId === 'section-projects-personnel') {
             renderProjectsTable();
             renderPersonnelTable();
+        } else if (targetSectionId === 'section-notifications') {
+            if (window.LrsEmailNotifications && typeof window.LrsEmailNotifications.load === 'function') {
+                window.LrsEmailNotifications.load();
+            }
         } else if (targetSectionId === 'section-settings') {
             loadAdminSettings();
             renderNotificationLogs();

@@ -831,6 +831,32 @@
                 existing.push(payload);
                 localStorage.setItem('lrs_complaint_data', JSON.stringify(existing));
 
+                // Pemicu notifikasi email server (non-blocking, fire-and-forget, tanpa menahan konfirmasi)
+                try {
+                    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    fetch('/api/notifications/dispatch', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': csrf
+                        },
+                        body: JSON.stringify({
+                            event_type: 'complaint',
+                            ticket_id: payload.ticket_id || '',
+                            project_name: payload.project_name || 'Umum / Non-Proyek',
+                            project_code: payload.project_code || '',
+                            reporter_name: payload.reporter_name || 'Pelapor',
+                            reporter_contact: payload.reporter_contact || '-',
+                            category: payload.category || 'Teknis',
+                            description: payload.description || payload.title || '',
+                            submitted_at: payload.created_at
+                        }),
+                        keepalive: true
+                    }).catch(() => {});
+                } catch (_) {}
+
                 try {
                     const settings = JSON.parse(localStorage.getItem('lrs_admin_settings') || '{}');
                     const logs = JSON.parse(localStorage.getItem('lrs_notification_logs') || '[]');

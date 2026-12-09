@@ -1475,6 +1475,46 @@
                 existing.push(surveyPayload);
                 localStorage.setItem('lrs_survey_data', JSON.stringify(existing));
 
+                // Pemicu notifikasi email server (non-blocking, fire-and-forget, tanpa menahan halaman konfirmasi)
+                try {
+                    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    const validAns = Array.isArray(answers) ? answers : [];
+                    const avgImp = validAns.length
+                        ? Number((validAns.reduce((s, a) => s + (Number(a.kepentingan) || 0), 0) / validAns.length).toFixed(2))
+                        : null;
+                    const avgSat = validAns.length
+                        ? Number((validAns.reduce((s, a) => s + (Number(a.kepuasan) || 0), 0) / validAns.length).toFixed(2))
+                        : null;
+                    fetch('/api/notifications/dispatch', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': csrf
+                        },
+                        body: JSON.stringify({
+                            event_type: 'survey',
+                            project_name: surveyPayload.project_name || 'Survei Umum',
+                            project_code: surveyPayload.project_code || '',
+                            respondent_name: surveyPayload.client_name || 'Responden',
+                            category_id: surveyPayload.category_id || '',
+                            category_name: surveyPayload.category_name || '',
+                            avg_importance: avgImp,
+                            avg_satisfaction: avgSat,
+                            general_notes: surveyPayload.general_notes || '',
+                            submitted_at: surveyPayload.submitted_at,
+                            answers: validAns.map(a => ({
+                                question_id: a.question_id,
+                                kepentingan: Number(a.kepentingan) || null,
+                                kepuasan: Number(a.kepuasan) || null,
+                                reason: a.reason || ''
+                            }))
+                        }),
+                        keepalive: true
+                    }).catch(() => {});
+                } catch (_) {}
+
                 // Catat konversi selesai kirim pada pelacakan QR (session-based) jika memiliki qr_id aktif
                 if (activeQrId && window.LrsQrTracker) {
                     window.LrsQrTracker.trackQrSubmitted(activeQrId, respondentId, {
@@ -1889,6 +1929,32 @@
                 const existing = JSON.parse(localStorage.getItem('lrs_complaint_data') || '[]');
                 existing.push(complaintPayload);
                 localStorage.setItem('lrs_complaint_data', JSON.stringify(existing));
+
+                // Pemicu notifikasi email server (non-blocking, fire-and-forget)
+                try {
+                    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    fetch('/api/notifications/dispatch', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': csrf
+                        },
+                        body: JSON.stringify({
+                            event_type: 'complaint',
+                            ticket_id: complaintPayload.ticket_id || '',
+                            project_name: complaintPayload.project_name || 'Umum / Non-Proyek',
+                            project_code: complaintPayload.project_code || '',
+                            reporter_name: complaintPayload.reporter_name || 'Pelapor',
+                            reporter_contact: complaintPayload.reporter_contact || '-',
+                            category: complaintPayload.category || 'Teknis',
+                            description: complaintPayload.description || complaintPayload.subject || '',
+                            submitted_at: complaintPayload.created_at
+                        }),
+                        keepalive: true
+                    }).catch(() => {});
+                } catch (_) {}
 
                 updateHeaderCounters();
 
