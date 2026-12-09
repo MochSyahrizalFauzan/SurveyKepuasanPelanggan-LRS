@@ -38,13 +38,16 @@ class GatewayTest extends TestCase
         $response->assertSee('source=qr_stasiun', false);
         $response->assertSee('lang=en', false);
 
-        // Responsivitas & kenyamanan sentuh + background ambient LRS
+        // Responsivitas & kenyamanan sentuh + background Full Jalur Sirkuit
         $response->assertSee('overflow-x-hidden', false);
         $response->assertSee('overflow-hidden', false);
-        $response->assertSee('kawan-dot-grid', false);
-        $response->assertSee('kawan-train-block-1', false);
-        $response->assertSee('kawan-ic-core', false);
-        $response->assertSee('kawan-pcb-pulse-1', false);
+        $response->assertSee('kawan-circuit-canvas', false);
+        $response->assertSee('kawan-circuit-grid', false);
+        $response->assertSee('kawan-surge-primary', false);
+        $response->assertSee('kawan-electric-node-ring', false);
+        $response->assertSee('kawan-surge-mob-1', false);
+        $response->assertDontSee('kawanWaveGrad', false);
+        $response->assertDontSee('pcbCopperBase', false);
         $response->assertSee('min-h-[70px]', false);
         $response->assertSee('lg:grid-cols-12', false);
         $response->assertSee('#1E3A8A', false);

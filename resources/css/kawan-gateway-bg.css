@@ -1,0 +1,130 @@
+/* ==========================================================================
+   KAWAN LRS — Full Architectural Circuit Pathways (Pure CSS, Zero-Lag)
+   ========================================================================== */
+
+.kawan-circuit-canvas {
+    background: linear-gradient(
+        112deg,
+        #ffffff 0%,
+        #ffffff 42%,
+        #f8fbff 72%,
+        #eef5fc 100%
+    );
+}
+
+@media (max-width: 767px) {
+    .kawan-circuit-canvas {
+        background: linear-gradient(
+            180deg,
+            #f7faff 0%,
+            #ffffff 26%,
+            #ffffff 74%,
+            #f3f7fc 100%
+        );
+    }
+}
+
+/* Grid blueprint mikro sangat samar di sisi kanan (Desktop) */
+.kawan-circuit-grid {
+    background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    background-size: 36px 36px;
+    -webkit-mask-image: radial-gradient(ellipse 68% 82% at 82% 52%, #000 18%, transparent 76%);
+    mask-image: radial-gradient(ellipse 68% 82% at 82% 52%, #000 18%, transparent 76%);
+}
+
+@media (max-width: 767px) {
+    .kawan-circuit-grid {
+        background-size: 28px 28px;
+        -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 26%, transparent 74%, #000 100%);
+        mask-image: linear-gradient(to bottom, #000 0%, transparent 26%, transparent 74%, #000 100%);
+    }
+}
+
+/* Aliran arus elektrik sepanjang jalur PCB (pathLength="1000") */
+@keyframes kawan-surge-flow {
+    from { stroke-dashoffset: 1000; }
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes kawan-surge-flow-rev {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: 1000; }
+}
+
+/* Denyut halus pada node elektrik bercahaya */
+@keyframes kawan-electric-ripple {
+    0% {
+        transform: scale(0.85);
+        opacity: 0.55;
+    }
+    70% {
+        transform: scale(2.45);
+        opacity: 0;
+    }
+    100% {
+        transform: scale(2.45);
+        opacity: 0;
+    }
+}
+
+/* Kedipan sangat halus pada indikator SMT pad */
+@keyframes kawan-smt-pulse {
+    0%, 100% { opacity: 0.28; }
+    50% { opacity: 0.72; }
+}
+
+/* Total dash + gap = 1000 agar loop selalu mulus tanpa putus */
+.kawan-surge-primary {
+    stroke-dasharray: 120 14 26 840;
+    animation: kawan-surge-flow 6.5s linear infinite;
+}
+
+.kawan-surge-secondary {
+    stroke-dasharray: 88 912;
+    animation: kawan-surge-flow 8.2s linear infinite;
+}
+
+.kawan-surge-crimson {
+    stroke-dasharray: 96 904;
+    animation: kawan-surge-flow 9.4s linear infinite;
+}
+
+.kawan-surge-branch {
+    stroke-dasharray: 56 944;
+    animation: kawan-surge-flow-rev 7.8s linear infinite;
+}
+
+.kawan-surge-mob-1 {
+    stroke-dasharray: 95 905;
+    animation: kawan-surge-flow 6.2s linear infinite;
+}
+
+.kawan-surge-mob-2 {
+    stroke-dasharray: 76 924;
+    animation: kawan-surge-flow-rev 7.6s linear infinite;
+}
+
+.kawan-electric-node-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kawan-electric-ripple 3.4s ease-out infinite;
+}
+
+.kawan-smt-bar {
+    animation: kawan-smt-pulse 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kawan-surge-primary,
+    .kawan-surge-secondary,
+    .kawan-surge-crimson,
+    .kawan-surge-branch,
+    .kawan-surge-mob-1,
+    .kawan-surge-mob-2,
+    .kawan-electric-node-ring,
+    .kawan-smt-bar {
+        animation: none !important;
+    }
+}

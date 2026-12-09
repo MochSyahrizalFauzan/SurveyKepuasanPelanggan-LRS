@@ -69,31 +69,12 @@
     <main class="flex-1 flex items-center relative py-7 sm:py-10 lg:py-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
         <x-kawan-ambient-bg />
 
-        {{-- Gelombang Bawah Biru-Hijau Korporat Halus --}}
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 z-0 overflow-hidden leading-none opacity-80" aria-hidden="true">
-            <svg class="w-full h-24 sm:h-32 md:h-40" viewBox="0 0 1440 160" preserveAspectRatio="none">
-                <defs>
-                    <linearGradient id="kawanWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#1E3A8A" stop-opacity="0.12" />
-                        <stop offset="55%" stop-color="#0284C7" stop-opacity="0.10" />
-                        <stop offset="100%" stop-color="#0D9488" stop-opacity="0.14" />
-                    </linearGradient>
-                </defs>
-                <path fill="url(#kawanWaveGrad)" d="M0,96 C240,148 480,32 760,82 C1040,132 1260,52 1440,86 L1440,160 L0,160 Z" />
-            </svg>
-        </div>
-
         <div class="max-w-7xl mx-auto w-full relative z-10">
             <div class="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-12">
 
                 {{-- Kolom Kiri (Above the fold di mobile): Identitas KAWAN LRS, Headline & 2 Tombol CTA Utama --}}
-                <div class="lg:col-span-6 order-1">
-                    <div class="relative max-w-xl">
-                        {{-- Ornamen PCB tepat di belakang blok KAWAN LRS & 2 tombol CTA --}}
-                        <x-kawan-pcb-ornament />
-
-                        <div class="relative z-10 space-y-5 sm:space-y-6">
-                            <div class="space-y-3">
+                <div class="lg:col-span-6 space-y-5 sm:space-y-6 order-1">
+                    <div class="space-y-3">
                         <h1 class="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight text-slate-900 leading-[1.12]">
                             KAWAN LRS
                         </h1>
@@ -167,8 +148,6 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                             </svg>
                         </a>
-                    </div>
-                        </div>
                     </div>
                 </div>
             </div>
