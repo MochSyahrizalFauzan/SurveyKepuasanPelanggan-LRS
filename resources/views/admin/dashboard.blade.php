@@ -419,6 +419,9 @@
 {{-- Modal Generator Unduh Laporan Resume (Tahunan & Per Proyek) --}}
 @include('admin.components.reports.download-report-modal')
 
+{{-- Modal Import Excel Terpisah (Survei & Keluhan) --}}
+<x-import.modal />
+
 {{-- Kontainer Toast Popup Melayang Real-Time di Pojok Kanan Bawah --}}
 <div id="admin-toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2.5 max-w-sm pointer-events-none w-full sm:w-auto px-4 sm:px-0"></div>
 
@@ -431,9 +434,9 @@
     {{-- QRCode.js CDN untuk Pembuatan QR Code Tautan Survei --}}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
  
-    {{-- Script ExcelJS via Vite Bundle (khusus Portal Admin) --}}
+    {{-- Script ExcelJS & Import/Export Modular via Vite Bundle (khusus Portal Admin; xlsx lazy-loaded) --}}
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
-        @vite(['resources/js/admin-exceljs.js'])
+        @vite(['resources/js/admin-exceljs.js', 'resources/js/admin-import-export.js'])
     @endif
 
     {{-- Script Modular Seeder Demo, Rate Limiter, Global Audit Log, Auth RBAC, Notification Center, Perhitungan CSI, Generator Laporan, Editor Metadata & Interaktivitas Admin --}}

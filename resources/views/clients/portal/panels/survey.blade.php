@@ -8,7 +8,7 @@
             // Resolusi gambar header card dengan fallback rapi
             $resolveCardImage = function ($catCode) {
                 $candidates = [
-                    'A' => ['dukunganLayanan.png', 'dukungan-layanan.jpg', 'dukunganLayanan.png'],
+                    'A' => ['dukunganLayanan.jpg', 'dukungan-layanan.jpg', 'dukunganLayanan.png'],
                     'B' => ['pelaksanaanProyek.png', 'pelaksanaan-proyek.jpg', 'pelaksanaanProyek.png'],
                     'C' => ['masaPemeliharaan.png', 'masa-pemeliharaan.jpg', 'masaPemeliharaan.png'],
                 ];
@@ -397,7 +397,6 @@
              Modular Blade Component: Mendengarkan event 'lrs:survey-submitted'
              ========================================================================= --}}
         <x-confirmation.survey />
-
     </div>
 </div>
 

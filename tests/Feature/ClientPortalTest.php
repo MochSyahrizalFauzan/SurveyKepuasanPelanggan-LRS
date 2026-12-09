@@ -70,4 +70,30 @@ class ClientPortalTest extends TestCase
             $content
         );
     }
+
+    public function test_circuit_background_is_rendered_on_all_non_admin_pages_and_excluded_from_admin_pages(): void
+    {
+        foreach ([
+            route('portal.gateway'),
+            route('survey.index'),
+            route('complaint.create'),
+            route('verify'),
+        ] as $publicUrl) {
+            $response = $this->get($publicUrl);
+            $response->assertStatus(200);
+            $response->assertSee('kawan-circuit-canvas', false);
+            $response->assertSee('kawan-surge-primary', false);
+        }
+
+        foreach ([
+            route('admin.dashboard'),
+            route('admin.login'),
+            route('admin.forgot-password'),
+        ] as $adminUrl) {
+            $response = $this->get($adminUrl);
+            $response->assertStatus(200);
+            $response->assertDontSee('kawan-circuit-canvas', false);
+            $response->assertDontSee('kawan-surge-primary', false);
+        }
+    }
 }

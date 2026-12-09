@@ -17,6 +17,16 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                {{-- Tombol Import Excel Terpisah (Survei & Keluhan) --}}
+                <button type="button"
+                        id="btn-open-excel-import"
+                        onclick="window.LrsExcelImport && window.LrsExcelImport.openModal('survey')"
+                        data-permission="surveys.edit"
+                        data-permission-mode="disable"
+                        class="w-full sm:w-auto whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 bg-white hover:bg-slate-50 text-[#003B73] border border-slate-200 hover:border-[#003B73]/40 rounded-xl text-sm font-bold transition-all shadow-2xs active:scale-95 focus:outline-none cursor-pointer">
+                    <x-ri-upload-2-line class="w-4 h-4 shrink-0" />
+                    <span>Import Excel</span>
+                </button>
                 {{-- Tombol Unduh Laporan Resmi (Modal Rentang Bulan & Tahun) --}}
                 <button type="button"
                         id="btn-open-report-overview"

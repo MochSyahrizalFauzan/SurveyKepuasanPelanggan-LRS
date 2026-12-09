@@ -16,15 +16,8 @@
 <section id="{{ $resolvedId }}"
          data-mode="{{ $variant }}"
          data-confirmation-variant="{{ $variant }}"
-         class="hidden relative min-h-[calc(100dvh-6.5rem)] flex flex-col justify-center py-6 sm:py-10 px-4 sm:px-6 overflow-hidden rounded-3xl bg-gradient-to-b from-white via-slate-50/75 to-sky-50/55"
+         class="hidden relative min-h-[calc(100dvh-6.5rem)] flex flex-col justify-center py-6 sm:py-10 px-4 sm:px-6 overflow-hidden bg-transparent"
          aria-live="polite">
-
-    {{-- Latar halus menyatu dengan aksen sirkuit PCB Gateway --}}
-    <div class="pointer-events-none select-none absolute inset-0 z-0 opacity-50 overflow-hidden" aria-hidden="true">
-        <div class="relative max-w-xl mx-auto h-full">
-            <x-kawan-pcb-ornament />
-        </div>
-    </div>
 
     {{-- Kartu Konfirmasi Utama --}}
     <div class="relative z-10 w-full max-w-lg mx-auto rounded-3xl bg-white shadow-xl shadow-slate-900/5 border border-slate-100 overflow-hidden">

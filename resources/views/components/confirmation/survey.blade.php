@@ -35,4 +35,6 @@
     <x-confirmation.summary variant="survey" :received-at="$receivedAt" />
 
     <x-confirmation.actions variant="survey" :locked-category="$lockedCategory" />
+    <x-footer />
 </x-confirmation.card>
+

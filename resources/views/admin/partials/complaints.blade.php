@@ -45,6 +45,16 @@
                     </div>
 
                     <button type="button"
+                            id="btn-open-excel-import-complaints"
+                            onclick="window.LrsExcelImport && window.LrsExcelImport.openModal('complaint')"
+                            data-permission="complaints.edit"
+                            data-permission-mode="disable"
+                            class="whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-3.5 bg-white hover:bg-slate-50 text-[#003B73] border border-slate-200 hover:border-[#003B73]/40 rounded-xl text-sm font-bold transition-all shadow-2xs active:scale-95 focus:outline-none cursor-pointer">
+                        <x-ri-upload-2-line class="w-4 h-4 shrink-0" />
+                        <span>Import Keluhan</span>
+                    </button>
+
+                    <button type="button"
                             id="btn-open-report-complaints"
                             onclick="LrsReportGenerator.openModal({ source: 'complaints', type: 'raw_complaint' })"
                             data-permission="reports.export"

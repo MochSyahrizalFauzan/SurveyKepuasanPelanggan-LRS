@@ -176,6 +176,7 @@
         helper.populateYearSelect(document.getElementById('csi-filter-year'), years, 'all');
         helper.syncPeriodRangeControls('csi-filter-year', 'csi-filter-month-from', 'csi-filter-month-to');
     }
+    window.syncAllPeriodYearDropdowns = syncAllPeriodYearDropdowns;
 
     // Mapping Kategori Sesuai PRD.md
     const CATEGORY_NAMES = {
