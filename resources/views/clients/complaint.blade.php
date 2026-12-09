@@ -325,9 +325,9 @@
             </section>
 
             {{-- =================================================================
-                 LAYAR KONFIRMASI TIKET TERBIT (KOMPONEN DINAMIS TERPADU)
+                 LAYAR KONFIRMASI PENGADUAN (KOMPONEN MODULAR KAWAN LRS)
                  ================================================================= --}}
-            <x-clients.survey.confirmation mode="complaint" />
+            <x-confirmation.complaint />
 
             {{-- =================================================================
                  TAB 2: LACAK STATUS TIKET
@@ -501,5 +501,6 @@
 @push('scripts')
     <script src="{{ asset('js/rate-limiter.js') }}"></script>
     <script src="{{ asset('js/qr-tracker.js') }}"></script>
+    <script src="{{ asset('js/confirmation-handler.js') }}"></script>
     <script src="{{ asset('js/client-complaint.js') }}"></script>
 @endpush

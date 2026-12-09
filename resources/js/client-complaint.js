@@ -559,21 +559,7 @@
         setText('btn-remove-c-file', t.btnRemoveFile);
         setText('txt-btn-submit-complaint', t.btnSubmit);
 
-        // Confirmation
-        setText('txt-confirm-title', t.confirmTitle);
-        setText('txt-confirm-subtitle', t.confirmSubtitle);
-        setText('txt-confirm-summary-title', currentLang === 'en' ? 'Complaint Report Summary' : 'Ringkasan Laporan Keluhan');
-        setText('txt-confirm-ticket-lbl', t.confirmTicketLbl);
-        setText('txt-btn-copy-ticket', t.btnCopy);
-        setText('lbl-sum-reporter', t.sumReporter);
-        setText('lbl-sum-project', t.sumProject);
-        setText('lbl-sum-category', t.sumCategory);
-        setText('lbl-sum-urgency', t.sumUrgencyTime);
-        setText('txt-smap-title', t.smapTitle);
-        setText('txt-smap-desc', t.smapDesc);
-        setText('txt-link-smap', t.linkSmap);
-        setText('txt-btn-track-created', t.btnTrackCreated);
-        setText('txt-btn-create-another', t.btnCreateAnother);
+        // Layar konfirmasi dikelola terpusat oleh confirmation-handler.js & config/kawan_confirmation.php
 
         // Track Tab 2
         setText('txt-track-title', t.trackTitle);
@@ -926,44 +912,13 @@
     function showConfirmationScreen(payload) {
         const detail = buildComplaintConfirmationDetail(payload);
 
-        // Event-Driven: Kirim CustomEvent 'lrs:complaint-submitted' ke komponen konfirmasi terpadu
         window.dispatchEvent(new CustomEvent('lrs:complaint-submitted', {
             detail: detail
         }));
-
-        refreshConfirmationSummary(payload.ticket_id, payload);
     }
 
     function refreshConfirmationSummary(ticketId, preloaded) {
-        let payload = preloaded;
-        if (!payload) {
-            const list = JSON.parse(localStorage.getItem('lrs_complaint_data') || '[]');
-            payload = list.find(item => normalizeTicketKey(item.ticket_id) === normalizeTicketKey(ticketId));
-        }
-        if (!payload) return;
-
-        const detail = buildComplaintConfirmationDetail(payload);
-        const t = I18N[currentLang];
-
-        const elConfirmSummaryTitle = document.getElementById('txt-confirm-summary-title');
-        const elConfirmTitle = document.getElementById('txt-confirm-title');
-        const elConfirmSubtitle = document.getElementById('txt-confirm-subtitle');
-        const elTicketId = document.getElementById('confirm-ticket-id');
-        const elReporter = document.getElementById('sum-reporter');
-        const elProject = document.getElementById('sum-project');
-        const elCategory = document.getElementById('sum-category');
-        const elUrgTime = document.getElementById('sum-urgency-time');
-
-        if (elConfirmSummaryTitle) {
-            elConfirmSummaryTitle.textContent = currentLang === 'en' ? 'Complaint Report Summary' : 'Ringkasan Laporan Keluhan';
-        }
-        if (elConfirmTitle) elConfirmTitle.textContent = detail.title || t.confirmTitle;
-        if (elConfirmSubtitle) elConfirmSubtitle.textContent = detail.message || t.confirmSubtitle;
-        if (elTicketId) elTicketId.textContent = detail.ticketId;
-        if (elReporter) elReporter.textContent = detail.reporterName;
-        if (elProject) elProject.textContent = detail.projectName;
-        if (elCategory) elCategory.textContent = detail.categoryLabel;
-        if (elUrgTime) elUrgTime.textContent = detail.urgencyTime;
+        return;
     }
 
     window.copyCreatedTicketId = function () {
@@ -1019,6 +974,7 @@
         if (form) form.reset();
         window.removeStandaloneComplaintFile();
         lastCreatedTicketId = null;
+        window.dispatchEvent(new CustomEvent('lrs:confirmation-reset', { detail: { mode: 'complaint' } }));
         prefillFromActiveSession();
         window.switchComplaintTab('submit');
         window.scrollTo({ top: 0, behavior: 'smooth' });

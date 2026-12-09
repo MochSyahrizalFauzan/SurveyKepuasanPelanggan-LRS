@@ -829,35 +829,7 @@
         const btnSubSurvey = document.getElementById('txt-btn-submit-survey');
         if (btnSubSurvey) btnSubSurvey.textContent = t.btnSubmitSurvey;
 
-        // Layar Sukses & Komponen Konfirmasi
-        const succBadge = document.getElementById('txt-success-badge');
-        const succTitle = document.getElementById('txt-success-title');
-        const refLabel = document.getElementById('txt-ref-label');
-        const txtCopyRef = document.getElementById('txt-copy-ref');
-        const summTitle = document.getElementById('txt-summary-title');
-        const lblResp = document.getElementById('lbl-resp-id');
-        const lblProj = document.getElementById('lbl-proj-name');
-        const lblCat = document.getElementById('lbl-cat-summary');
-        const lblAttach = document.getElementById('lbl-attach-name');
-        const btnSavePdf = document.getElementById('txt-btn-save-pdf');
-        const btnDownloadJson = document.getElementById('txt-btn-download-json');
-        const btnFillOther = document.getElementById('txt-btn-fill-other');
-        const btnGotoComp = document.getElementById('txt-btn-goto-complaint');
-        const btnBackHome = document.getElementById('txt-btn-back-home');
-        if (succBadge) succBadge.textContent = t.successBadge;
-        if (succTitle) succTitle.textContent = t.successTitle;
-        if (refLabel) refLabel.textContent = t.refLabel;
-        if (txtCopyRef && !txtCopyRef.classList.contains('text-emerald-600')) txtCopyRef.textContent = t.copyRef;
-        if (summTitle) summTitle.textContent = t.summaryTitle;
-        if (lblResp) lblResp.textContent = t.lblRespId;
-        if (lblProj) lblProj.textContent = t.lblProjName;
-        if (lblCat) lblCat.textContent = t.lblCatSummary;
-        if (lblAttach) lblAttach.textContent = t.lblAttachName;
-        if (btnSavePdf) btnSavePdf.textContent = t.btnSavePdf;
-        if (btnDownloadJson) btnDownloadJson.textContent = t.btnDownloadJson;
-        if (btnFillOther) btnFillOther.textContent = t.btnFillOther;
-        if (btnGotoComp) btnGotoComp.textContent = t.btnGotoComplaint;
-        if (btnBackHome) btnBackHome.textContent = t.btnBackHome;
+        // Layar Sukses & Komponen Konfirmasi dikelola terpusat oleh confirmation-handler.js & config/kawan_confirmation.php
 
         // SMAP Card & Marquee (kedua segmen loop)
         document.querySelectorAll('.smap-marquee-title').forEach(el => { el.textContent = t.smapTitle; });
@@ -1621,6 +1593,8 @@
                 referenceNumber: payload.reference_no,
                 respondentName: payload.respondent_id,
                 organization: payload.project_name,
+                surveySource: payload.survey_source,
+                isGeneral: payload.survey_source === 'general' || payload.project_code === 'GENERAL',
                 categoryId: payload.category_id,
                 indicatorCount: indCount,
                 serviceCategory: `${payload.category_id ? payload.category_id + '. ' : ''}${payload.category_name}`,
@@ -1707,6 +1681,8 @@
         if (successContainer) successContainer.classList.add('hidden');
         if (step2) step2.classList.add('hidden');
         if (step1) step1.classList.remove('hidden');
+
+        window.dispatchEvent(new CustomEvent('lrs:confirmation-reset', { detail: { mode: 'survey' } }));
 
         window.removeSurveyFile();
 

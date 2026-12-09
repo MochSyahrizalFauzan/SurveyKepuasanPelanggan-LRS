@@ -393,10 +393,10 @@
         </div>
 
         {{-- =========================================================================
-             LANGKAH 3: TAMPILAN SUKSES & KONFIRMASI ("TERIMA KASIH")
+             LANGKAH 3: TAMPILAN SUKSES & KONFIRMASI ("KAWAN LRS")
              Modular Blade Component: Mendengarkan event 'lrs:survey-submitted'
              ========================================================================= --}}
-        <x-clients.survey.confirmation />
+        <x-confirmation.survey />
 
     </div>
 </div>

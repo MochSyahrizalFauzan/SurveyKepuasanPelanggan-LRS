@@ -132,6 +132,7 @@
     {{-- Script Rate Limiting, Pelacakan QR & Utama Prototipe Klien --}}
     <script src="{{ asset('js/rate-limiter.js') }}"></script>
     <script src="{{ asset('js/qr-tracker.js') }}"></script>
+    <script src="{{ asset('js/confirmation-handler.js') }}"></script>
     <script src="{{ asset('js/portal.js') }}"></script>
 
     {{-- Handler Navigasi Admin dari Halaman Klien --}}

@@ -2,135 +2,126 @@
 
 namespace Tests\Feature;
 
+use App\Support\ConfirmationDateTime;
+use Carbon\Carbon;
 use Tests\TestCase;
 
 class SurveyConfirmationTest extends TestCase
 {
-    /**
-     * Test bahwa komponen utama konfirmasi Blade dirender di halaman formulir portal survei.
-     */
-    public function test_confirmation_component_is_rendered_on_survey_portal(): void
+    public function test_confirmation_component_directory_contains_only_clean_modular_files(): void
     {
-        $response = $this->get(route('survey.index'));
+        $files = collect(glob(resource_path('views/components/confirmation/*.blade.php')) ?: [])
+            ->map(static fn (string $path): string => basename($path))
+            ->sort()
+            ->values()
+            ->all();
+
+        $this->assertSame([
+            'actions.blade.php',
+            'card.blade.php',
+            'complaint.blade.php',
+            'icon.blade.php',
+            'notice.blade.php',
+            'smap-banner.blade.php',
+            'summary.blade.php',
+            'survey.blade.php',
+        ], $files);
+    }
+
+    public function test_wib_timestamp_helper_formats_indonesian_and_english_dates_correctly(): void
+    {
+        $timestamp = Carbon::create(2026, 12, 8, 11, 26, 0, 'Asia/Jakarta');
+
+        $this->assertSame('08 Desember 2026 • 11.26 WIB', ConfirmationDateTime::formatWib($timestamp, 'id'));
+        $this->assertSame('08 December 2026 • 11:26 WIB', ConfirmationDateTime::formatWib($timestamp, 'en'));
+    }
+
+    public function test_survey_confirmation_component_is_rendered_with_clean_design_and_qr_forwarding(): void
+    {
+        $response = $this->get(route('survey.index', ['qr' => 'QR-2026-002', 'auto_category' => 'B']));
 
         $response->assertStatus(200);
-
-        // Container utama konfirmasi
         $response->assertSee('id="survey-success-container"', false);
-        $response->assertSee('Terima Kasih!');
-        $response->assertSee('id="hero-icon-container"', false);
-        $response->assertSee('id="txt-success-title"', false);
-        $response->assertSee('id="txt-success-msg"', false);
-
-        // Tanda Terima Digital ter-render
-        $response->assertSee('id="receipt-card-container"', false);
-        $response->assertSee('id="btn-copy-ref"', false);
-
-        // Confetti Canvas untuk Skor 5
-        $response->assertSee('id="confirmation-confetti-canvas"', false);
-    }
-
-    /**
-     * Test bahwa sub-komponen Digital Receipt dirender dengan No. Referensi, DL semantic, dan tombol Salin.
-     */
-    public function test_confirmation_receipt_component_contains_print_and_download_actions(): void
-    {
-        $response = $this->get(route('survey.index'));
-
-        $response->assertStatus(200);
-
-        // Receipt Card & 3D Tilt container
-        $response->assertSee('id="receipt-card-container"', false);
-        $response->assertSee('id="txt-summary-title"', false);
-
-        // No. Referensi & Tombol Salin
-        $response->assertSee('id="txt-ref-label"', false);
-        $response->assertSee('id="success-reference-no"', false);
-        $response->assertSee('id="btn-copy-ref"', false);
-        $response->assertSee('id="txt-copy-ref"', false);
-        $response->assertSee('Salin');
-
-        // Semantic <dl>, <dt>, <dd>
-        $response->assertSee('<dl', false);
-        $response->assertSee('id="lbl-resp-id"', false);
-        $response->assertSee('id="success-respondent-id"', false);
-        $response->assertSee('id="lbl-proj-name"', false);
-        $response->assertSee('id="success-project-name"', false);
-        $response->assertSee('id="lbl-cat-summary"', false);
-        $response->assertSee('id="success-category-summary"', false);
-        $response->assertSee('id="lbl-attach-name"', false);
-        $response->assertSee('id="success-attachment-name"', false);
-        $response->assertSee('id="success-submitted-time"', false);
-    }
-
-    /**
-     * Test bahwa sub-komponen Audio Chime dirender dengan Web Audio API Synthesizer dan Visualizer 4 Bar.
-     */
-    public function test_confirmation_audio_component_renders_chime_controls_and_visualizer(): void
-    {
-        $view = $this->blade('<x-survey.confirmation-audio />');
-
-        // Audio Widget
-        $view->assertSee('id="confirmation-audio-widget"', false);
-        $view->assertSee('Chime Konfirmasi');
-
-        // 4 Bar Visualizer
-        $view->assertSee('id="eq-bar-1"', false);
-        $view->assertSee('id="eq-bar-2"', false);
-        $view->assertSee('id="eq-bar-3"', false);
-        $view->assertSee('id="eq-bar-4"', false);
-
-        // Tombol Replay & Mute
-        $view->assertSee('id="btn-replay-chime"', false);
-        $view->assertSee('id="btn-mute-chime"', false);
-        $view->assertSee('id="icon-sound-on"', false);
-        $view->assertSee('id="icon-sound-muted"', false);
-
-        // Sintesis C5 -> G5
-        $view->assertSee('523.25', false);
-        $view->assertSee('783.99', false);
-    }
-
-    /**
-     * Test bahwa sub-komponen SMAP Ticker dirender dengan CSS Marquee murni dan tautan ke lrs.co.id.
-     */
-    public function test_confirmation_smap_ticker_component_renders_modern_marquee_and_smap_link(): void
-    {
-        $response = $this->get(route('survey.index'));
-
-        $response->assertStatus(200);
-
-        // Kartu SMAP ISO 37001
-        $response->assertSee('id="smap-card-title"', false);
-        $response->assertSee('Sistem Manajemen Anti Penyuapan (SMAP) ISO 37001');
-        $response->assertSee('PT Len Railway Systems');
-        $response->assertSee('id="smap-card-desc"', false);
-        $response->assertSee('Prinsip 4 NOs');
-        $response->assertSee('id="smap-card-link"', false);
-        $response->assertSee('https://lrs.co.id/about-us/smap');
-        $response->assertSee('https://lrs.co.id');
-
-        // Pure CSS Marquee Ticker (Tanpa Tag <marquee>)
+        $response->assertSee('data-confirmation-variant="survey"', false);
+        $response->assertSee('max-w-lg', false);
+        $response->assertSee('from-[#2E3192] to-[#D94126]', false);
+        $response->assertSee('Survei Berhasil Terkirim');
+        $response->assertSee('Terima Kasih atas Masukan Anda');
+        $response->assertSee('RINGKASAN SURVEI');
+        $response->assertSee('WAKTU DITERIMA');
+        $response->assertSee('id="confirm-survey-received-at"', false);
+        $response->assertSee('WIB');
+        $response->assertSee('id="confirm-survey-project"', false);
+        $response->assertSee('id="confirm-survey-category"', false);
+        $response->assertSee('Tersimpan');
+        $response->assertSee('Kembali ke Beranda');
+        $response->assertSee('+ Isi Kategori Survei Lain');
+        $response->assertSee('SMAP • ISO 37001');
+        $response->assertSee('Sistem Manajemen Anti Penyuapan');
+        $response->assertSee('Komitmen integritas PT Len Railway Systems');
+        $response->assertSee('Lihat Info');
+        $response->assertSee('href="https://lrs.co.id/about-us/smap"', false);
+        $response->assertSee('rel="noopener noreferrer"', false);
         $response->assertDontSee('<marquee');
-        $response->assertSee('lrs-marquee-track', false);
-        $response->assertSee('group-hover/ticker:[animation-play-state:paused]', false);
-        $response->assertSee('wbs@lrs.co.id');
+
+        // Link Beranda tetap membawa parameter QR tanpa auto_category
+        $expectedHomeHref = htmlspecialchars(route('portal.gateway', ['qr' => 'QR-2026-002']), ENT_QUOTES, 'UTF-8');
+        $response->assertSee('href="'.$expectedHomeHref.'"', false);
     }
 
-    /**
-     * Test bahwa controller script konfirmasi Blade mendengarkan event lrs:survey-submitted.
-     */
-    public function test_confirmation_component_has_event_listener_for_survey_submitted(): void
+    public function test_complaint_confirmation_component_renders_one_way_notice_without_public_tracking(): void
     {
-        $response = $this->get(route('survey.index'));
+        $response = $this->get(route('complaint.create', ['qr' => 'QR-2026-001']));
 
         $response->assertStatus(200);
+        $response->assertSee('id="complaint-success-container"', false);
+        $response->assertSee('data-confirmation-variant="complaint"', false);
+        $response->assertSee('max-w-lg', false);
+        $response->assertSee('from-[#D94126] to-[#2E3192]', false);
+        $response->assertSee('Pengaduan Berhasil Diterima');
+        $response->assertSee('Laporan Anda Telah Kami Terima');
+        $response->assertSee('RINGKASAN PENGADUAN');
+        $response->assertSee('WAKTU DITERIMA');
+        $response->assertSee('PROYEK / UNIT');
+        $response->assertSee('KATEGORI KELUHAN');
+        $response->assertSee('Diterima untuk Peninjauan Internal');
+        $response->assertSee('Kerahasiaan laporan Anda kami jaga sepenuhnya');
+        $response->assertSee('Kembali ke Beranda');
+        $response->assertSee('+ Kirim Keluhan Lain');
+        $response->assertSee('SMAP • ISO 37001');
+        $response->assertSee('Sistem Manajemen Anti Penyuapan');
+        $response->assertSee('href="https://lrs.co.id/about-us/smap"', false);
+        $response->assertDontSee('id="btn-track-created-ticket"', false);
 
-        $response->assertSee('data-mode="survey"', false);
-        $response->assertSee("window.addEventListener('lrs:survey-submitted'", false);
-        $response->assertSee("window.addEventListener('lrs:complaint-submitted'", false);
-        $response->assertSee('launchConfettiScore5', false);
-        $response->assertSee('updateHeroByScore', false);
-        $response->assertSee('hero-score-badge', false);
+        $expectedHomeHref = htmlspecialchars(route('portal.gateway', ['qr' => 'QR-2026-001']), ENT_QUOTES, 'UTF-8');
+        $response->assertSee('href="'.$expectedHomeHref.'"', false);
+    }
+
+    public function test_confirmation_components_support_english_locale_and_locked_category_action_hiding(): void
+    {
+        $surveyEn = $this->get(route('survey.index', ['lang' => 'en']));
+        $surveyEn->assertStatus(200);
+        $surveyEn->assertSee('Survey Successfully Submitted');
+        $surveyEn->assertSee('Thank You for Your Feedback');
+        $surveyEn->assertSee('SURVEY SUMMARY');
+        $surveyEn->assertSee('RECEIVED AT');
+        $surveyEn->assertSee('Back to Home');
+        $surveyEn->assertSee('+ Fill Another Survey Category');
+        $surveyEn->assertSee('ABMS • ISO 37001');
+        $surveyEn->assertSee('Anti-Bribery Management System (SMAP)');
+        $surveyEn->assertSee('PT Len Railway Systems integrity commitment');
+        $surveyEn->assertSee('Learn More');
+
+        $complaintEn = $this->get(route('complaint.create', ['lang' => 'en']));
+        $complaintEn->assertStatus(200);
+        $complaintEn->assertSee('Complaint Successfully Received');
+        $complaintEn->assertSee('Your Report Has Been Received');
+        $complaintEn->assertSee('COMPLAINT SUMMARY');
+        $complaintEn->assertSee('Received for Internal Review');
+        $complaintEn->assertSee('+ Submit Another Complaint');
+        $complaintEn->assertSee('ABMS • ISO 37001');
+
+        $lockedActions = $this->blade('<x-confirmation.actions variant="survey" :locked-category="true" />');
+        $lockedActions->assertSee('hidden', false);
     }
 }

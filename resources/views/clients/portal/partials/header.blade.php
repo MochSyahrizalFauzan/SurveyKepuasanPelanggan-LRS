@@ -1,4 +1,4 @@
-<header class="bg-[#003B73] rounded-2xl p-5 sm:p-6 md:p-8 text-white shadow-xl shadow-[#003B73]/25 relative overflow-hidden border border-white/10">
+<header id="survey-portal-hero-banner" class="bg-[#003B73] rounded-2xl p-5 sm:p-6 md:p-8 text-white shadow-xl shadow-[#003B73]/25 relative overflow-hidden border border-white/10">
 
     {{-- Garis Aksen Tri-Warna Khas Corporate Len (Merah, Emas, Cyan) --}}
     <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#D32F2F] via-[#F59E0B] to-[#38BDF8]"></div>
