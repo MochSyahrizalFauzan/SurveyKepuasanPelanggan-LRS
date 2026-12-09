@@ -6,7 +6,7 @@
     $positionClasses = $fixed ? 'fixed inset-0 -z-10' : 'absolute inset-0 z-0';
 @endphp
 
-<div class="kawan-circuit-canvas pointer-events-none select-none {{ $positionClasses }} overflow-hidden" aria-hidden="true">
+<div {{ $attributes->merge(['class' => "kawan-circuit-canvas pointer-events-none select-none {$positionClasses} overflow-hidden"]) }} aria-hidden="true">
     {{-- Lapisan 1: Blueprint Grid Halus --}}
     <div class="kawan-circuit-grid absolute inset-0"></div>
 

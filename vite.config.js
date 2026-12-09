@@ -11,6 +11,8 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/admin-exceljs.js',
                 'resources/js/admin-import-export.js',
+                'resources/js/rbac/rbacController.js',
+                'resources/js/rbac/loginPageController.js',
             ],
             refresh: true,
             fonts: [

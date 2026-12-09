@@ -85,6 +85,8 @@ function renderBatchHistory() {
                 </div>
             </div>
             <button type="button"
+                    data-permission="import.rollback"
+                    data-permission-mode="disable"
                     data-rollback-batch="${escapeHtml(b.batch_id)}"
                     onclick="window.LrsExcelImport.rollback('${escapeHtml(b.batch_id)}')"
                     class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer">
@@ -92,6 +94,15 @@ function renderBatchHistory() {
             </button>
         </div>
     `).join('');
+
+    if (typeof window !== 'undefined' && window.KawanRbac && typeof window.KawanRbac.can === 'function') {
+        const allowRollback = window.KawanRbac.can('import.rollback');
+        container.querySelectorAll('[data-permission="import.rollback"]').forEach((btn) => {
+            btn.disabled = !allowRollback;
+            btn.classList.toggle('opacity-45', !allowRollback);
+            btn.classList.toggle('cursor-not-allowed', !allowRollback);
+        });
+    }
 }
 
 function renderTabUi() {

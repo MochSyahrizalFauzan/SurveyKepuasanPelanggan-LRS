@@ -37,6 +37,8 @@
                         id="kawan-import-tab-survey"
                         role="tab"
                         aria-selected="true"
+                        data-permission="import.survey"
+                        data-permission-mode="disable"
                         onclick="window.LrsExcelImport && window.LrsExcelImport.switchTab('survey')"
                         class="flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-[#003B73] text-white shadow-xs cursor-pointer">
                     Import Survei
@@ -45,6 +47,8 @@
                         id="kawan-import-tab-complaint"
                         role="tab"
                         aria-selected="false"
+                        data-permission="import.complaint"
+                        data-permission-mode="disable"
                         onclick="window.LrsExcelImport && window.LrsExcelImport.switchTab('complaint')"
                         class="flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 cursor-pointer">
                     Import Keluhan

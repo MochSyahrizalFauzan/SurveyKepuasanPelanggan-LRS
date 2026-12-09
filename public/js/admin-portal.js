@@ -879,6 +879,8 @@
         'qr': 'section-qr',
         'proyek-personel': 'section-projects-personnel',
         'projects': 'section-projects-personnel',
+        'akses-akun': 'section-access',
+        'access': 'section-access',
         'notifikasi': 'section-notifications',
         'notifications': 'section-notifications',
         'pengaturan': 'section-settings',
@@ -893,6 +895,7 @@
             if (targetSectionId === 'section-complaints') return 'keluhan';
             if (targetSectionId === 'section-qr') return 'qr-tautan';
             if (targetSectionId === 'section-projects-personnel') return 'proyek-personel';
+            if (targetSectionId === 'section-access') return 'akses-akun';
             if (targetSectionId === 'section-notifications') return 'notifikasi';
             if (targetSectionId === 'section-settings') return 'pengaturan';
             return 'ringkasan';
@@ -928,6 +931,7 @@
             'keluhan': { title: 'Daftar & Progres Keluhan', subtitle: 'Pencatatan Tiket, Eskalasi Masalah & Rencana Tindak Lanjut' },
             'qr-tautan': { title: 'Generator QR Code & Tautan Survei', subtitle: 'Buat Tautan Langsung & QR Code Per Proyek dan Personel' },
             'proyek-personel': { title: 'Proyek & Personel Pendamping', subtitle: 'Master Data Kontrak Proyek & Personel Pendamping LRS' },
+            'akses-akun': { title: 'Manajemen Akses & Akun', subtitle: 'Pengelolaan Role, Matriks Hak Akses, Override Akun & Audit RBAC' },
             'notifikasi': { title: 'Pengaturan Notifikasi Email', subtitle: 'Daftar Penerima Dinamis Berbasis File JSON Server & Riwayat Pengiriman' },
             'pengaturan': { title: 'Pengaturan & Preferensi Sistem', subtitle: 'Target Mutu Perusahaan, Nada Notifikasi & Simulasi' }
         };

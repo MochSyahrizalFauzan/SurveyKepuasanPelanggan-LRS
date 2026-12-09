@@ -52,17 +52,35 @@ class ResendHttpTransport extends AbstractTransport
             $textBody = trim(preg_replace('/\s+/', ' ', strip_tags($htmlBody)) ?? '');
         }
 
+        $payload = [
+            'from' => $fromHeader,
+            'to' => $toAddresses,
+            'subject' => (string) ($email->getSubject() ?? ''),
+            'html' => $htmlBody,
+            'text' => (string) $textBody,
+        ];
+
+        // Teruskan attachment & gambar inline CID (seperti logo LRS dari $message->embed())
+        $attachments = [];
+        foreach ($email->getAttachments() as $part) {
+            $item = [
+                'filename' => $part->getFilename() ?: 'attachment',
+                'content' => base64_encode($part->getBody()),
+            ];
+            if ($part->hasContentId()) {
+                $item['content_id'] = trim($part->getContentId(), '<>');
+            }
+            $attachments[] = $item;
+        }
+        if ($attachments !== []) {
+            $payload['attachments'] = $attachments;
+        }
+
         $response = Http::withToken($this->apiKey)
             ->acceptJson()
             ->asJson()
             ->timeout($this->timeout)
-            ->post($this->endpoint, [
-                'from' => $fromHeader,
-                'to' => $toAddresses,
-                'subject' => (string) ($email->getSubject() ?? ''),
-                'html' => $htmlBody,
-                'text' => (string) $textBody,
-            ]);
+            ->post($this->endpoint, $payload);
 
         if ($response->failed()) {
             $body = $response->json();

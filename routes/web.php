@@ -54,6 +54,7 @@ Route::delete('/api/qr-links/{code}', [QrLinkController::class, 'destroy'])
 /*
  * Autentikasi Simulasi RBAC & Portal Admin
  */
+Route::redirect('/login', '/admin/login')->name('login');
 Route::get('/admin/login', [AdminAuthController::class, 'login'])
     ->middleware('proto.throttle:30,60')
     ->name('admin.login');

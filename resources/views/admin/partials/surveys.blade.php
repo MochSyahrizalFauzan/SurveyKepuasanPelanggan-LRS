@@ -38,6 +38,8 @@
                         id="tab-btn-surveys-csi"
                         aria-selected="false"
                         aria-controls="panel-surveys-csi"
+                        data-permission="dashboard.view"
+                        data-permission-mode="hide"
                         onclick="switchSurveysSubTab('csi')"
                         class="px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/80 cursor-pointer">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -49,6 +51,8 @@
 
             <button type="button"
                     id="btn-open-report-surveys"
+                    data-permission="export.report"
+                    data-permission-mode="disable"
                     onclick="LrsReportGenerator.openModal({ source: 'surveys' })"
                     class="whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#003B73] hover:bg-[#002B54] text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#003B73]/20 hover:shadow-md active:scale-95 focus:outline-none cursor-pointer">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">

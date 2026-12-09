@@ -1,13 +1,21 @@
 /**
  * KAWAN LRS — Controller Frontend Pengaturan Notifikasi Email (/admin#notifikasi)
- * Berkomunikasi dengan REST API JSON berbasis file server (tanpa database).
+ * Dilengkapi filter, pencarian, dan pagination seragam untuk tabel Penerima & Riwayat Log.
  */
 (function () {
     'use strict';
 
     const API_BASE = '/api/admin/notification-recipients';
     const API_LOGS_CLEAR = '/api/admin/notification-logs';
+
     let cachedRecipients = [];
+    let cachedLogs = [];
+    const paging = {
+        recipientsPage: 1,
+        recipientsPerPage: 10,
+        logsPage: 1,
+        logsPerPage: 10
+    };
 
     function escapeHtml(str) {
         if (str === null || str === undefined) return '';
@@ -48,6 +56,47 @@
         }
     }
 
+    function renderPaginationBar(infoElId, controlsElId, total, page, perPage, unitLabel, onPageFnName) {
+        const infoEl = document.getElementById(infoElId);
+        const ctrlEl = document.getElementById(controlsElId);
+        const totalPages = Math.max(1, Math.ceil(total / perPage));
+        const safePage = Math.min(Math.max(1, page), totalPages);
+        const start = total === 0 ? 0 : (safePage - 1) * perPage + 1;
+        const end = Math.min(total, safePage * perPage);
+
+        if (infoEl) {
+            infoEl.textContent = `Menampilkan ${start}–${end} dari ${total} ${unitLabel}`;
+        }
+        if (!ctrlEl) return safePage;
+
+        if (total === 0) {
+            ctrlEl.innerHTML = '';
+            return safePage;
+        }
+
+        const btnBase = 'px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer';
+        const btnIdle = 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100';
+        const btnActive = 'bg-[#003B73] border-[#003B73] text-white shadow-2xs';
+        const btnDisabled = 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-60';
+
+        let html = `<button type="button" ${safePage <= 1 ? 'disabled' : ''} onclick="window.LrsEmailNotifications.${onPageFnName}(${safePage - 1})" class="${btnBase} ${safePage <= 1 ? btnDisabled : btnIdle}">Sebelumnya</button>`;
+
+        const maxVisible = 5;
+        let pStart = Math.max(1, safePage - Math.floor(maxVisible / 2));
+        let pEnd = Math.min(totalPages, pStart + maxVisible - 1);
+        if (pEnd - pStart + 1 < maxVisible) {
+            pStart = Math.max(1, pEnd - maxVisible + 1);
+        }
+
+        for (let p = pStart; p <= pEnd; p++) {
+            html += `<button type="button" onclick="window.LrsEmailNotifications.${onPageFnName}(${p})" class="${btnBase} ${p === safePage ? btnActive : btnIdle}">${p}</button>`;
+        }
+
+        html += `<button type="button" ${safePage >= totalPages ? 'disabled' : ''} onclick="window.LrsEmailNotifications.${onPageFnName}(${safePage + 1})" class="${btnBase} ${safePage >= totalPages ? btnDisabled : btnIdle}">Berikutnya</button>`;
+        ctrlEl.innerHTML = html;
+        return safePage;
+    }
+
     async function apiFetch(url, options) {
         const opts = options || {};
         const headers = Object.assign({
@@ -86,24 +135,50 @@
                 </button>`;
     }
 
-    function renderRecipients(recipients) {
-        cachedRecipients = Array.isArray(recipients) ? recipients : [];
+    function renderRecipients() {
         const tbody = document.getElementById('notif-recipients-tbody');
         const countEl = document.getElementById('notif-recipients-count');
-        if (countEl) countEl.textContent = String(cachedRecipients.length);
-        if (!tbody) return;
+        const q = String(document.getElementById('notif-recipients-search')?.value || '').trim().toLowerCase();
+        const statusFilter = String(document.getElementById('notif-recipients-filter-status')?.value || 'all');
+        const eventFilter = String(document.getElementById('notif-recipients-filter-event')?.value || 'all');
 
-        if (cachedRecipients.length === 0) {
+        const filtered = cachedRecipients.filter((r) => {
+            if (statusFilter === 'active' && !r.is_active) return false;
+            if (statusFilter === 'inactive' && r.is_active) return false;
+            if (eventFilter !== 'all' && !r[eventFilter]) return false;
+            if (q) {
+                const hay = `${r.name || ''} ${r.email || ''} ${r.notes || ''}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        if (countEl) countEl.textContent = String(filtered.length);
+        paging.recipientsPage = renderPaginationBar(
+            'notif-recipients-pagination-info',
+            'notif-recipients-pagination-controls',
+            filtered.length,
+            paging.recipientsPage,
+            paging.recipientsPerPage,
+            'penerima',
+            'goToRecipientsPage'
+        );
+
+        if (!tbody) return;
+        if (filtered.length === 0) {
             tbody.innerHTML = `
                 <tr>
                     <td colspan="4" class="px-4 py-8 text-center text-slate-400">
-                        Belum ada penerima email terdaftar. Tambahkan email melalui formulir di atas.
+                        Tidak ada penerima email yang cocok dengan filter saat ini.
                     </td>
                 </tr>`;
             return;
         }
 
-        tbody.innerHTML = cachedRecipients.map((r) => {
+        const startIdx = (paging.recipientsPage - 1) * paging.recipientsPerPage;
+        const pageItems = filtered.slice(startIdx, startIdx + paging.recipientsPerPage);
+
+        tbody.innerHTML = pageItems.map((r) => {
             const active = Boolean(r.is_active);
             const rowFade = active ? '' : 'opacity-65 bg-slate-50/50';
             return `
@@ -150,16 +225,40 @@
         }).join('');
     }
 
-    function renderLogs(logs) {
+    function renderLogs() {
         const tbody = document.getElementById('notif-logs-tbody');
-        if (!tbody) return;
-        const list = Array.isArray(logs) ? logs : [];
+        const countEl = document.getElementById('notif-logs-count');
+        const q = String(document.getElementById('notif-logs-search')?.value || '').trim().toLowerCase();
+        const eventFilter = String(document.getElementById('notif-logs-filter-event')?.value || 'all');
+        const statusFilter = String(document.getElementById('notif-logs-filter-status')?.value || 'all');
 
-        if (list.length === 0) {
+        const filtered = cachedLogs.filter((log) => {
+            if (eventFilter !== 'all' && log.event_type !== eventFilter) return false;
+            if (statusFilter !== 'all' && log.status !== statusFilter) return false;
+            if (q) {
+                const hay = `${log.recipient_email || ''} ${log.subject || ''} ${log.payload_summary || ''} ${log.error_message || ''}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        if (countEl) countEl.textContent = String(filtered.length);
+        paging.logsPage = renderPaginationBar(
+            'notif-logs-pagination-info',
+            'notif-logs-pagination-controls',
+            filtered.length,
+            paging.logsPage,
+            paging.logsPerPage,
+            'log',
+            'goToLogsPage'
+        );
+
+        if (!tbody) return;
+        if (filtered.length === 0) {
             tbody.innerHTML = `
                 <tr>
                     <td colspan="5" class="px-4 py-8 text-center text-slate-400">
-                        Belum ada riwayat pengiriman email.
+                        Tidak ada riwayat pengiriman email yang cocok.
                     </td>
                 </tr>`;
             return;
@@ -178,7 +277,10 @@
             return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">Gagal</span>';
         };
 
-        tbody.innerHTML = list.map((log) => `
+        const startIdx = (paging.logsPage - 1) * paging.logsPerPage;
+        const pageItems = filtered.slice(startIdx, startIdx + paging.logsPerPage);
+
+        tbody.innerHTML = pageItems.map((log) => `
             <tr class="hover:bg-slate-50/70">
                 <td class="px-4 py-3 whitespace-nowrap text-slate-600">${escapeHtml(formatWib(log.sent_at))}</td>
                 <td class="px-4 py-3 whitespace-nowrap font-bold text-slate-700">${escapeHtml(eventLabels[log.event_type] || log.event_type)}</td>
@@ -207,11 +309,47 @@
         async load() {
             try {
                 const data = await apiFetch(API_BASE);
-                renderRecipients(data.recipients || []);
-                renderLogs(data.logs || []);
+                cachedRecipients = Array.isArray(data.recipients) ? data.recipients : [];
+                cachedLogs = Array.isArray(data.logs) ? data.logs : [];
+                renderRecipients();
+                renderLogs();
             } catch (err) {
                 toast(`Gagal memuat pengaturan notifikasi: ${err.message}`);
             }
+        },
+
+        onRecipientsFilterChange() {
+            paging.recipientsPage = 1;
+            renderRecipients();
+        },
+
+        onRecipientsPerPageChange() {
+            const val = parseInt(document.getElementById('notif-recipients-per-page')?.value || '10', 10);
+            paging.recipientsPerPage = Number.isFinite(val) && val > 0 ? val : 10;
+            paging.recipientsPage = 1;
+            renderRecipients();
+        },
+
+        goToRecipientsPage(page) {
+            paging.recipientsPage = Math.max(1, parseInt(page, 10) || 1);
+            renderRecipients();
+        },
+
+        onLogsFilterChange() {
+            paging.logsPage = 1;
+            renderLogs();
+        },
+
+        onLogsPerPageChange() {
+            const val = parseInt(document.getElementById('notif-logs-per-page')?.value || '10', 10);
+            paging.logsPerPage = Number.isFinite(val) && val > 0 ? val : 10;
+            paging.logsPage = 1;
+            renderLogs();
+        },
+
+        goToLogsPage(page) {
+            paging.logsPage = Math.max(1, parseInt(page, 10) || 1);
+            renderLogs();
         },
 
         resetForm() {

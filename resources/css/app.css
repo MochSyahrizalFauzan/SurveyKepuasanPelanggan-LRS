@@ -176,6 +176,141 @@
     }
 }
 
+/* =========================================================================
+   KAWAN LRS Admin Login — Animasi Micro-Interaction 60fps (Compositor-Only)
+   ========================================================================= */
+@keyframes kawan-auth-fade-up {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+.kawan-auth-enter {
+    animation: kawan-auth-fade-up 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Kartu Login Tenang dengan Cahaya Berjalan Halus & Bayangan Berlapis Realistis */
+.kawan-auth-card {
+    position: relative;
+    box-shadow:
+        0 1px 1px rgba(15, 23, 42, 0.04),
+        0 4px 8px -2px rgba(15, 23, 42, 0.06),
+        0 14px 26px -6px rgba(15, 23, 42, 0.09),
+        0 28px 54px -14px rgba(46, 49, 146, 0.14),
+        0 44px 80px -24px rgba(15, 23, 42, 0.12);
+    transition: box-shadow 260ms ease-out;
+}
+
+.kawan-auth-card:hover {
+    box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.05),
+        0 6px 12px -3px rgba(15, 23, 42, 0.07),
+        0 18px 32px -8px rgba(15, 23, 42, 0.11),
+        0 34px 64px -16px rgba(46, 49, 146, 0.17),
+        0 50px 90px -26px rgba(15, 23, 42, 0.14);
+}
+
+/* Garis Aksen Atas dengan Kilau Cahaya Berjalan Halus */
+.kawan-light-rail {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(90deg, #2E3192 0%, #0EA5E9 55%, #D94126 100%);
+}
+
+@keyframes kawan-rail-beam {
+    0% {
+        transform: translate3d(-120%, 0, 0);
+        opacity: 0;
+    }
+    15% {
+        opacity: 0.95;
+    }
+    85% {
+        opacity: 0.95;
+    }
+    100% {
+        transform: translate3d(260%, 0, 0);
+        opacity: 0;
+    }
+}
+
+.kawan-light-rail::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 42%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.95) 50%, transparent 100%);
+    animation: kawan-rail-beam 5.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    will-change: transform, opacity;
+}
+
+/* Sapuan Cahaya Sangat Halus Melintasi Permukaan Kartu */
+@keyframes kawan-card-sweep {
+    0% {
+        transform: translate3d(-130%, -30%, 0) rotate(22deg);
+        opacity: 0;
+    }
+    20% {
+        opacity: 0.55;
+    }
+    80% {
+        opacity: 0.55;
+    }
+    100% {
+        transform: translate3d(170%, 30%, 0) rotate(22deg);
+        opacity: 0;
+    }
+}
+
+.kawan-card-light-sweep {
+    pointer-events: none;
+    position: absolute;
+    inset: -40%;
+    width: 55%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(14, 165, 233, 0.045) 35%,
+        rgba(255, 255, 255, 0.45) 50%,
+        rgba(46, 49, 146, 0.04) 65%,
+        transparent 100%
+    );
+    animation: kawan-card-sweep 7.5s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+/* Tombol Submit Korporat Halus */
+.kawan-btn-3d {
+    background: linear-gradient(180deg, #3337a6 0%, #262980 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.20),
+        0 6px 14px -4px rgba(46, 49, 146, 0.36);
+}
+
+.kawan-btn-3d:hover:not(:disabled) {
+    background: linear-gradient(180deg, #3a3eb5 0%, #222573 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        0 8px 18px -4px rgba(46, 49, 146, 0.44);
+}
+
+.kawan-btn-3d:active:not(:disabled) {
+    transform: scale(0.992);
+}
+
+.kawan-input-pulse {
+    border-color: #2E3192 !important;
+    box-shadow: 0 0 0 4px rgba(46, 49, 146, 0.14);
+    transition: border-color 300ms ease-out, box-shadow 300ms ease-out;
+}
+
 /* Hormati preferensi pengurangan gerak sistem pengguna */
 @media (prefers-reduced-motion: reduce) {
     .kawan-orb-1,
@@ -193,7 +328,10 @@
     .kawan-pcb-pulse-1,
     .kawan-pcb-pulse-2,
     .kawan-pcb-pulse-3,
-    .kawan-ic-core {
+    .kawan-ic-core,
+    .kawan-auth-enter,
+    .kawan-light-rail::after,
+    .kawan-card-light-sweep {
         animation: none !important;
     }
 }

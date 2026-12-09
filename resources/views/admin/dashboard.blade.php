@@ -3,6 +3,29 @@
 @section('title', 'Ringkasan Kepuasan & Layanan · PT Len Railway Systems')
 
 @push('styles')
+{{-- Early-Guard Anti-FOUC: Cek sesi RBAC localStorage sebelum <body> dirender --}}
+<script>
+    (function () {
+        try {
+            var rawSess = localStorage.getItem('kawan_rbac_session');
+            var rawUsers = localStorage.getItem('kawan_rbac_users');
+            var valid = false;
+            if (rawSess && rawUsers) {
+                var sess = JSON.parse(rawSess);
+                var users = JSON.parse(rawUsers);
+                if (sess && sess.user_id && Array.isArray(users)) {
+                    valid = users.some(function (u) { return u && u.id === sess.user_id && u.is_active; });
+                }
+            }
+            if (!valid) {
+                document.documentElement.style.visibility = 'hidden';
+                var hash = window.location.hash || '';
+                var target = '/admin/login' + (hash ? '?redirect=' + encodeURIComponent(hash) : '');
+                window.location.replace(target);
+            }
+        } catch (_) {}
+    })();
+</script>
 <style>
     /* =========================================================================
        ADMIN SIDEBAR & FOCUS MODE TRANSITIONS
@@ -198,7 +221,20 @@
                 </div>
             </div>
 
-            {{-- Tab 6: Notifikasi Email --}}
+            {{-- Tab 6: Manajemen Akses & Akun (RBAC) --}}
+            <button type="button"
+                    id="tab-btn-akses-akun"
+                    data-tab-name="akses-akun"
+                    data-permission="user.manage,role.manage,audit.view"
+                    data-permission-mode="hide"
+                    onclick="switchAdminSection('akses-akun'); onSidebarNavClick();"
+                    title="Manajemen Akses, Role & Akun Admin"
+                    class="admin-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 flex items-center gap-3 cursor-pointer group text-left">
+                <x-ri-shield-keyhole-line class="w-5 h-5 shrink-0" />
+                <span class="sidebar-nav-text whitespace-nowrap overflow-hidden transition-all duration-200">Manajemen Akses</span>
+            </button>
+
+            {{-- Tab 7: Notifikasi Email --}}
             <button type="button"
                     id="tab-btn-notifikasi"
                     data-tab-name="notifikasi"
@@ -296,8 +332,9 @@
                     </div>
                 </div>
 
-                {{-- Kanan: Notifikasi --}}
+                {{-- Kanan: Info Akun RBAC Prototipe & Notifikasi --}}
                 <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+
                     {{-- Ikon Lonceng Notifikasi & Dropdown Antar-Tab --}}
                     <div class="relative" id="notification-bell-wrapper">
                         <button type="button"
@@ -407,11 +444,25 @@
             {{-- Section 5: Kelola Proyek & Personel Pendamping LRS --}}
             @include('admin.partials.projects-personnel')
 
-            {{-- Section 6: Pengaturan Notifikasi Email Dinamis (File JSON Server) --}}
+            {{-- Section 6: Manajemen Akses & Akun (RBAC Dinamis) --}}
+            <x-rbac.access-panel />
+
+            {{-- Section 7: Pengaturan Notifikasi Email Dinamis (File JSON Server) --}}
             <x-notification.panel />
 
-            {{-- Section 7: Pengaturan & Preferensi Sistem --}}
+            {{-- Section 8: Pengaturan & Preferensi Sistem --}}
             @include('admin.partials.settings')
+
+            {{-- Fallback Panel Akses Dibatasi --}}
+            <div id="kawan-rbac-access-denied" class="hidden bg-white rounded-2xl border border-rose-200 p-8 text-center space-y-2 shadow-2xs">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <x-ri-lock-2-line class="w-6 h-6" />
+                </div>
+                <h2 class="text-base font-extrabold text-slate-800">Akses Dibatasi</h2>
+                <p class="text-xs text-slate-500 max-w-md mx-auto">
+                    Akun Anda tidak memiliki izin untuk membuka halaman ini. Hubungi Super Admin untuk menyesuaikan role atau override hak akses.
+                </p>
+            </div>
         </main>
     </div>
 
@@ -438,6 +489,11 @@
 {{-- Modal Import Excel Terpisah (Survei & Keluhan) --}}
 <x-import.modal />
 
+{{-- Komponen Modal Manajemen User/Override/Role RBAC Dinamis --}}
+<x-rbac.user-modal />
+<x-rbac.user-override-modal />
+<x-rbac.role-modal />
+
 {{-- Kontainer Toast Popup Melayang Real-Time di Pojok Kanan Bawah --}}
 <div id="admin-toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2.5 max-w-sm pointer-events-none w-full sm:w-auto px-4 sm:px-0"></div>
 
@@ -450,22 +506,15 @@
     {{-- QRCode.js CDN untuk Pembuatan QR Code Tautan Survei --}}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
  
-    {{-- Script ExcelJS & Import/Export Modular via Vite Bundle (khusus Portal Admin; xlsx lazy-loaded) --}}
+    {{-- Script ExcelJS, Import/Export, & RBAC Dinamis via Vite Bundle (khusus Portal Admin) --}}
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
-        @vite(['resources/js/admin-exceljs.js', 'resources/js/admin-import-export.js'])
+        @vite(['resources/js/admin-exceljs.js', 'resources/js/admin-import-export.js', 'resources/js/rbac/rbacController.js'])
     @endif
 
-    {{-- Script Modular Seeder Demo, Rate Limiter, Global Audit Log, Auth RBAC, Notification Center, Perhitungan CSI, Generator Laporan, Editor Metadata & Interaktivitas Admin --}}
+    {{-- Script Modular Seeder Demo, Rate Limiter, Global Audit Log, Notification Center, Perhitungan CSI, Generator Laporan, Editor Metadata & Interaktivitas Admin --}}
     <script src="{{ asset('js/admin/demo-seeder.js') }}"></script>
     <script src="{{ asset('js/rate-limiter.js') }}"></script>
     <script src="{{ asset('js/admin/audit-log.js') }}"></script>
-    <script src="{{ asset('js/auth-rbac.js') }}"></script>
-    <script>
-        if (window.LrsAuth && window.LrsAuth.requireAuth()) {
-            window.LrsAuth.renderAdminUserProfileUi();
-            window.LrsAuth.applyPermissions();
-        }
-    </script>
     <script src="{{ asset('js/qr-tracker.js') }}"></script>
     <script src="{{ asset('js/admin/notification-center.js') }}"></script>
     <script src="{{ asset('js/admin/email-notifications.js') }}"></script>

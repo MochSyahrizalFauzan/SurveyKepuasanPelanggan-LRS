@@ -50,7 +50,7 @@ class NotificationSettingController extends Controller
                 'from_address' => (string) config('mail.from.address', ''),
             ],
             'recipients' => $this->recipientManager->listRecipients(),
-            'logs' => $this->repository->getLogs(20),
+            'logs' => $this->repository->getLogs(),
         ]);
     }
 

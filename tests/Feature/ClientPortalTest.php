@@ -87,7 +87,6 @@ class ClientPortalTest extends TestCase
 
         foreach ([
             route('admin.dashboard'),
-            route('admin.login'),
             route('admin.forgot-password'),
         ] as $adminUrl) {
             $response = $this->get($adminUrl);
@@ -95,5 +94,10 @@ class ClientPortalTest extends TestCase
             $response->assertDontSee('kawan-circuit-canvas', false);
             $response->assertDontSee('kawan-surge-primary', false);
         }
+
+        // Halaman /admin/login secara khusus menggunakan ulang <x-kawan-ambient-bg />
+        $loginResponse = $this->get(route('admin.login'));
+        $loginResponse->assertStatus(200);
+        $loginResponse->assertSee('kawan-circuit-canvas', false);
     }
 }
