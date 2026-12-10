@@ -31,8 +31,8 @@
     "file": "assets/preload-helper-odF-skvc.js",
     "name": "preload-helper"
   },
-  "_rbacService-saCe7uTL.js": {
-    "file": "assets/rbacService-saCe7uTL.js",
+  "_rbacService-DyhKKn5w.js": {
+    "file": "assets/rbacService-DyhKKn5w.js",
     "name": "rbacService"
   },
   "node_modules/canvg/lib/index.es.js": {
@@ -66,7 +66,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-BuJcZK2O.css",
+    "file": "assets/app-BYCKsT4p.css",
     "name": "app",
     "names": [
       "app.css"
@@ -107,21 +107,21 @@
     "isEntry": true
   },
   "resources/js/rbac/loginPageController.js": {
-    "file": "assets/loginPageController-BJm0UbRV.js",
+    "file": "assets/loginPageController-C0dT370R.js",
     "name": "loginPageController",
     "src": "resources/js/rbac/loginPageController.js",
     "isEntry": true,
     "imports": [
-      "_rbacService-saCe7uTL.js"
+      "_rbacService-DyhKKn5w.js"
     ]
   },
   "resources/js/rbac/rbacController.js": {
-    "file": "assets/rbacController-B_tDaLcY.js",
+    "file": "assets/rbacController-Cm3RcGox.js",
     "name": "rbacController",
     "src": "resources/js/rbac/rbacController.js",
     "isEntry": true,
     "imports": [
-      "_rbacService-saCe7uTL.js"
+      "_rbacService-DyhKKn5w.js"
     ]
   }
 }

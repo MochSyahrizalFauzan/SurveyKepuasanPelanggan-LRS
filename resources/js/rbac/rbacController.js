@@ -874,13 +874,36 @@ const KawanRbac = {
 if (typeof window !== 'undefined') {
     window.KawanRbac = KawanRbac;
 
-    // Compatibility bridge untuk caller lama window.LrsAuth di admin-portal.js
+    // Compatibility bridge lengkap untuk caller lama window.LrsAuth di admin-portal.js & modul lainnya
     window.LrsAuth = Object.assign(window.LrsAuth || {}, {
         requireAuth: () => getActiveContext().authenticated,
         can: (perm) => hasPermission(perm),
+        assertPermission: (perm, customMsg) => {
+            if (hasPermission(perm)) return true;
+            toast(customMsg || `Akses dibatasi: akun Anda tidak memiliki izin (${perm}).`);
+            return false;
+        },
+        getCurrentUser: () => {
+            const ctx = getActiveContext();
+            if (!ctx.authenticated || !ctx.user) return null;
+            return {
+                id: ctx.user.id,
+                name: ctx.user.name,
+                email: ctx.user.email,
+                role: ctx.role?.id || ctx.user.role_id,
+                role_name: ctx.role?.name || '-',
+                is_super_admin: Boolean(ctx.role?.is_super_admin),
+            };
+        },
         logout: () => KawanRbac.logout(),
-        applyPermissions: () => refreshAll(),
-        renderAdminUserProfileUi: () => refreshAll(),
+        applyPermissions: () => {
+            const ctx = getActiveContext();
+            applyDomPermissions(ctx);
+        },
+        renderAdminUserProfileUi: () => {
+            const ctx = getActiveContext();
+            renderHeaderAndSidebarProfile(ctx);
+        },
     });
 
     const boot = () => {

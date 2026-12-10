@@ -102,6 +102,7 @@ export const ALL_PERMISSION_KEYS = PERMISSION_MODULES.flatMap((m) => m.permissio
 export const PERMISSION_ALIASES = {
     'surveys.view': 'survey.view',
     'surveys.edit': 'import.survey',
+    'surveys.edit_metadata': 'survey.delete',
     'surveys.delete': 'survey.delete',
     'complaints.view': 'complaint.view',
     'complaints.manage': 'complaint.manage',
@@ -110,8 +111,11 @@ export const PERMISSION_ALIASES = {
     'projects.view': 'qr.view',
     'projects.manage': 'qr.manage',
     'qr.create': 'qr.manage',
+    'qr.delete': 'qr.manage',
+    'qr.revoke': 'qr.manage',
     'reports.export': 'export.report',
     'settings.manage': 'role.manage',
+    'settings.demo_reset': 'role.manage',
 };
 
 /**
