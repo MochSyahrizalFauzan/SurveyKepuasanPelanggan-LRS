@@ -35,7 +35,7 @@ export const EXPORT_MONTH_FULL = [
 ];
 
 /**
- * 58 Kolom Baku Sheet 'Data Survei' (4 kolom sistem + 54 kolom baku round-trip compatible)
+ * 57 Kolom Baku Sheet 'Data Survei' (4 kolom sistem + 53 kolom baku round-trip compatible)
  */
 export const EXPORT_SURVEY_COLUMNS = [
     'ID_Survei',
@@ -46,7 +46,7 @@ export const EXPORT_SURVEY_COLUMNS = [
 ];
 
 /**
- * 21 Kolom Baku Sheet 'Data Keluhan' (4 kolom sistem + 17 kolom baku round-trip compatible)
+ * 18 Kolom Baku Sheet 'Data Keluhan' (4 kolom sistem + 14 kolom baku round-trip compatible)
  */
 export const EXPORT_COMPLAINT_COLUMNS = [
     'ID_Keluhan',

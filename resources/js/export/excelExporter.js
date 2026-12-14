@@ -365,24 +365,23 @@ export async function buildCombinedExcelWorkbook(options = {}) {
             Tahun: dt.year || '',
             Bulan: dt.monthName || '',
             Sumber_Data: s.source === 'excel_import' ? `excel_import (${s.import_batch_id || ''})` : 'form_portal',
-            Tanggal_Survei: dt.date,
-            Waktu_WIB: dt.time,
-            Kode_QR: s.qr_code || (s.survey_source === 'general' ? 'QR-GENERAL' : ''),
-            Kode_Proyek: s.project_code || '',
-            Nama_Proyek: s.project_name || '',
-            Nama_Responden: s.client_name || '',
+            'Tanggal Survei': dt.date,
+            'Nama Responden': s.client_name || '',
             Instansi: s.client_company || '',
+            Proyek: s.project_name || '',
+            Kategori: String(s.category_id || '').toUpperCase(),
+            'Kode Proyek': s.project_code || '',
             Bagian: s.client_department || '',
             Jabatan: s.client_position || s.client_role || '',
-            Kategori_Survei: String(s.category_id || '').toUpperCase(),
-            Alasan_Skor_Rendah: lowReasons.join('; '),
-            Saran_Masukan: s.general_notes || '',
+            'Personel Pendamping': s.accompanying_personnel || '',
+            'Alasan Skor < 4': lowReasons.join('; '),
+            'Saran / Masukan': s.general_notes || '',
         };
 
         ALL_INDICATOR_CODES.forEach((code) => {
             const a = answerByCode[code];
-            rowMap[`Kpt_${code}`] = a && a.kepentingan ? a.kepentingan : '';
-            rowMap[`Kps_${code}`] = a && a.kepuasan ? a.kepuasan : '';
+            rowMap[`Kpt ${code}`] = a && a.kepentingan ? a.kepentingan : '';
+            rowMap[`Kps ${code}`] = a && a.kepuasan ? a.kepuasan : '';
         });
 
         surveyAoa.push(EXPORT_SURVEY_COLUMNS.map((col) => (rowMap[col] !== undefined ? rowMap[col] : '')));
@@ -399,23 +398,20 @@ export async function buildCombinedExcelWorkbook(options = {}) {
             Tahun: dt.year || '',
             Bulan: dt.monthName || '',
             Sumber_Data: c.source === 'excel_import' ? `excel_import (${c.import_batch_id || ''})` : 'form_portal',
-            Tanggal_Keluhan: dt.date,
-            Waktu_WIB: dt.time,
-            Kode_QR: c.qr_code || '',
-            Kode_Proyek: c.project_code || '',
-            Nama_Proyek: c.project_name || '',
-            Nama_Pelapor: c.reporter_name || c.client_name || '',
-            Instansi_Pelapor: c.reporter_company || '',
-            Kontak_Pelapor: c.reporter_contact || '',
-            Jenis_Keluhan: c.jenis_keluhan || c.category || 'Teknis',
-            Uraian_Keluhan: c.description || c.title || '',
-            Pimpinan_Proyek: c.pimpinan_proyek || '',
-            Site_Manager: c.site_manager || '',
-            Analisa_Penyebab: c.rca || c.root_cause || '',
-            Tindakan_Koreksi: c.capa || c.action_taken || '',
-            Tindakan_Pencegahan: c.preventive_action || c.tindakan_pencegahan || '',
+            'Tanggal Keluhan': dt.date,
+            'Kode Proyek': c.project_code || '',
+            'Nama Proyek': c.project_name || '',
+            'Jenis Keluhan': c.jenis_keluhan || c.category || 'Teknis',
+            'Uraian Keluhan': c.description || c.title || '',
+            'Status Keluhan': c.status || 'Open',
+            Urgensi: c.urgency || 'Sedang',
             PIC: c.pic || c.pic_name || '',
-            Status_Keluhan: mapInternalStatusToExcel(c.status),
+            'Pimpinan Proyek': c.pimpinan_proyek || '',
+            'Site Manager': c.site_manager || '',
+            'Admin Proyek': c.admin_proyek || '',
+            'Analisa Penyebab (RCA)': c.rca || c.root_cause || '',
+            'Tindakan Koreksi': c.capa || c.action_taken || '',
+            'Tindakan Pencegahan (CAPA)': c.preventive_action || c.tindakan_pencegahan || '',
         };
         complaintAoa.push(EXPORT_COMPLAINT_COLUMNS.map((col) => (rowMap[col] !== undefined ? rowMap[col] : '')));
     });

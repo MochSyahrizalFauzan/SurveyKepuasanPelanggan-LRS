@@ -29,7 +29,7 @@
                 Tarik &amp; lepas file Excel Survei di sini
             </p>
             <p id="kawan-import-dropzone-hint" class="text-xs text-slate-500 leading-relaxed">
-                Mendukung Template Resmi (Data_Survei), File Rekap Multi-Sheet LRS (All + tab proyek), &amp; File Export Sistem (.xlsx/.xls/.csv)
+                Mendukung Template Resmi (sheet &ldquo;Import Survei&rdquo;), File Rekap Multi-Sheet LRS (All + tab proyek), &amp; File Export Sistem (.xlsx/.xls/.csv)
             </p>
         </div>
         <span class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-2xs">

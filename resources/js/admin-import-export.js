@@ -199,9 +199,59 @@ function renderPreview() {
 
     if (statBreakdown) {
         if (state.activeTab === 'survey') {
-            statBreakdown.textContent = `A: ${res.breakdown.A} · B: ${res.breakdown.B} · C: ${res.breakdown.C}`;
+            const splitSuffix = (res.splitRowCount || 0) > 0
+                ? ` — termasuk ${res.splitRowCount} baris dipecah otomatis`
+                : '';
+            statBreakdown.textContent = `${res.validRecords.length} record (A: ${res.breakdown.A} · B: ${res.breakdown.B} · C: ${res.breakdown.C})${splitSuffix}`;
         } else {
-            statBreakdown.textContent = `OPEN: ${res.breakdown.OPEN} · PROG: ${res.breakdown['IN PROGRESS']} · CLOSE: ${res.breakdown.CLOSE}`;
+            statBreakdown.textContent = `Open: ${res.breakdown.Open ?? res.breakdown.OPEN} · In Progress: ${res.breakdown['In Progress'] ?? res.breakdown['IN PROGRESS']} · Resolved: ${res.breakdown.Resolved ?? res.breakdown.CLOSE}`;
+        }
+    }
+
+    // Panel Penyesuaian Otomatis Diterapkan (Expandable)
+    const adjustmentsEl = document.getElementById('kawan-import-adjustments');
+    if (adjustmentsEl) {
+        const adjList = Array.isArray(res.adjustments) ? res.adjustments : [];
+        if (adjList.length === 0) {
+            adjustmentsEl.classList.add('hidden');
+            adjustmentsEl.innerHTML = '';
+        } else {
+            const hasWarningAdj = adjList.some((a) => a.severity === 'warning');
+            const boxTone = hasWarningAdj
+                ? 'bg-amber-50/80 border-amber-200 text-amber-900'
+                : 'bg-sky-50/80 border-sky-200 text-sky-900';
+            const badgeTone = hasWarningAdj
+                ? 'bg-amber-100 text-amber-800 border-amber-300'
+                : 'bg-sky-100 text-sky-800 border-sky-300';
+
+            const itemsHtml = adjList.map((adj) => {
+                const dotColor = adj.severity === 'warning' ? 'bg-amber-500' : 'bg-sky-500';
+                const detailsHtml = Array.isArray(adj.details) && adj.details.length > 0
+                    ? `<ul class="mt-1 pl-4 list-disc text-[11px] opacity-80 space-y-0.5">${adj.details.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}</ul>`
+                    : '';
+                return `
+                    <li class="flex items-start gap-2">
+                        <span class="w-1.5 h-1.5 rounded-full ${dotColor} mt-1.5 shrink-0"></span>
+                        <div class="min-w-0">
+                            <span>${escapeHtml(adj.label)}</span>
+                            ${detailsHtml}
+                        </div>
+                    </li>`;
+            }).join('');
+
+            adjustmentsEl.classList.remove('hidden');
+            adjustmentsEl.innerHTML = `
+                <details class="rounded-xl border ${boxTone} p-3 text-xs group" open>
+                    <summary class="flex items-center justify-between gap-2 font-extrabold cursor-pointer select-none list-none">
+                        <span class="flex items-center gap-2">
+                            <span>Penyesuaian Otomatis Diterapkan</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeTone}">${adjList.length} item</span>
+                        </span>
+                        <span class="text-[11px] font-semibold opacity-75 group-open:hidden">Tampilkan detail ▾</span>
+                        <span class="text-[11px] font-semibold opacity-75 hidden group-open:inline">Sembunyikan ▴</span>
+                    </summary>
+                    <ul class="mt-2.5 pt-2.5 border-t border-current/15 space-y-1.5">${itemsHtml}</ul>
+                </details>`;
         }
     }
 
@@ -218,7 +268,7 @@ function renderPreview() {
                     ${res.errors.length > 6 ? `<div class="text-[11px] text-rose-600">+ ${res.errors.length - 6} error lainnya</div>` : ''}
                 </div>`;
         }
-        if (res.warnings.length > 0) {
+        if (state.activeTab !== 'survey' && res.warnings.length > 0) {
             html += `
                 <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
                     <span class="font-bold">Peringatan (${res.warnings.length}):</span>
@@ -268,7 +318,7 @@ function renderPreview() {
                         <td class="px-3 py-2 font-semibold">${escapeHtml(r.project_name)}</td>
                         <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.jenis_keluhan || r.category)}</td>
                         <td class="px-3 py-2 max-w-xs truncate">${escapeHtml(r.description)}</td>
-                        <td class="px-3 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">${escapeHtml(r.status_excel)}</span></td>
+                        <td class="px-3 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">${escapeHtml(r.status || r.status_excel)}</span></td>
                     </tr>`).join('')
                 : '<tr><td colspan="5" class="px-3 py-4 text-center text-xs text-slate-400">Tidak ada baris valid untuk ditampilkan.</td></tr>';
         }

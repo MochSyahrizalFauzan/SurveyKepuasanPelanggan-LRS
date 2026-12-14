@@ -22,13 +22,13 @@
     {{-- 4 Kartu Ringkasan Validasi --}}
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div class="rounded-xl border border-slate-200 bg-white p-3">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Baris</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Baris Sumber</div>
             <div id="kawan-import-stat-total" class="text-xl font-black text-slate-800 mt-0.5 tabular-nums">0</div>
         </div>
         <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Valid Siap Impor</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Siap Impor</div>
             <div id="kawan-import-stat-valid" class="text-xl font-black text-emerald-700 mt-0.5 tabular-nums">0</div>
-            <div id="kawan-import-stat-breakdown" class="text-[10px] font-bold text-emerald-700/80 mt-0.5"></div>
+            <div id="kawan-import-stat-breakdown" class="text-[10px] font-bold text-emerald-700/80 mt-0.5 leading-snug"></div>
         </div>
         <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
             <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Duplikat Dilewati</div>
@@ -39,6 +39,9 @@
             <div id="kawan-import-stat-err" class="text-xl font-black text-rose-700 mt-0.5 tabular-nums">0</div>
         </div>
     </div>
+
+    {{-- Blok Penyesuaian Otomatis Diterapkan (Expandable) --}}
+    <div id="kawan-import-adjustments" class="hidden"></div>
 
     {{-- Daftar Error / Warning --}}
     <div id="kawan-import-alerts" class="space-y-2"></div>

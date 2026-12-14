@@ -18,7 +18,9 @@ class ExcelImportExportTest extends TestCase
         $response->assertSee('kawan-import-tab-survey', false);
         $response->assertSee('kawan-import-tab-complaint', false);
         $response->assertSee('kawan-import-dropzone', false);
+        $response->assertSee('kawan-import-adjustments', false);
         $response->assertSee('kawan-import-batch-list', false);
+        $response->assertSee('Total Baris Sumber');
         $response->assertSee('Import Excel');
     }
 

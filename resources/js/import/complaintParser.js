@@ -1,7 +1,7 @@
 /**
  * KAWAN LRS — Parser & Validator Khusus Tab Import Keluhan
  * Mendukung 3 format otomatis:
- *  A. Template Resmi (sheet: Data_Keluhan, 17 kolom baku)
+ *  A. Template Resmi (sheet: "Import Keluhan", header Baris 1)
  *  B. File Rekap Multi-Sheet Lama LRS (HANYA membaca sheet 'Keluhan', 14 kolom)
  *  C. File Export Gabungan Sistem (HANYA membaca sheet 'Data Keluhan', round-trip compatible)
  */
@@ -22,17 +22,23 @@ function cleanStr(val) {
     return String(val).trim();
 }
 
-export function normalizeComplaintType(raw) {
-    const val = cleanStr(raw).toLowerCase();
-    if (!val) return 'Teknis';
-    if (val.includes('non') || val.includes('admin') || val.includes('layanan') || val.includes('komunikasi')) {
+export function normalizeComplaintType(raw, strict = false) {
+    const val = cleanStr(raw).toLowerCase().replace(/[\s\-_]+/g, ' ');
+    if (!val) return strict ? null : 'Teknis';
+    if (val === 'non teknis' || val === 'nonteknis' || (!strict && (val.includes('non') || val.includes('admin') || val.includes('layanan') || val.includes('komunikasi')))) {
         return 'Non Teknis';
     }
-    return 'Teknis';
+    if (val === 'teknis' || !strict) {
+        return 'Teknis';
+    }
+    return null;
 }
 
-export function normalizeComplaintStatus(raw) {
-    const val = cleanStr(raw).toLowerCase().replace(/\s+/g, ' ');
+export function normalizeComplaintStatus(raw, strict = false) {
+    const val = cleanStr(raw).toLowerCase().replace(/[\s\-_]+/g, ' ');
+    if (!val) {
+        return strict ? null : COMPLAINT_STATUS_MAP.open;
+    }
     if (COMPLAINT_STATUS_MAP[val]) {
         return COMPLAINT_STATUS_MAP[val];
     }
@@ -42,7 +48,20 @@ export function normalizeComplaintStatus(raw) {
     if (val.includes('prog') || val.includes('proses')) {
         return COMPLAINT_STATUS_MAP['in progress'];
     }
-    return COMPLAINT_STATUS_MAP.open;
+    if (val === 'open' || val.includes('baru')) {
+        return COMPLAINT_STATUS_MAP.open;
+    }
+    return strict ? null : COMPLAINT_STATUS_MAP.open;
+}
+
+export function normalizeComplaintUrgency(raw) {
+    const val = cleanStr(raw).toLowerCase();
+    if (!val) return 'Sedang';
+    if (val.includes('kritis') || val.includes('critical')) return 'Kritis';
+    if (val.includes('tinggi') || val.includes('high')) return 'Tinggi';
+    if (val.includes('rendah') || val.includes('low')) return 'Rendah';
+    if (val.includes('sedang') || val.includes('medium') || val.includes('normal')) return 'Sedang';
+    return cleanStr(raw);
 }
 
 /**
@@ -101,10 +120,10 @@ export function parseComplaintWorkbook(XLSX, workbook, options = {}) {
             detection,
             totalSourceRows: 0,
             validRecords: [],
-            breakdown: { OPEN: 0, 'IN PROGRESS': 0, CLOSE: 0 },
+            breakdown: { Open: 0, 'In Progress': 0, Resolved: 0, OPEN: 0, 'IN PROGRESS': 0, CLOSE: 0 },
             skippedDuplicates: [],
             warnings: [],
-            errors: [{ row: 0, reason: 'Tidak ditemukan sheet data keluhan (Data_Keluhan / Keluhan / Data Keluhan).' }],
+            errors: [{ row: 0, reason: 'Tidak ditemukan sheet data keluhan ("Import Keluhan" / "Keluhan" / "Data Keluhan").' }],
         };
     }
 
@@ -126,6 +145,7 @@ export function parseComplaintWorkbook(XLSX, workbook, options = {}) {
     const normHeaders = (aoa[headerIdx] || []).map(normalizeHeaderKey);
     const findCol = (aliases) => normHeaders.findIndex((h) => aliases.includes(h));
 
+    const isLegacy = detection.format === 'legacy_lrs';
     const colIdx = {
         tanggal: findCol(COMPLAINT_HEADER_ALIASES.tanggal),
         waktu: findCol(COMPLAINT_HEADER_ALIASES.waktu),
@@ -138,6 +158,7 @@ export function parseComplaintWorkbook(XLSX, workbook, options = {}) {
         kontak_pelapor: findCol(COMPLAINT_HEADER_ALIASES.kontak_pelapor),
         jenis_keluhan: findCol(COMPLAINT_HEADER_ALIASES.jenis_keluhan),
         uraian_keluhan: findCol(COMPLAINT_HEADER_ALIASES.uraian_keluhan),
+        urgensi: findCol(COMPLAINT_HEADER_ALIASES.urgensi),
         pimpinan_proyek: findCol(COMPLAINT_HEADER_ALIASES.pimpinan_proyek),
         site_manager: findCol(COMPLAINT_HEADER_ALIASES.site_manager),
         admin_proyek: findCol(COMPLAINT_HEADER_ALIASES.admin_proyek),
@@ -158,29 +179,39 @@ export function parseComplaintWorkbook(XLSX, workbook, options = {}) {
 
         const rawProj = cleanStr(getVal(colIdx.nama_proyek));
         const rawDesc = cleanStr(getVal(colIdx.uraian_keluhan));
+        const rawDateCell = getVal(colIdx.tanggal);
+        const rawJenis = cleanStr(getVal(colIdx.jenis_keluhan));
+        const rawStatus = cleanStr(getVal(colIdx.status));
 
-        // Abaikan baris nomor urut kosong tanpa proyek dan tanpa uraian
-        if (!rawProj && !rawDesc) continue;
+        // Abaikan baris nomor urut kosong pada file legacy tanpa proyek dan tanpa uraian
+        if (isLegacy && !rawProj && !rawDesc) continue;
 
         totalSourceRows++;
 
         if (!rawProj) {
-            errors.push({ row: excelRowNum, reason: 'Nama_Proyek wajib diisi.' });
+            errors.push({ row: excelRowNum, reason: 'Nama Proyek wajib diisi.' });
             continue;
         }
         if (!rawDesc) {
-            errors.push({ row: excelRowNum, reason: 'Uraian_Keluhan wajib diisi.' });
+            errors.push({ row: excelRowNum, reason: 'Uraian Keluhan wajib diisi.' });
             continue;
         }
 
         const project = normalizer.normalize(rawProj, cleanStr(getVal(colIdx.kode_proyek)));
 
         let dateInfo = parseFlexibleDate(
-            getVal(colIdx.tanggal),
+            rawDateCell,
             getVal(colIdx.waktu),
             getVal(colIdx.tahun)
         );
         if (!dateInfo) {
+            if (!isLegacy) {
+                errors.push({
+                    row: excelRowNum,
+                    reason: 'Tanggal Keluhan wajib diisi dengan format valid (YYYY-MM-DD / Excel date).',
+                });
+                continue;
+            }
             const fallbackYear = new Date().getFullYear();
             dateInfo = parseFlexibleDate(`${fallbackYear}-01-01`, '', String(fallbackYear));
             dateInfo.precision = 'year_only';
@@ -190,8 +221,29 @@ export function parseComplaintWorkbook(XLSX, workbook, options = {}) {
             });
         }
 
-        const jenis = normalizeComplaintType(getVal(colIdx.jenis_keluhan));
-        const statusObj = normalizeComplaintStatus(getVal(colIdx.status));
+        const jenis = normalizeComplaintType(rawJenis, !isLegacy);
+        if (!jenis) {
+            errors.push({
+                row: excelRowNum,
+                reason: rawJenis
+                    ? `Jenis Keluhan tidak valid ("${rawJenis}"). Gunakan "Teknis" atau "Non Teknis".`
+                    : 'Jenis Keluhan wajib diisi ("Teknis" atau "Non Teknis").',
+            });
+            continue;
+        }
+
+        const statusObj = normalizeComplaintStatus(rawStatus, !isLegacy);
+        if (!statusObj) {
+            errors.push({
+                row: excelRowNum,
+                reason: rawStatus
+                    ? `Status Keluhan tidak valid ("${rawStatus}"). Gunakan "Open", "In Progress", atau "Resolved".`
+                    : 'Status Keluhan wajib diisi ("Open", "In Progress", atau "Resolved").',
+            });
+            continue;
+        }
+
+        const urgency = normalizeComplaintUrgency(getVal(colIdx.urgensi));
         const reporterName = cleanStr(getVal(colIdx.nama_pelapor)) || FALLBACK_TEXT.ANONYMOUS_REPORTER;
         const reporterCompany = cleanStr(getVal(colIdx.instansi_pelapor));
         const reporterContact = cleanStr(getVal(colIdx.kontak_pelapor)) || '-';
@@ -224,7 +276,7 @@ export function parseComplaintWorkbook(XLSX, workbook, options = {}) {
             site_manager: siteManager,
             admin_proyek: adminProyek,
             attachment_name: null,
-            urgency: jenis === 'Teknis' ? 'Tinggi' : 'Sedang',
+            urgency,
             status: statusObj.internal,
             status_excel: statusObj.excel,
             sla_hours: 48,
@@ -272,10 +324,17 @@ export function parseComplaintWorkbook(XLSX, workbook, options = {}) {
         }
     }
 
+    const openCount = validRecords.filter((r) => r.status === 'Open').length;
+    const progressCount = validRecords.filter((r) => r.status === 'In Progress').length;
+    const resolvedCount = validRecords.filter((r) => r.status === 'Resolved').length;
+
     const breakdown = {
-        OPEN: validRecords.filter((r) => r.status_excel === 'OPEN').length,
-        'IN PROGRESS': validRecords.filter((r) => r.status_excel === 'IN PROGRESS').length,
-        CLOSE: validRecords.filter((r) => r.status_excel === 'CLOSE').length,
+        Open: openCount,
+        'In Progress': progressCount,
+        Resolved: resolvedCount,
+        OPEN: openCount,
+        'IN PROGRESS': progressCount,
+        CLOSE: resolvedCount,
     };
 
     return {

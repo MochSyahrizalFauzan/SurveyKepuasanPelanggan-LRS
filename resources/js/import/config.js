@@ -60,50 +60,50 @@ export const ALL_INDICATOR_CODES = [
 ];
 
 /**
- * 54 Kolom Baku Template Resmi Survei (sheet: Data_Survei)
+ * 53 Kolom Baku Template Resmi Survei (sheet: "Import Survei", header di Baris 1)
+ * - 5 Kolom Wajib: Tanggal Survei, Nama Responden, Instansi, Proyek, Kategori (+ pasangan Kpt/Kps sesuai kategori)
+ * - 6 Kolom Opsional: Kode Proyek, Bagian, Jabatan, Personel Pendamping, Alasan Skor < 4, Saran / Masukan
  */
 export const SURVEY_TEMPLATE_COLUMNS = [
-    // Metadata (10)
-    'Tanggal_Survei',
-    'Waktu_WIB',
-    'Kode_QR',
-    'Kode_Proyek',
-    'Nama_Proyek',
-    'Nama_Responden',
+    // 5 Kolom Inti Wajib
+    'Tanggal Survei',
+    'Nama Responden',
     'Instansi',
+    'Proyek',
+    'Kategori',
+    // Kolom Metadata Opsional
+    'Kode Proyek',
     'Bagian',
     'Jabatan',
-    'Kategori_Survei',
-    // Kepentingan (21)
-    ...ALL_INDICATOR_CODES.map((code) => `Kpt_${code}`),
-    // Kepuasan (21)
-    ...ALL_INDICATOR_CODES.map((code) => `Kps_${code}`),
-    // Catatan (2)
-    'Alasan_Skor_Rendah',
-    'Saran_Masukan',
+    'Personel Pendamping',
+    // Pasangan Skor Kepentingan (Kpt) & Kepuasan (Kps) 1-5 sesuai Kategori (A1-A5, B1-B11, C1-C5)
+    ...ALL_INDICATOR_CODES.flatMap((code) => [`Kpt ${code}`, `Kps ${code}`]),
+    // Catatan Opsional
+    'Alasan Skor < 4',
+    'Saran / Masukan',
 ];
 
 /**
- * 17 Kolom Baku Template Resmi Keluhan (sheet: Data_Keluhan)
+ * 14 Kolom Baku Template Resmi Keluhan (sheet: "Import Keluhan", header di Baris 1)
+ * - 5 Kolom Wajib: Tanggal Keluhan, Nama Proyek, Jenis Keluhan, Uraian Keluhan, Status Keluhan
+ * - 9 Kolom Opsional: Kode Proyek, Urgensi, PIC, Pimpinan Proyek, Site Manager, Admin Proyek,
+ *   Analisa Penyebab (RCA), Tindakan Koreksi, Tindakan Pencegahan (CAPA)
  */
 export const COMPLAINT_TEMPLATE_COLUMNS = [
-    'Tanggal_Keluhan',
-    'Waktu_WIB',
-    'Kode_QR',
-    'Kode_Proyek',
-    'Nama_Proyek',
-    'Nama_Pelapor',
-    'Instansi_Pelapor',
-    'Kontak_Pelapor',
-    'Jenis_Keluhan',
-    'Uraian_Keluhan',
-    'Pimpinan_Proyek',
-    'Site_Manager',
-    'Analisa_Penyebab',
-    'Tindakan_Koreksi',
-    'Tindakan_Pencegahan',
+    'Tanggal Keluhan',
+    'Kode Proyek',
+    'Nama Proyek',
+    'Jenis Keluhan',
+    'Uraian Keluhan',
+    'Status Keluhan',
+    'Urgensi',
     'PIC',
-    'Status_Keluhan',
+    'Pimpinan Proyek',
+    'Site Manager',
+    'Admin Proyek',
+    'Analisa Penyebab (RCA)',
+    'Tindakan Koreksi',
+    'Tindakan Pencegahan (CAPA)',
 ];
 
 /**
@@ -146,14 +146,16 @@ export const LEGACY_IGNORED_SHEETS = [
 export const LEGACY_CANCEL_SHEETS = ['ap (cancel)'];
 
 export const SURVEY_SHEET_NAMES = {
-    TEMPLATE: 'Data_Survei',
+    TEMPLATE: 'Import Survei',
+    LEGACY_TEMPLATE: 'Data_Survei',
     EXPORT: 'Data Survei',
     LEGACY_ALL: 'All',
     MONITORING: 'Monitoring Proyek',
 };
 
 export const COMPLAINT_SHEET_NAMES = {
-    TEMPLATE: 'Data_Keluhan',
+    TEMPLATE: 'Import Keluhan',
+    LEGACY_TEMPLATE: 'Data_Keluhan',
     EXPORT: 'Data Keluhan',
     LEGACY: 'Keluhan',
 };
@@ -166,15 +168,16 @@ export const SURVEY_HEADER_ALIASES = {
     waktu: ['waktu_wib', 'waktu', 'jam', 'time'],
     tahun: ['tahun', 'year'],
     kode_qr: ['kode_qr', 'qr_code', 'qr'],
-    kode_proyek: ['kode_proyek', 'kode proyek', 'project_code', 'no_kontrak'],
-    nama_proyek: ['nama_proyek', 'nama proyek', 'proyek', 'project_name', 'project'],
-    nama_responden: ['nama_responden', 'nama responden', 'nama', 'client_name', 'responden'],
+    kode_proyek: ['kode_proyek', 'project_code', 'no_kontrak'],
+    nama_proyek: ['proyek', 'nama_proyek', 'project_name', 'project'],
+    nama_responden: ['nama_responden', 'nama', 'client_name', 'responden'],
     instansi: ['instansi', 'perusahaan', 'company', 'klien', 'client_company'],
     bagian: ['bagian', 'divisi', 'unit', 'departemen', 'department'],
     jabatan: ['jabatan', 'posisi', 'role', 'position'],
-    kategori: ['kategori_survei', 'kategori', 'category', 'category_id', 'fasa'],
-    alasan_rendah: ['alasan_skor_rendah', 'alasan skor rendah', 'alasan', 'low_score_reason'],
-    saran: ['saran_masukan', 'saran & masukan', 'saran', 'masukan', 'komentar', 'general_notes', 'catatan'],
+    personel_pendamping: ['personel_pendamping', 'pendamping', 'accompanying_personnel', 'pic_pendamping', 'personel'],
+    kategori: ['kategori', 'kategori_survei', 'category', 'category_id', 'fasa'],
+    alasan_rendah: ['alasan_skor_4', 'alasan_skor_rendah', 'alasan', 'low_score_reason'],
+    saran: ['saran_masukan', 'saran', 'masukan', 'komentar', 'general_notes', 'catatan'],
 };
 
 export const COMPLAINT_HEADER_ALIASES = {
@@ -182,21 +185,22 @@ export const COMPLAINT_HEADER_ALIASES = {
     waktu: ['waktu_wib', 'waktu', 'jam', 'time'],
     tahun: ['tahun', 'year'],
     kode_qr: ['kode_qr', 'qr_code', 'qr'],
-    kode_proyek: ['kode_proyek', 'kode proyek', 'project_code', 'no_kontrak'],
-    nama_proyek: ['nama_proyek', 'nama proyek', 'proyek', 'project_name', 'project'],
-    nama_pelapor: ['nama_pelapor', 'nama pelapor', 'pelapor', 'reporter_name', 'nama'],
-    instansi_pelapor: ['instansi_pelapor', 'instansi pelapor', 'instansi', 'perusahaan', 'reporter_company'],
-    kontak_pelapor: ['kontak_pelapor', 'kontak pelapor', 'kontak', 'email', 'no_hp', 'reporter_contact'],
-    jenis_keluhan: ['jenis_keluhan', 'jenis keluhan', 'kategori_keluhan', 'kategori', 'category'],
-    uraian_keluhan: ['uraian_keluhan', 'uraian keluhan', 'keluhan', 'deskripsi', 'description', 'masalah'],
-    pimpinan_proyek: ['pimpinan_proyek', 'pimpinan proyek', 'pm', 'project_manager'],
-    site_manager: ['site_manager', 'site manager', 'sm'],
-    admin_proyek: ['admin_proyek', 'admin proyek'],
-    analisa_penyebab: ['analisa_penyebab', 'analisa penyebab', 'akar_masalah', 'rca', 'root_cause'],
-    tindakan_koreksi: ['tindakan_koreksi', 'tindakan koreksi', 'capa', 'action_taken', 'solusi'],
-    tindakan_pencegahan: ['tindakan_pencegahan', 'tindakan pencegahan', 'preventive_action', 'pencegahan'],
-    pic: ['pic', 'penanggung_jawab', 'pic_name', 'pic penanganan'],
-    status: ['status_keluhan', 'status keluhan', 'status'],
+    kode_proyek: ['kode_proyek', 'project_code', 'no_kontrak'],
+    nama_proyek: ['nama_proyek', 'proyek', 'project_name', 'project'],
+    nama_pelapor: ['nama_pelapor', 'pelapor', 'reporter_name', 'nama'],
+    instansi_pelapor: ['instansi_pelapor', 'instansi', 'perusahaan', 'reporter_company'],
+    kontak_pelapor: ['kontak_pelapor', 'kontak', 'email', 'no_hp', 'reporter_contact'],
+    jenis_keluhan: ['jenis_keluhan', 'kategori_keluhan', 'kategori', 'category'],
+    uraian_keluhan: ['uraian_keluhan', 'keluhan', 'deskripsi', 'description', 'masalah'],
+    urgensi: ['urgensi', 'urgency', 'prioritas', 'priority'],
+    pimpinan_proyek: ['pimpinan_proyek', 'pm', 'project_manager'],
+    site_manager: ['site_manager', 'sm'],
+    admin_proyek: ['admin_proyek'],
+    analisa_penyebab: ['analisa_penyebab_rca', 'analisa_penyebab', 'akar_masalah', 'rca', 'root_cause'],
+    tindakan_koreksi: ['tindakan_koreksi', 'action_taken', 'solusi', 'koreksi'],
+    tindakan_pencegahan: ['tindakan_pencegahan_capa', 'tindakan_pencegahan', 'capa', 'preventive_action', 'pencegahan'],
+    pic: ['pic', 'penanggung_jawab', 'pic_name', 'pic_penanganan'],
+    status: ['status_keluhan', 'status'],
 };
 
 export const COMPLAINT_STATUS_MAP = {
@@ -216,8 +220,8 @@ export const COMPLAINT_STATUS_MAP = {
 };
 
 export const FALLBACK_TEXT = {
-    ANONYMOUS_RESPONDENT: 'Responden Anonim',
-    HISTORICAL_LOW_SCORE_REASON: 'Data historis hasil import Excel',
+    ANONYMOUS_RESPONDENT: 'NN (Anonim)',
+    HISTORICAL_LOW_SCORE_REASON: '(Data impor historis — tanpa keterangan tertulis)',
     ANONYMOUS_REPORTER: 'Pelapor Historis (Import Excel)',
     GENERAL_PROJECT_NAME: 'Survei Umum (Non-Kontrak)',
     GENERAL_PROJECT_CODE: 'GENERAL',
@@ -233,7 +237,7 @@ export const IMPORT_UI_TEXT = {
             templateBtn: 'Download Template Survei (.xlsx)',
             templateFilename: 'Template_Import_Survei_KAWAN_LRS.xlsx',
             dropzoneTitle: 'Tarik & lepas file Excel Survei di sini',
-            dropzoneHint: 'Mendukung Template Resmi (Data_Survei), File Rekap Multi-Sheet LRS (All + tab proyek), & File Export Sistem (.xlsx/.xls/.csv)',
+            dropzoneHint: 'Mendukung Template Resmi (sheet "Import Survei"), File Rekap Multi-Sheet LRS (All + tab proyek), & File Export Sistem (.xlsx/.xls/.csv)',
             appendLabel: 'Tambahkan ke Data Survei Eksisting (Default)',
             replaceLabel: 'Ganti Data Survei Sementara (Simulasi Uji)',
             commitBtn: 'Impor Data Survei',
@@ -244,7 +248,7 @@ export const IMPORT_UI_TEXT = {
             templateBtn: 'Download Template Keluhan (.xlsx)',
             templateFilename: 'Template_Import_Keluhan_KAWAN_LRS.xlsx',
             dropzoneTitle: 'Tarik & lepas file Excel Keluhan di sini',
-            dropzoneHint: 'Mendukung Template Resmi (Data_Keluhan), File Rekap Multi-Sheet LRS (sheet Keluhan), & File Export Sistem (.xlsx/.xls/.csv)',
+            dropzoneHint: 'Mendukung Template Resmi (sheet "Import Keluhan"), File Rekap Multi-Sheet LRS (sheet Keluhan), & File Export Sistem (.xlsx/.xls/.csv)',
             appendLabel: 'Tambahkan ke Data Keluhan Eksisting (Default)',
             replaceLabel: 'Ganti Data Keluhan Sementara (Simulasi Uji)',
             commitBtn: 'Impor Data Keluhan',
@@ -264,6 +268,6 @@ export function normalizeHeaderKey(raw) {
         .trim()
         .toLowerCase()
         .replace(/[\r\n]+/g, ' ')
-        .replace(/\s+/g, '_')
-        .replace(/[^a-z0-9_]/g, '');
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
 }

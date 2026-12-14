@@ -82,7 +82,8 @@ export function detectWorkbookFormat(workbook, mode = 'survey') {
     const monitoringSheet = findSheetNameInsensitive(sheetNames, SURVEY_SHEET_NAMES.MONITORING);
 
     if (mode === 'survey') {
-        const templateSheet = findSheetNameInsensitive(sheetNames, SURVEY_SHEET_NAMES.TEMPLATE);
+        const templateSheet = findSheetNameInsensitive(sheetNames, SURVEY_SHEET_NAMES.TEMPLATE)
+            || findSheetNameInsensitive(sheetNames, SURVEY_SHEET_NAMES.LEGACY_TEMPLATE);
         if (templateSheet) {
             return {
                 format: 'template',
@@ -154,7 +155,8 @@ export function detectWorkbookFormat(workbook, mode = 'survey') {
     }
 
     // Mode: complaint
-    const templateComplaint = findSheetNameInsensitive(sheetNames, COMPLAINT_SHEET_NAMES.TEMPLATE);
+    const templateComplaint = findSheetNameInsensitive(sheetNames, COMPLAINT_SHEET_NAMES.TEMPLATE)
+        || findSheetNameInsensitive(sheetNames, COMPLAINT_SHEET_NAMES.LEGACY_TEMPLATE);
     if (templateComplaint) {
         return {
             format: 'template',
